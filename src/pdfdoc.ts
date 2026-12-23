@@ -1,10 +1,13 @@
-// @ts-nocheck -- typed in the next commit
 // pdf.js wrapper: open documents, render pages to canvases through a single serial queue
 // (keeps memory flat on iPad), read metadata/outline, analyse cover colours.
 
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { onRight } from './leaves.ts';
+import type { OutlineEntry } from './types.ts';
+
+export type PdfDoc = PDFDocumentProxy;
 
 // cMaps and standard fonts are served as they are, from public/vendor/pdfjs (pdf.js fetches them by URL)
 const base = new URL('vendor/pdfjs/', document.baseURI).href;
@@ -19,19 +22,29 @@ const DOC_OPTS = {
   enableXfa: false,
 };
 
-export async function openPdf(bytes) {
+export async function openPdf(bytes: Uint8Array | ArrayBuffer): Promise<PdfDoc> {
   // pdf.js transfers (detaches) the buffer it is given, so hand it a copy.
   const data = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0));
   const task = pdfjsLib.getDocument({ data, ...DOC_OPTS });
   return task.promise;
 }
 
-export async function readMeta(doc, fileName) {
+export interface PdfMeta {
+  title: string;
+  author: string;
+  pages: number;
+  aspect: number;
+  pageW: number;
+  pageH: number;
+  coverAspect: number;
+}
+
+export async function readMeta(doc: PdfDoc, fileName?: string): Promise<PdfMeta> {
   let title = '';
   let author = '';
   try {
     const md = await doc.getMetadata();
-    const info = md?.info ? md.info : {};
+    const info: { Title?: string; Author?: string } = md?.info ? md.info : {};
     title = (info.Title || '').trim();
     author = (info.Author || '').trim();
     if (md?.metadata) {
@@ -39,7 +52,7 @@ export async function readMeta(doc, fileName) {
       author = author || (md.metadata.get('dc:creator') || '').toString().trim();
     }
   } catch {}
-  const clean = (s) =>
+  const clean = (s: string) =>
     s
       .replace(/\s+/g, ' ')
       .replace(/^untitled$/i, '')
@@ -75,11 +88,11 @@ export async function readMeta(doc, fileName) {
  * The shape most of its pages have: the median of a few, spread over the book. A scan's all differ a little, and its first
  * is often the cover.
  */
-async function usualShape(doc) {
+async function usualShape(doc: PdfDoc): Promise<[number, number]> {
   const n = doc.numPages;
   const at =
     n < 4 ? [1] : [...new Set([0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88].map((k) => Math.round(1 + k * (n - 1))))];
-  const shapes = [];
+  const shapes: [number, number][] = [];
   for (const p of at) {
     const v = (await doc.getPage(p)).getViewport({ scale: 1 });
     shapes.push([v.width, v.height]);
@@ -88,7 +101,7 @@ async function usualShape(doc) {
   return shapes[shapes.length >> 1];
 }
 
-export function prettyFileName(name = 'Untitled') {
+export function prettyFileName(name = 'Untitled'): string {
   return (
     name
       .replace(/\.pdf$/i, '')
@@ -99,20 +112,31 @@ export function prettyFileName(name = 'Untitled') {
   );
 }
 
-export async function readOutline(doc) {
+/** An outline entry as `readOutline` flattens it: with its depth in the tree. */
+export type OutlineRow = Omit<OutlineEntry, 'items'> & { depth: number };
+
+/** What pdf.js's `getOutline` hands back, as far as it is read here. */
+interface PdfOutlineItem {
+  title?: string;
+  dest?: string | unknown[] | null;
+  items?: PdfOutlineItem[];
+}
+type RefProxy = Parameters<PdfDoc['getPageIndex']>[0];
+
+export async function readOutline(doc: PdfDoc): Promise<OutlineRow[]> {
   try {
     const outline = await doc.getOutline();
     if (!outline) return [];
-    const out = [];
-    const walk = async (items, depth) => {
+    const out: OutlineRow[] = [];
+    const walk = async (items: PdfOutlineItem[], depth: number): Promise<void> => {
       for (const it of items) {
         if (out.length > 400) return;
-        let page = null;
+        let page: number | null = null;
         try {
-          let dest = it.dest;
+          let dest: unknown = it.dest;
           if (typeof dest === 'string') dest = await doc.getDestination(dest);
           if (Array.isArray(dest) && dest[0]) {
-            page = typeof dest[0] === 'number' ? dest[0] + 1 : (await doc.getPageIndex(dest[0])) + 1;
+            page = typeof dest[0] === 'number' ? dest[0] + 1 : (await doc.getPageIndex(dest[0] as RefProxy)) + 1;
           }
         } catch {}
         out.push({ title: (it.title || '').trim(), page, depth });
@@ -130,22 +154,35 @@ export async function readOutline(doc) {
 // The render queue. Every page render goes through here, one at a time, so only one big canvas exists at once; for a scan
 // whose pages take long to unpack, two at a time (`lanes`), each in a worker of its own (pages.js).
 
+export interface RenderJob<T = unknown> {
+  key: string;
+  priority: number;
+  ahead?: boolean;
+  thumb?: boolean;
+  run: (lane: number) => Promise<T> | T;
+  promise?: Promise<T>;
+  resolve?(v: T): void;
+  reject?: (e: unknown) => void;
+}
+
 class RenderQueue {
+  jobs: RenderJob[];
+  lanes: number;
+  running: Map<number, RenderJob>;
   constructor() {
     this.jobs = [];
     this.lanes = 1;
     this.running = new Map(); // lane → job
   }
-  push(job) {
-    // job: { key, priority, ahead?, run: async (lane) => any }
+  push<T>(job: RenderJob<T>): Promise<T> {
     const existing = this.jobs.find((j) => j.key === job.key);
     if (existing) {
       existing.priority = Math.min(existing.priority, job.priority);
       existing.ahead = existing.ahead && job.ahead;
-      return existing.promise;
+      return existing.promise as Promise<T>;
     }
-    for (const j of this.running.values()) if (j.key === job.key) return j.promise;
-    job.promise = new Promise((res, rej) => {
+    for (const j of this.running.values()) if (j.key === job.key) return j.promise as Promise<T>;
+    job.promise = new Promise<T>((res, rej) => {
       job.resolve = res;
       job.reject = rej;
     });
@@ -153,30 +190,30 @@ class RenderQueue {
     this.pump();
     return job.promise;
   }
-  cancelWhere(pred) {
+  cancelWhere(pred: (job: RenderJob) => unknown): void {
     this.jobs = this.jobs.filter((j) => {
       if (pred(j)) {
-        j.reject(new Error('cancelled'));
+        j.reject?.(new Error('cancelled'));
         return false;
       }
       return true;
     });
   }
-  pump() {
+  pump(): void {
     while (this.jobs.length && this.running.size < this.lanes) {
       this.jobs.sort((a, b) => a.priority - b.priority);
-      const job = this.jobs.shift();
+      const job = this.jobs.shift() as RenderJob;
       let lane = 0;
       while (this.running.has(lane)) lane++;
       this.running.set(lane, job);
       this.work(job, lane);
     }
   }
-  async work(job, lane) {
+  async work(job: RenderJob, lane: number): Promise<void> {
     try {
-      job.resolve(await job.run(lane));
+      job.resolve?.(await job.run(lane));
     } catch (e) {
-      job.reject(e);
+      job.reject?.(e);
     }
     // yield to the frame loop between renders
     await new Promise((r) => setTimeout(r, 0));
@@ -191,7 +228,13 @@ export const renderQueue = new RenderQueue();
  * Render a page into a canvas whose size fits `boxW × boxH` (the book's page box, so pages of
  * other sizes are letterboxed on paper instead of stretched).
  */
-export async function renderPageToCanvas(doc, pageNum, boxW, boxH, { background = '#ffffff' } = {}) {
+export async function renderPageToCanvas(
+  doc: PdfDoc,
+  pageNum: number,
+  boxW: number,
+  boxH: number,
+  { background = '#ffffff' } = {},
+): Promise<HTMLCanvasElement> {
   const page = await doc.getPage(pageNum);
   const vp1 = page.getViewport({ scale: 1 });
   const scale = Math.min(boxW / vp1.width, boxH / vp1.height);
@@ -199,7 +242,7 @@ export async function renderPageToCanvas(doc, pageNum, boxW, boxH, { background 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(boxW);
   canvas.height = Math.round(boxH);
-  const ctx = canvas.getContext('2d'); // (not `alpha: false`: letters would get a flat screen's coloured fringes)
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D; // (not `alpha: false`: letters would get a flat screen's coloured fringes)
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const ox = Math.round((canvas.width - vp.width) / 2);
@@ -223,8 +266,8 @@ export async function renderPageToCanvas(doc, pageNum, boxW, boxH, { background 
  * A page of another shape than the book's leaves a strip free on two sides: its own paper goes on there, as it is along its
  * edge (a scan's yellowed margin, a slide's ground), so that no white bar shows.
  */
-function paperBeyond(canvas, from, size, across) {
-  const ctx = canvas.getContext('2d');
+function paperBeyond(canvas: HTMLCanvasElement, from: number, size: number, across: boolean): void {
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const W = canvas.width;
   const H = canvas.height;
   const long = across ? H : W;
@@ -232,7 +275,7 @@ function paperBeyond(canvas, from, size, across) {
   const c = document.createElement('canvas');
   c.width = across ? 1 : n;
   c.height = across ? n : 1;
-  const x = c.getContext('2d', { willReadFrequently: true });
+  const x = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   x.imageSmoothingQuality = 'high';
   ctx.imageSmoothingQuality = 'high';
   const deep = Math.max(3, Math.round((across ? W : H) * 0.012));
@@ -244,12 +287,12 @@ function paperBeyond(canvas, from, size, across) {
     const cut = document.createElement('canvas');
     cut.width = across ? deep : W;
     cut.height = across ? H : deep;
-    cut.getContext('2d').drawImage(canvas, across ? -at : 0, across ? 0 : -at);
+    (cut.getContext('2d') as CanvasRenderingContext2D).drawImage(canvas, across ? -at : 0, across ? 0 : -at);
     x.drawImage(cut, 0, 0, c.width, c.height);
     cut.width = cut.height = 1;
     // where something dark lies along the edge (a scanner's shadow, a rule, letters) the lighter paper beside it goes on
     const im = x.getImageData(0, 0, c.width, c.height);
-    const lum = (i) => im.data[i * 4] + im.data[i * 4 + 1] + im.data[i * 4 + 2];
+    const lum = (i: number) => im.data[i * 4] + im.data[i * 4 + 1] + im.data[i * 4 + 2];
     const order = [...Array(n).keys()].sort((a, b) => lum(b) - lum(a));
     const usual = order[Math.floor(n * 0.35)];
     for (let i = 0; i < n; i++)
@@ -268,16 +311,16 @@ function paperBeyond(canvas, from, size, across) {
  * A page's own paper, from its margins: a ring inside the edge (clear of a dark scanner border), its lighter
  * half (clear of the ink). [r, g, b] 0…255, or null.
  */
-export function marginTone(canvas) {
+export function marginTone(canvas: HTMLCanvasElement): number[] | null {
   const w = 40;
   const h = Math.max(8, Math.round((w * canvas.height) / canvas.width));
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const x = c.getContext('2d', { willReadFrequently: true });
+  const x = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   x.drawImage(canvas, 0, 0, w, h);
   const px = x.getImageData(0, 0, w, h).data;
-  const ring = [];
+  const ring: number[][] = [];
   for (let y = 0; y < h; y++)
     for (let i = 0; i < w; i++) {
       const fx = i / w;
@@ -295,7 +338,7 @@ export function marginTone(canvas) {
 }
 
 /** The paper of several pages' samples: their median, channel by channel, as '#rrggbb'. */
-export function toneOf(samples) {
+export function toneOf(samples: number[][]): string | null {
   if (!samples.length) return null;
   const mid = Math.floor(samples.length / 2);
   const m = [0, 1, 2].map((ch) => samples.map((p) => p[ch]).sort((a, b) => a - b)[mid]);
@@ -306,13 +349,13 @@ export function toneOf(samples) {
  * How far a page's text stays clear of the spine: its inner margin, as a share of the page's width (0 … ⅓), or null if it
  * has too little text to tell. Letters are told from a scan's shadow in the fold by how they come and go down the page.
  */
-export function innerMargin(canvas, right) {
+export function innerMargin(canvas: HTMLCanvasElement, right: boolean): number | null {
   const w = 160;
   const h = Math.max(40, Math.round((w * canvas.height) / canvas.width));
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const x = c.getContext('2d', { willReadFrequently: true });
+  const x = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   x.imageSmoothingQuality = 'high';
   x.drawImage(canvas, 0, 0, w, h);
   const px = x.getImageData(0, 0, w, h).data;
@@ -335,7 +378,7 @@ export function innerMargin(canvas, right) {
     }
     ink[i] = k / (y1 - y0);
   }
-  const at = (i) => (ink[Math.max(0, i - 1)] + ink[i] + ink[Math.min(w - 1, i + 1)]) / 3;
+  const at = (i: number): number => (ink[Math.max(0, i - 1)] + ink[i] + ink[Math.min(w - 1, i + 1)]) / 3;
   const inside = Array.from({ length: w / 2 }, (_, i) => at(w / 4 + i)).sort((a, b) => a - b);
   const usual = inside[inside.length >> 1];
   if (usual < 0.06) return null;
@@ -345,11 +388,11 @@ export function innerMargin(canvas, right) {
 }
 
 /** A book's inner margin from several pages' [n, innerMargin]: the narrower of its right-hand and left-hand pages'. */
-export function innerOf(samples) {
+export function innerOf(samples: [number, number | null][]): number {
   const usual = [1, 0].map((odd) => {
     const v = samples
       .filter(([n, m]) => n % 2 === odd && m != null)
-      .map((s) => s[1])
+      .map((s) => s[1] as number)
       .sort((a, b) => a - b);
     return v.length > 1 ? v[v.length >> 1] : 1 / 3; // (one page alone may be a heading or a picture)
   });
@@ -361,10 +404,10 @@ export function innerOf(samples) {
  * block has it on the shelf before the book is first opened, and how near the text comes to the spine. Small renders of
  * two right-hand and two left-hand pages from its middle (its first leaves are often another paper), each at its own shape.
  */
-export async function samplePages(doc, from = 1) {
+export async function samplePages(doc: PdfDoc, from = 1): Promise<{ tone: string | null; inner: number }> {
   const n = doc.numPages;
-  const tones = [];
-  const inner = [];
+  const tones: number[][] = [];
+  const inner: [number, number | null][] = [];
   const pages = [0.5, 0.3, 0.7, 0.4].map((k, i) => {
     const p = Math.round(1 + k * (n - 1));
     return Math.max(1, Math.min(n, p % 2 === i % 2 ? p + 1 : p)); // (right, left, right, left)
@@ -387,7 +430,7 @@ export const TONE_V = 2;
 // ---------------------------------------------------------------------------------------------
 // Colour analysis of the cover
 
-function rgbToHsl(r, g, b) {
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   r /= 255;
   g /= 255;
   b /= 255;
@@ -411,18 +454,26 @@ function rgbToHsl(r, g, b) {
  * Decide whether page 1 is a designed cover (full-bleed colour/imagery) or a plain title page,
  * and pick colours for the cloth binding.
  */
-export function analyseCover(canvas) {
+export interface CoverAnalysis {
+  designed: boolean;
+  inkFrac: number;
+  meanSat: number;
+  dominant: string | null;
+  edge: string | null;
+}
+
+export function analyseCover(canvas: HTMLCanvasElement): CoverAnalysis {
   const w = 48;
   const h = Math.max(8, Math.round((canvas.height / canvas.width) * w));
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const ctx = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.drawImage(canvas, 0, 0, w, h);
   const { data } = ctx.getImageData(0, 0, w, h);
   let inked = 0;
   let satSum = 0;
-  const buckets = new Map();
+  const buckets = new Map<string, { n: number; r: number; g: number; b: number; s: number }>();
   const edge = [0, 0, 0, 0];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -455,7 +506,7 @@ export function analyseCover(canvas) {
   const meanSat = satSum / total;
   const designed = inkFrac > 0.5 || (meanSat > 0.2 && inkFrac > 0.3);
   // dominant non-white bucket, weighted by saturation so a coloured block beats grey text
-  let best = null;
+  let best: number[] | null = null;
   let bestScore = -1;
   for (const bk of buckets.values()) {
     const r = bk.r / bk.n;
@@ -470,10 +521,15 @@ export function analyseCover(canvas) {
     }
   }
   const edgeColor = edge[3] ? [edge[0] / edge[3], edge[1] / edge[3], edge[2] / edge[3]] : best;
-  const hex = (rgb) => (rgb ? `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : null);
+  const hex = (rgb: number[] | null): string | null =>
+    rgb ? `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : null;
   return { designed, inkFrac, meanSat, dominant: hex(best), edge: hex(edgeColor) };
 }
 
-export async function canvasToBlob(canvas, type = 'image/jpeg', quality = 0.86) {
+export async function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type = 'image/jpeg',
+  quality = 0.86,
+): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
 }

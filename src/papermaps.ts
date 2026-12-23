@@ -1,4 +1,3 @@
-// @ts-nocheck -- typed in the next commit
 // The paper itself: each type's sheet as the mill made it, fibre by fibre (tools/textures/paper.py), kept as one grey
 // picture of heights. The graphics chip turns that into the maps the pages read (bookmats.js), once, when a type is
 // first wanted:
@@ -56,13 +55,40 @@ void main() {
   gl_FragColor = vec4(0.5 + s * 0.021, 1.0, 0.0); // (B, A: a whole edge, no creases, as years.js has them)
 }`;
 
+/** How strongly a paper type's picture tilts and flecks (paper.js). */
+export interface PaperRelief {
+  near: number;
+  far: number;
+  slopeNear: number;
+  slopeFar: number;
+  flecks: boolean | number;
+}
+export interface PaperMapsOptions {
+  aniso?: number;
+  changed?: () => void;
+  relief: (type: string) => PaperRelief;
+}
+
 export class PaperMaps {
+  renderer: THREE.WebGLRenderer;
+  changed: () => void;
+  relief: (type: string) => PaperRelief;
+  near: THREE.WebGLRenderTarget;
+  far: THREE.WebGLRenderTarget;
+  cockle: THREE.WebGLRenderTarget;
+  pictures: Map<string, Promise<HTMLImageElement>>;
+  type: string | null;
+  want: string;
+  cam: THREE.Camera;
+  quad: THREE.Mesh;
+  years: Years;
+
   /** changed: called when the paper on screen has changed. slopes(type): what one step of a picture's value is (paper.js). */
-  constructor(renderer, { aniso = 4, changed = () => {}, relief }) {
+  constructor(renderer: THREE.WebGLRenderer, { aniso = 4, changed = () => {}, relief }: PaperMapsOptions) {
     this.renderer = renderer;
     this.changed = changed;
     this.relief = relief;
-    const map = (n) => {
+    const map = (n: number) => {
       const t = new THREE.WebGLRenderTarget(n, n, {
         depthBuffer: false,
         generateMipmaps: true,
@@ -89,7 +115,7 @@ export class PaperMaps {
   }
 
   /** A type's picture. Offline, a type never fetched before shows book wove for now, and is tried again next time. */
-  picture(type) {
+  picture(type: string) {
     let p = this.pictures.get(type);
     this.pictures.delete(type);
     p ||= (async () => {
@@ -118,7 +144,7 @@ export class PaperMaps {
     if (this.type === type) return;
     try {
       const img = (await this.picture(type)) || (await this.picture('wove'));
-      if (this.want === type) this.make(type, img);
+      if (this.want === type && img) this.make(type, img);
     } catch {
       /* (no picture: the pages stay smooth) */
     }
@@ -147,7 +173,7 @@ export class PaperMaps {
     this.pass(COCKLE, {}, this.cockle);
   }
 
-  make(type, img) {
+  make(type: string, img: HTMLImageElement) {
     const src = new THREE.Texture(img);
     src.flipY = false;
     src.generateMipmaps = false;
@@ -165,7 +191,7 @@ export class PaperMaps {
     this.changed();
   }
 
-  pass(fragmentShader, uniforms, target) {
+  pass(fragmentShader: string, uniforms: Record<string, THREE.IUniform>, target: THREE.WebGLRenderTarget) {
     const m = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: VERT,
@@ -178,7 +204,7 @@ export class PaperMaps {
     m.dispose();
   }
 
-  draw(material, target) {
+  draw(material: THREE.Material, target: THREE.WebGLRenderTarget) {
     this.quad.material = material;
     const was = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(target);

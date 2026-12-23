@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Stroke } from './types.ts';
 
 vi.mock('./store.ts', () => ({}));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
@@ -122,7 +123,7 @@ describe('how a stroke looks and responds', () => {
     });
   });
   it("averages a pencil stroke's grain", () => {
-    expect(strokeLook({ tool: 'pencil', gf: [0.2, 0.6] }).cover).toBeCloseTo(0.4);
+    expect(strokeLook({ tool: 'pencil', gf: [0.2, 0.6] } as Stroke).cover).toBeCloseTo(0.4);
   });
   it('ignores pressure without a pen, or with no sensitivity', () => {
     expect(pressureFactor('pen', null, 1)).toBe(1);

@@ -1,4 +1,3 @@
-// @ts-nocheck -- typed in the next commit
 // The six reading lights as light: where each stands or shines from, its colour and strength, how large it is, how it
 // lives (a flame leaning in a draught, a wick starving, a fire's slow swell, sun through moving leaves), and how dark it
 // leaves the room. The manager (lighting.js) places them and hands them on (roomlight.js); lampshow.js draws the
@@ -12,7 +11,7 @@ import { clamp, lerp, smoothstep } from './anim.ts';
 
 // ------------------------------------------------------------------ colour of light
 // Colours for paper (black-body hues, held back the way your eye settles into a warm light).
-const KELVIN = [
+const KELVIN: [number, [number, number, number]][] = [
   [1500, [1.0, 0.42, 0.1]],
   [1900, [1.0, 0.55, 0.22]],
   [2200, [1.0, 0.62, 0.31]],
@@ -24,7 +23,7 @@ const KELVIN = [
   [6500, [0.94, 0.97, 1.0]],
   [7500, [0.86, 0.92, 1.0]],
 ];
-export function kelvinColor(k, out = new THREE.Color()) {
+export function kelvinColor(k: number, out = new THREE.Color()) {
   if (k <= KELVIN[0][0]) return out.setRGB(...KELVIN[0][1]);
   for (let i = 1; i < KELVIN.length; i++) {
     const [k1, c1] = KELVIN[i];
@@ -38,12 +37,12 @@ export function kelvinColor(k, out = new THREE.Color()) {
 }
 
 // ------------------------------------------------------------------ noise
-function hash1(n) {
+function hash1(n: number) {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return s - Math.floor(s);
 }
 /** Smooth noise, −1 … 1. */
-function wander(x) {
+function wander(x: number) {
   const i = Math.floor(x);
   const f = x - i;
   const u = f * f * f * (f * (f * 6 - 15) + 10);
@@ -51,13 +50,59 @@ function wander(x) {
 }
 
 // ------------------------------------------------------------------ what they share
+export type LightState = 'off' | 'starting' | 'on' | 'ending' | 'out';
+/** What the lights need of the app. */
+export interface LightApp {
+  lightRate: number;
+}
+export interface LightSettings {
+  brightness: number;
+  liveliness?: number;
+  warmth?: number;
+  clock?: boolean;
+  time?: number;
+}
+/** The direction a far light shines from. */
+export interface LightFrom {
+  side: number;
+  up: number;
+  out: number;
+}
+
 /**
  * off → starting → on → ending → out → off. `level` is the light's own envelope (0 … 1), `dim` how far the room has gone
  * over to its mood. Subclasses: step(dt) and, for one that stands somewhere, `foot` (its radius, cm) and `rise` (how
  * high its light is over that); far ones give `from`, the direction they shine from, and `far`, how far off (cm).
  */
-export class Light {
-  constructor(app, id) {
+export abstract class Light {
+  app: LightApp;
+  id: string;
+  state: LightState;
+  stateT: number;
+  duration: number;
+  elapsed: number;
+  level: number;
+  dim: number;
+  time: number;
+  startTime: number;
+  endTime: number;
+  outTime: number;
+  onDone: ((done: { reason: string; minutes: number }) => void) | null;
+  reduced: boolean;
+  s: LightSettings;
+  power: number;
+  size: number;
+  shelfK: number;
+  color: THREE.Color;
+  pos: THREE.Vector3;
+  fps: number;
+  replaced?: boolean;
+  usual?: number;
+  smoke = -1;
+  night!: number;
+  tint!: [number, number, number];
+
+  constructor(app: LightApp, id: string) {
     this.app = app;
     this.id = id;
     this.state = 'off';
@@ -72,7 +117,7 @@ export class Light {
     this.outTime = 3;
     this.onDone = null;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.s = {};
+    this.s = {} as LightSettings; // (filled by applySettings before it burns)
     this.power = 0;
     this.size = 1; // cm
     this.shelfK = 1; // on the shelf it is turned down by this: there it stands nearer to what it lights
@@ -98,37 +143,39 @@ export class Light {
     return this.reduced ? Math.min(l, 0.3) : l;
   }
 
-  applySettings(s) {
+  abstract step(dt: number): void;
+
+  applySettings(s: LightSettings) {
     this.s = { ...s };
     if (s.warmth) kelvinColor(s.warmth, this.color);
   }
 
-  start(seconds) {
+  start(seconds: number) {
     this.duration = seconds;
     this.elapsed = 0;
     this.replaced = false;
     this.state = 'starting';
     this.stateT = 0;
   }
-  addTime(seconds) {
+  addTime(seconds: number) {
     if (this.isBurning && this.duration !== Infinity) this.duration += seconds;
   }
   /** reason: 'snuffed' | 'switch' (another light takes over; no report). */
   stop(reason = 'snuffed') {
     if (this.isBurning || this.state === 'ending') this.goOut(reason);
   }
-  goOut(reason) {
+  goOut(reason: string) {
     this.state = 'out';
     this.stateT = 0;
     if (reason !== 'switch' && this.onDone) this.onDone({ reason, minutes: Math.round(this.elapsed / 60) });
   }
 
-  update(dt) {
+  update(dt: number) {
     if (!this.active) return false;
     this.time += dt;
     this.stateT += dt;
     if (this.isBurning) this.elapsed += dt;
-    const next = (s) => {
+    const next = (s: LightState) => {
       this.state = s;
       this.stateT = 0;
     };
@@ -164,7 +211,15 @@ export class Light {
 // ------------------------------------------------------------------ flames
 /** A flame on a wick: it leans with the air, draws itself up, and shivers for a moment after a draught. */
 class Flame {
-  constructor(shelter) {
+  shelter: number;
+  lean: number;
+  v: number;
+  push: number;
+  stir: number;
+  tall: number;
+  glow: number;
+
+  constructor(shelter: number) {
     this.shelter = shelter; // how much of a draught reaches it
     this.lean = 0;
     this.v = 0;
@@ -173,12 +228,12 @@ class Flame {
     this.tall = 1;
     this.glow = 1;
   }
-  gust(dir, k) {
+  gust(dir: number, k: number) {
     k *= this.shelter;
     this.push = clamp(this.push + dir * k * 0.9, -1.1, 1.1);
     this.stir = Math.min(1, this.stir + k * 0.7);
   }
-  step(dt, t, lively) {
+  step(dt: number, t: number, lively: number) {
     this.push *= Math.exp(-dt / 0.28);
     this.stir *= Math.exp(-dt / 0.9);
     const air = lively * this.shelter * (0.1 * wander(t * 0.37) + 0.06 * wander(t * 1.1 + 40)) + this.push;
@@ -210,7 +265,12 @@ export const CANDLE = { full: 10.5, end: 1.6, socket: 2.3, wick: 1.0 };
 
 /** The candle: for a sitting. It burns down as the time runs, drowns in its last wax, and smokes. */
 export class Candle extends Light {
-  constructor(app) {
+  foot!: number;
+  declare usual: number;
+  flame: Flame;
+  tall: number;
+  fire: number;
+  constructor(app: LightApp) {
     super(app, 'candle');
     Object.assign(this, {
       startTime: 1.2,
@@ -228,7 +288,7 @@ export class Candle extends Light {
     this.fire = 0; // the flame's size, 0 … about 1
     this.smoke = -1; // seconds since it went out
   }
-  gust(dir, k) {
+  gust(dir: number, k: number) {
     this.flame.gust(dir, k);
   }
   get rise() {
@@ -236,12 +296,12 @@ export class Candle extends Light {
   }
   sole = [5.5, 0.6, 1.2, 3.6];
   /** Its pan and its own rim keep its light from the ground round it (roomlight.js PAST_RIMS_GLSL). */
-  shade(rims, reach) {
+  shade(rims: THREE.Vector4, reach: THREE.Vector4) {
     const z = CANDLE.socket + this.tall;
     rims.set(this.foot, 1.2, 1.0, z);
     reach.set(z + 0.5, z + 1 + 2.4 * Math.max(0.2, this.fire), 0.55, 0.45);
   }
-  step(dt) {
+  step(dt: number) {
     const { state, stateT: k, time: t } = this;
     let want = 0;
     if (state === 'starting')
@@ -261,7 +321,12 @@ export class Candle extends Light {
 
 /** The oil lamp: a flat wick in a chimney, steadier and brighter, on for as long as you like. */
 export class OilLamp extends Light {
-  constructor(app) {
+  foot!: number;
+  declare usual: number;
+  rise!: number;
+  flame: Flame;
+  fire: number;
+  constructor(app: LightApp) {
     super(app, 'oil');
     Object.assign(this, {
       startTime: 1.6,
@@ -279,15 +344,15 @@ export class OilLamp extends Light {
     this.fire = 0;
     this.smoke = -1;
   }
-  gust(dir, k) {
+  gust(dir: number, k: number) {
     this.flame.gust(dir, k);
   }
   sole = [5.2, 0, 0.8, 5.2];
-  shade(rims, reach) {
+  shade(rims: THREE.Vector4, reach: THREE.Vector4) {
     rims.set(2.66, 10.4, 4.3, 5.4); // the burner; the font, which lets some through
     reach.set(11.5, 14.4, 0.45, 0.8);
   }
-  step(dt) {
+  step(dt: number) {
     const { state, stateT: k, time: t } = this;
     let want = 0;
     if (state === 'starting') want = smoothstep(0, this.startTime, k) * 0.85 + 0.15 * Math.min(1, k * 3);
@@ -304,7 +369,17 @@ export class OilLamp extends Light {
 
 /** The banker's lamp: a steady bulb under a green glass shade. */
 export class DeskLamp extends Light {
-  constructor(app) {
+  foot!: number;
+  declare usual: number;
+  rise!: number;
+  cone: {
+    dir: THREE.Vector3;
+    out: number;
+    in: number;
+    shelf: [number, number];
+    table: [number, number];
+  };
+  constructor(app: LightApp) {
     super(app, 'desk');
     Object.assign(this, {
       startTime: 0.5,
@@ -320,11 +395,11 @@ export class DeskLamp extends Light {
     this.cone = { dir: new THREE.Vector3(0, -1, 0), out: 0.2, in: 0.62, shelf: [0.2, 0.62], table: [0.7, 0.93] }; // (beside the book it hangs higher: its pool ends on the table)
   }
   sole = [6, 0, 0.9, 6];
-  shade(rims, reach) {
+  shade(rims: THREE.Vector4, reach: THREE.Vector4) {
     rims.set(this.foot, 0.9, 0, 0);
     reach.set(15, 25, 0, 3);
   }
-  step(dt) {
+  step(dt: number) {
     // a filament: it comes up fast, goes down a little slower
     const on = this.isBurning ? 1 : 0;
     this.level += (on - this.level) * (1 - Math.exp(-dt * (on ? 11 : 8)));
@@ -336,7 +411,13 @@ export class DeskLamp extends Light {
 
 /** A fire just out of view to one side: large, low, slow, now and then a log settling. */
 export class Fireside extends Light {
-  constructor(app) {
+  far!: number;
+  from: LightFrom;
+  shelf: LightFrom;
+  flare: number;
+  nextFlare: number;
+  sway?: number;
+  constructor(app: LightApp) {
     super(app, 'fire');
     Object.assign(this, {
       startTime: 3.5,
@@ -353,7 +434,7 @@ export class Fireside extends Light {
     this.flare = 0;
     this.nextFlare = 8;
   }
-  step(dt) {
+  step(dt: number) {
     const { state, stateT: k, time: t, lively } = this;
     let body = 0;
     if (state === 'starting') body = 0.1 * Math.min(1, k) + 0.9 * smoothstep(0, this.startTime, k);
@@ -385,7 +466,11 @@ export class Fireside extends Light {
 
 /** Sun through a window with leaves in front of it; by the clock if you like. */
 export class SunWindow extends Light {
-  constructor(app) {
+  far!: number;
+  day!: boolean;
+  beam!: string;
+  from: LightFrom;
+  constructor(app: LightApp) {
     super(app, 'sun');
     Object.assign(this, { startTime: 2.5, outTime: 3, far: 600, size: 0.02, day: true, beam: 'sun' });
     this.from = { side: 0.8, up: 0.3, out: 0.5 };
@@ -398,7 +483,7 @@ export class SunWindow extends Light {
     }
     return this.s.time ?? 16.5;
   }
-  step(dt) {
+  step(dt: number) {
     this.level += ((this.isBurning ? 1 : 0) - this.level) * (1 - Math.exp(-dt * 2.4));
     const el = Math.max(0.46, 1.08 * Math.sin((Math.PI * (this.hour - 6)) / 14)); // how high the sun stands
     const high = clamp((el - 0.46) / 0.62, 0, 1);
@@ -416,7 +501,14 @@ export class SunWindow extends Light {
 
 /** Soft grey daylight through a wet window, now and then lightning. */
 export class RainWindow extends Light {
-  constructor(app) {
+  far!: number;
+  day!: boolean;
+  beam!: string;
+  from: LightFrom;
+  nextBolt: number;
+  bolt: number;
+  flash: number;
+  constructor(app: LightApp) {
     super(app, 'rain');
     Object.assign(this, {
       startTime: 2.5,
@@ -433,7 +525,7 @@ export class RainWindow extends Light {
     this.bolt = -1;
     this.flash = 0;
   }
-  step(dt) {
+  step(dt: number) {
     const { lively } = this;
     this.level += ((this.isBurning ? 1 : 0) - this.level) * (1 - Math.exp(-dt * 2.4));
     if (this.state === 'on' && lively > 0.25 && !this.reduced) {
@@ -456,10 +548,10 @@ export class RainWindow extends Light {
 }
 
 export const makeLight = {
-  candle: (a) => new Candle(a),
-  oil: (a) => new OilLamp(a),
-  desk: (a) => new DeskLamp(a),
-  fire: (a) => new Fireside(a),
-  sun: (a) => new SunWindow(a),
-  rain: (a) => new RainWindow(a),
+  candle: (a: LightApp) => new Candle(a),
+  oil: (a: LightApp) => new OilLamp(a),
+  desk: (a: LightApp) => new DeskLamp(a),
+  fire: (a: LightApp) => new Fireside(a),
+  sun: (a: LightApp) => new SunWindow(a),
+  rain: (a: LightApp) => new RainWindow(a),
 };
