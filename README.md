@@ -8,6 +8,7 @@ installable PWA, fully offline; the PDFs and everything written in them stay on 
 ```bash
 npm install
 npm run dev          # http://localhost:5173 (no service worker in dev)
+npm run lint         # Biome: lint + format check (npm run fix to apply)
 npm run type-check   # tsc, strict, on the .ts modules
 npm test             # vitest
 npm run build        # dist/, with dist/sw.js generated (build/vite-plugin-sw.ts)

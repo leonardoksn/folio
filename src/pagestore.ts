@@ -28,7 +28,8 @@ const done = <T>(req: IDBRequest<T>): Promise<T> =>
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-const pages = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => (await open()).transaction('pages', mode).objectStore('pages');
+const pages = async (mode: IDBTransactionMode): Promise<IDBObjectStore> =>
+  (await open()).transaction('pages', mode).objectStore('pages');
 const of = (book: string, page = ''): IDBKeyRange => IDBKeyRange.bound(`${book}|${page}`, `${book}|${page}\uffff`);
 
 /** What there is of a book: Map(page → how many pixels high). */
@@ -58,7 +59,7 @@ export async function get(book: string, page: number, h: number): Promise<Blob |
 export async function put(book: string, page: number, h: number, blob: Blob): Promise<boolean> {
   try {
     const s = await pages('readwrite');
-    s.delete(of(book, page + '|'));
+    s.delete(of(book, `${page}|`));
     await done(s.put({ key: `${book}|${page}|${h}`, at: Date.now(), size: blob.size, blob }));
     return true;
   } catch {

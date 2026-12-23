@@ -1,15 +1,15 @@
 // Import PDFs into the library and export them back out with annotations flattened in.
 
-import { openPdf, readMeta, readOutline, renderPageToCanvas, analyseCover, canvasToBlob } from './pdfdoc.js';
-import { chooseLook } from './textures.js';
 import { bookDims } from './book3d.js';
-import { strokePolygons, strokeLook } from './ink.js';
+import { strokeLook, strokePolygons } from './ink.js';
 import { fromFor } from './leaves.ts';
+import { analyseCover, canvasToBlob, openPdf, readMeta, readOutline, renderPageToCanvas } from './pdfdoc.js';
 import * as store from './store.ts';
 import { coverCut } from './text.js';
+import { chooseLook } from './textures.js';
 
 function newId() {
-  return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /**
@@ -27,7 +27,12 @@ function newId() {
  * @returns {Promise<{added: import('./types.ts').BookMeta[], skipped: string[], failed: string[],
  *   known: {meta: import('./types.ts').BookMeta, file: File}[]}>}
  */
-export async function importFiles(files, existing, onProgress, { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null } = {}) {
+export async function importFiles(
+  files,
+  existing,
+  onProgress,
+  { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null } = {},
+) {
   const added = [];
   const skipped = [];
   const failed = [];
@@ -41,12 +46,12 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       skipped.push(file.name);
       continue;
     }
-    onProgress && onProgress(i, list.length, file.name);
+    onProgress?.(i, list.length, file.name);
     let doc = null;
     try {
       const buf = await file.arrayBuffer();
       doc = await openPdf(buf);
-      const fp = `${(doc.fingerprints && doc.fingerprints[0]) || ''}:${file.size}`;
+      const fp = `${doc.fingerprints?.[0] || ''}:${file.size}`;
       if (known.has(fp)) {
         skipped.push(file.name);
         if (byPrint.has(fp)) already.push({ meta: byPrint.get(fp), file });
@@ -80,7 +85,7 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
         look,
         shelf,
         shelfName,
-        section: (shelf && sectionFor && sectionFor(file)) || null,
+        section: (shelf && sectionFor?.(file)) || null,
         ...(order != null ? { order: order + i } : {}),
       };
       if (look.coverMode === 'image') meta.cut = await coverCut(doc).catch(() => undefined);
@@ -88,7 +93,7 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       await store.addBook(meta, new Blob([buf], { type: 'application/pdf' }), coverBlob);
       known.add(fp);
       added.push(meta);
-      onAdded && onAdded(meta);
+      onAdded?.(meta);
     } catch (err) {
       console.error('import failed', file.name, err);
       failed.push(file.name);

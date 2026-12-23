@@ -2,11 +2,12 @@
 // a PDF exported with your marks in it, and the whole library backed up and brought back (backup.ts).
 //
 // What it needs of the app is spelled out below (ImporterHost).
-import * as store from './store.ts';
+
+import { loadShelves, newShelfId, saveShelves } from './arrange.ts';
 import { makeBackup, openBackup, restoreBackup } from './backup.ts';
-import { importFiles, exportAnnotated, folderShelves } from './library.js';
-import { loadShelves, saveShelves, newShelfId } from './arrange.ts';
+import { exportAnnotated, folderShelves, importFiles } from './library.js';
 import { setPref } from './prefs.ts';
+import * as store from './store.ts';
 import type { BookMeta, ShelfRecord } from './types.ts';
 
 interface ImporterHost {
@@ -104,7 +105,8 @@ export class Importer {
         const name = (err as { name?: string }).name;
         if (name === 'AbortError') return false;
         // (it took longer to make than a tap counts for: one more)
-        if (name === 'NotAllowedError' && !tapped) return (await this.app.ui.offer(file.name)) ? this.giveFile(file, title, true) : false;
+        if (name === 'NotAllowedError' && !tapped)
+          return (await this.app.ui.offer(file.name)) ? this.giveFile(file, title, true) : false;
       }
     }
     const url = URL.createObjectURL(file);
@@ -127,7 +129,7 @@ export class Importer {
         ui.toast(count ? `Exported with ${count} mark${count === 1 ? '' : 's'}` : 'Exported');
     } catch (err) {
       console.error(err);
-      ui.toast('Export failed: ' + message(err));
+      ui.toast(`Export failed: ${message(err)}`);
     }
   }
 
@@ -138,12 +140,15 @@ export class Importer {
     this.backing = true;
     try {
       app.saveNow();
-      const file = await makeBackup(app.metas, (i: number, n: number, title?: string) => app.ui.toast(title || 'Backup', 60000, (i + 0.5) / n));
+      const file = await makeBackup(app.metas, (i: number, n: number, title?: string) =>
+        app.ui.toast(title || 'Backup', 60000, (i + 0.5) / n),
+      );
       app.ui.hideToast();
-      if (await this.giveFile(file, 'Folio')) app.ui.toast(`${app.metas.length} ${app.metas.length === 1 ? 'book' : 'books'} saved`, 3000);
+      if (await this.giveFile(file, 'Folio'))
+        app.ui.toast(`${app.metas.length} ${app.metas.length === 1 ? 'book' : 'books'} saved`, 3000);
     } catch (err) {
       console.error('backup', err);
-      app.ui.toast('The backup failed: ' + message(err), 7000);
+      app.ui.toast(`The backup failed: ${message(err)}`, 7000);
     } finally {
       this.backing = false;
     }
@@ -156,7 +161,9 @@ export class Importer {
       const back = await openBackup(file);
       if (!back) return app.ui.toast('That is not a Folio backup', 5000);
       app.saveNow();
-      const res = await restoreBackup(back, app.metas, (i: number, n: number, title: string) => app.ui.toast(title, 60000, (i + 0.5) / n));
+      const res = await restoreBackup(back, app.metas, (i: number, n: number, title: string) =>
+        app.ui.toast(title, 60000, (i + 0.5) / n),
+      );
       if (res.settings) {
         location.reload(); // (the settings came along: they count from the start)
         return;
@@ -164,7 +171,10 @@ export class Importer {
       app.shelves = loadShelves();
       const parts = [`${res.added.length} added`];
       if (res.joined) parts.push(`${res.joined} already here`);
-      if (res.lost.length) parts.push(`no PDF for ${res.lost.slice(0, 2).join(', ')}${res.lost.length > 2 ? ` and ${res.lost.length - 2} more` : ''}`);
+      if (res.lost.length)
+        parts.push(
+          `no PDF for ${res.lost.slice(0, 2).join(', ')}${res.lost.length > 2 ? ` and ${res.lost.length - 2} more` : ''}`,
+        );
       app.ui.toast(parts.join(', '), res.lost.length ? 9000 : 3000);
       if (app.reader.isOpen) {
         const all = await store.listBooks();
@@ -186,7 +196,7 @@ export class Importer {
       .then(job)
       .catch((err) => {
         console.error('import', err);
-        this.app.ui.toast('Import failed: ' + message(err), 6000);
+        this.app.ui.toast(`Import failed: ${message(err)}`, 6000);
       })
       .finally(() => this.importing--);
     return this.imports;
@@ -199,11 +209,16 @@ export class Importer {
   private async takeFiles(files: File[], shelfId: string | null): Promise<void> {
     const { app } = this;
     const s = app.shelves.find((x) => x.id === shelfId);
-    const res = await importFiles(files, app.metas, (i: number, n: number, name: string) => app.ui.toast(name, 60000, (i + 0.5) / n), {
-      shelf: s ? s.id : null,
-      shelfName: s ? s.name : null,
-      order: this.nextOrder(),
-    });
+    const res = await importFiles(
+      files,
+      app.metas,
+      (i: number, n: number, name: string) => app.ui.toast(name, 60000, (i + 0.5) / n),
+      {
+        shelf: s ? s.id : null,
+        shelfName: s ? s.name : null,
+        order: this.nextOrder(),
+      },
+    );
     this.done({ added: res.added.length, skipped: res.skipped.length, failed: res.failed }, 2200);
     if (!res.added.length) return;
     app.metas = await store.listBooks();
@@ -250,17 +265,22 @@ export class Importer {
           const ri = app.shelf.rows.findIndex((r) => r.shelfId === shelf.id);
           if (ri >= 0) app.shelf.goToRow(ri);
         }
-        const res = await importFiles(g.files, app.metas, (i: number, _n: number, fname: string) => app.ui.toast(fname, 60000, (done + i + 0.5) / total), {
-          shelf: shelf.id,
-          shelfName: shelf.name,
-          order: this.nextOrder(),
-          sectionFor: (f: File) => g.sectionOf.get(f),
-          onAdded: (m: BookMeta) => {
-            app.metas.push(m);
-            lastId = m.id;
-            this.tick(m.id);
+        const res = await importFiles(
+          g.files,
+          app.metas,
+          (i: number, _n: number, fname: string) => app.ui.toast(fname, 60000, (done + i + 0.5) / total),
+          {
+            shelf: shelf.id,
+            shelfName: shelf.name,
+            order: this.nextOrder(),
+            sectionFor: (f: File) => g.sectionOf.get(f),
+            onAdded: (m: BookMeta) => {
+              app.metas.push(m);
+              lastId = m.id;
+              this.tick(m.id);
+            },
           },
-        });
+        );
         done += g.files.length;
         const moved: BookMeta[] = [];
         for (const { meta, file } of res.known) {
@@ -281,7 +301,11 @@ export class Importer {
       const shelfNames = report.shelves.map((x) => `“${x.name}”`).join(', ');
       if (report.added || report.moved) {
         const n = report.added + report.moved;
-        const secs = new Set(app.metas.filter((m) => report.shelves.some((x) => x.id === m.shelf) && m.section).map((m) => m.shelf + '|' + m.section)).size;
+        const secs = new Set(
+          app.metas
+            .filter((m) => report.shelves.some((x) => x.id === m.shelf) && m.section)
+            .map((m) => `${m.shelf}|${m.section}`),
+        ).size;
         said.push(`${n} added to ${shelfNames}${secs ? ` in ${secs} section${secs === 1 ? '' : 's'}` : ''}`);
       } else said.push(`Nothing new for ${shelfNames}`);
       this.done({ skipped: report.skipped, failed: report.failed, said }, 4200);
@@ -308,7 +332,7 @@ export class Importer {
       if (app.reader.isOpen || app.shelf.lift) return;
       const cur = app.currentMeta();
       const r = app.shelf.r;
-      app.arrange(app.shelf.entries.length ? cur && cur.id : id, { animate: true });
+      app.arrange(app.shelf.entries.length ? cur?.id : id, { animate: true });
       if (app.shelf.r !== r && r < app.shelf.rows.length) app.shelf.goToRow(r);
       app.ui.setCount(app.metas.length);
     }, 1800);

@@ -1,10 +1,11 @@
 // The open book's place on screen: fitted to the whole screen as it projects (FULL), its pose while reading, where
 // the reading lights stand around it, and the shelf hidden behind it. Mixed into Reader (reader.js).
-import { FLAG } from './markers.js';
-import { SHELF_Z } from './shelf.js';
+
 import * as THREE from 'three';
 import { lerp, smoothstep } from './anim.ts';
-import { DEG, READ_PITCH, _P, _T, _e, _q, _v } from './reader-common.js';
+import { FLAG } from './markers.js';
+import { _e, _P, _q, _T, _v, DEG, READ_PITCH } from './reader-common.js';
+import { SHELF_Z } from './shelf.js';
 
 // The reading view. The open book is fitted to the whole screen, measured as it
 // projects (its boards, stacks and spine, and room for its bookmark flags above the head), with a small margin; the
@@ -21,12 +22,10 @@ export class ReaderFit {
     }
   }
 
-
   /** Where the open book sits for reading: fitted to the whole screen (FULL). */
   readFit() {
     return this.fullFit();
   }
-
 
   /** The book fitted to the whole screen (FULL), as it projects; kept until the screen, the book or its flags change. */
   fullFit() {
@@ -51,7 +50,13 @@ export class ReaderFit {
       const dist = Math.min(n, dMax);
       const scale = dist / n;
       const yOff = ((H / 2 - yPx) / H) * 2 * tanH * dist;
-      return { pos: new THREE.Vector3(base.x, base.y + yOff, base.z - dist), scale, dist, openW: openW * scale, need: n };
+      return {
+        pos: new THREE.Vector3(base.x, base.y + yOff, base.z - dist),
+        scale,
+        dist,
+        openW: openW * scale,
+        need: n,
+      };
     };
     let fit = place(need);
     // scale to the room it really takes on screen, then centre it there
@@ -74,12 +79,10 @@ export class ReaderFit {
     return fit;
   }
 
-
   /** Half its width lying open: as far as its boards ever stand out from the gutter, wherever you are in it. */
   get halfWidth() {
     return this.d.Wp + this.d.ov + this.reach;
   }
-
 
   /** The open book's extent about the point it is placed by. */
   bookLocalBox() {
@@ -91,7 +94,6 @@ export class ReaderFit {
     this.localBox = { d, box };
     return box;
   }
-
 
   /** Where the open book falls on screen (px) when placed by `fit`. */
   projectBook(fit) {
@@ -108,7 +110,11 @@ export class ReaderFit {
     cam.updateProjectionMatrix();
     const q = _q.setFromEuler(_e.set(READ_PITCH, 0, 0, 'YXZ'));
     const s = fit.scale;
-    const anchor = _v.set(0, 0, d.tp * 0.25).sub(d.center).multiplyScalar(s).applyQuaternion(q);
+    const anchor = _v
+      .set(0, 0, d.tp * 0.25)
+      .sub(d.center)
+      .multiplyScalar(s)
+      .applyQuaternion(q);
     const pos = _P.copy(fit.pos).sub(anchor);
     const box = this.bookLocalBox();
     // bookmark flags stand up from the head
@@ -130,7 +136,6 @@ export class ReaderFit {
     return { left, right, top, bottom };
   }
 
-
   computeGapWidth() {
     const fit = this.readFit();
     const app = this.app;
@@ -138,7 +143,6 @@ export class ReaderFit {
     const apparent = (fit.openW * shelfDist) / fit.dist;
     return Math.max(0, apparent / 2 - (this.d.closedW * this.entry.slot.scale.x) / 2 + 1.2);
   }
-
 
   /** How it lies, seen at zoom z (1: without the zoom's levelling). */
   readPose(out, z = this.zoom) {
@@ -149,11 +153,13 @@ export class ReaderFit {
     out.quat.setFromEuler(_e.set(pitch, 0, 0, 'YXZ'));
     out.scale = fit.scale;
     // anchor: the gutter, a little above the boards
-    _v.set(0, 0, d.tp * 0.25).sub(d.center).multiplyScalar(fit.scale).applyQuaternion(out.quat);
+    _v.set(0, 0, d.tp * 0.25)
+      .sub(d.center)
+      .multiplyScalar(fit.scale)
+      .applyQuaternion(out.quat);
     out.pos.copy(fit.pos).sub(_v);
     return out;
   }
-
 
   /**
    * The table round the open book as the reading lights see it (lighting.js), in the book's own frame and centimetres:
@@ -162,7 +168,12 @@ export class ReaderFit {
   lampFrame() {
     const { d } = this;
     this.placeLightFrame();
-    const F = (this._lamps ||= { stand: new THREE.Vector3(0, 0, 1), center: new THREE.Vector3(), at: new THREE.Vector3(), aim: (l, side, v) => v.set(-5 * side, -0.8 * (this.d.Hp / 2 + 3), -34).normalize() });
+    const F = (this._lamps ||= {
+      stand: new THREE.Vector3(0, 0, 1),
+      center: new THREE.Vector3(),
+      at: new THREE.Vector3(),
+      aim: (_l, side, v) => v.set(-5 * side, -0.8 * (this.d.Hp / 2 + 3), -34).normalize(),
+    });
     const fit = this.readFit();
     F.M = this.lightFrame.matrix;
     F.draw = this.phase === 'reading' ? this.model.group.matrixWorld : null; // (drawn on the table as you see it)
@@ -181,5 +192,4 @@ export class ReaderFit {
     };
     return F;
   }
-
 }

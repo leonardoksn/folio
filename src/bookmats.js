@@ -2,13 +2,13 @@
 // lightfield.js (a light map on the pages, per vertex elsewhere) instead of the scene's lamps.
 
 import * as THREE from 'three';
+import { LEAF_GLSL, SHADE_GLSL } from './airleaf.js';
 import { NARC } from './block.js';
 import { ROWS } from './lightfield.js';
-import { LEAF_GLSL, SHADE_GLSL } from './airleaf.js';
-import { roomUniforms, ROOM_GLSL } from './room.js';
 import { FAR_CM, NEAR_CM } from './papermaps.js';
-import { CLEAN, LEAF_YEARS_GLSL, NOISE_GLSL, RUB_GLSL, scuffs, SCUFF_CM, YEARS_GLSL } from './years.js';
+import { ROOM_GLSL, roomUniforms } from './room.js';
 import { LAMP_GLSL, PAST_RIMS_GLSL, roomLight } from './roomlight.js';
+import { CLEAN, LEAF_YEARS_GLSL, NOISE_GLSL, RUB_GLSL, SCUFF_CM, scuffs, YEARS_GLSL } from './years.js';
 
 // Day on a flat open page gives the paper exactly the tone it has always had in Folio.
 const EXPO = 'vec3(1.081, 1.061, 1.056)';
@@ -653,7 +653,15 @@ void main() {
   }
   gl_FragColor = vec4(folioOut(c), 1.0);
 }`,
-      { ...roomUniforms, map: { value: map }, color: { value: new THREE.Color(color) }, gilt: { value: 0 }, years: { value: new THREE.Vector4() }, bookSeed: { value: 0 }, pageSize: { value: new THREE.Vector2(15, 22.6) } },
+      {
+        ...roomUniforms,
+        map: { value: map },
+        color: { value: new THREE.Color(color) },
+        gilt: { value: 0 },
+        years: { value: new THREE.Vector4() },
+        bookSeed: { value: 0 },
+        pageSize: { value: new THREE.Vector2(15, 22.6) },
+      },
       'attribute vec4 aEdge;\nvarying vec4 vEdge;',
       'vEdge = aEdge;',
     ),
@@ -700,7 +708,15 @@ void main() {
   c = mix(c * lip, ends * mix(1.0, 0.1, dusk) * (0.96 + 0.08 * folioNoise(vCloth.xy * 9.0)), e);
   gl_FragColor = vec4(folioOut(c * litE()), 1.0);
 }`,
-      { color: { value: new THREE.Color(color) }, endColor: { value: new THREE.Color(end) }, skin: { value: dark }, tile: { value: 1 }, years: { value: new THREE.Vector4() }, paperPast: { value: new THREE.Vector2() }, tScuff: scuffs },
+      {
+        color: { value: new THREE.Color(color) },
+        endColor: { value: new THREE.Color(end) },
+        skin: { value: dark },
+        tile: { value: 1 },
+        years: { value: new THREE.Vector4() },
+        paperPast: { value: new THREE.Vector2() },
+        tScuff: scuffs,
+      },
       'attribute vec4 aCloth;\nvarying vec4 vCloth;',
       'vCloth = aCloth;',
     ),
@@ -737,7 +753,9 @@ void main() {
 
 export function makeHollowMaterial(color = '#8d8372') {
   return new THREE.ShaderMaterial({
-    ...lit('uniform vec3 color;\nvoid main() { gl_FragColor = vec4(folioOut(color * litE()), 1.0); }', { color: { value: new THREE.Color(color) } }),
+    ...lit('uniform vec3 color;\nvoid main() { gl_FragColor = vec4(folioOut(color * litE()), 1.0); }', {
+      color: { value: new THREE.Color(color) },
+    }),
     side: THREE.DoubleSide,
   });
 }
@@ -851,7 +869,7 @@ export function pictureFrom(url, plain, onLoad) {
     map.dispose(); // (another size: the texture on the graphics chip is made anew)
     map.image = img;
     map.needsUpdate = true;
-    onLoad && onLoad();
+    onLoad?.();
   });
   return map;
 }

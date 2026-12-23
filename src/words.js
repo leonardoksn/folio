@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { LV, NR } from './airleaf.js';
 import { clamp } from './anim.ts';
 import { NARC, STATIONS } from './block.js';
-import { TOOL_KIND, inkSettings, makeStroke } from './ink.js';
+import { inkSettings, makeStroke, TOOL_KIND } from './ink.js';
 import { firstInside } from './leaves.ts';
-import { pdfNames, plain, printedNumbers, BookText, Numbers, boxes, letterAt, wordAt } from './text.js';
 import * as store from './store.ts';
+import { BookText, boxes, letterAt, Numbers, pdfNames, plain, printedNumbers, wordAt } from './text.js';
 
 const HOLD = 420; // ms: held this long on a word, a finger picks it up
 const STILL = 9; // px it may wander meanwhile
@@ -32,7 +32,10 @@ export function alongLine(t, box, tool) {
   const lean = 0.05 * Math.sin(seed * 2.3);
   for (let i = 0; i <= n; i++) {
     const k = i / n;
-    s.pts.push(+(box.x0 + (box.x1 - box.x0) * k).toFixed(4), +(mid + line.h * (lean * (k - 0.5) + 0.022 * Math.sin(seed + i * 1.9))).toFixed(5));
+    s.pts.push(
+      +(box.x0 + (box.x1 - box.x0) * k).toFixed(4),
+      +(mid + line.h * (lean * (k - 0.5) + 0.022 * Math.sin(seed + i * 1.9))).toFixed(5),
+    );
     s.wf.push(+(1 + 0.02 * Math.sin(seed * 1.3 + i * 2.6)).toFixed(3));
   }
   s.t = plain(t.str.slice(box.a, box.b));
@@ -98,7 +101,7 @@ export class Words {
     const labels = await pdfNames(this.doc);
     if (this.visit !== visit) return;
     const runs = labels ? null : printedNumbers(text.pages);
-    meta.nums = { v: NUMS, ...(labels ? { labels } : runs && runs.length ? { runs } : {}) };
+    meta.nums = { v: NUMS, ...(labels ? { labels } : runs?.length ? { runs } : {}) };
     store.putBook(meta).catch(() => {});
     this.syncFlags();
     this.updateBar();
@@ -128,7 +131,7 @@ export class Words {
   /** A spot of a page (u, v) as the screen shows it: [x, y], or null while its leaf isn't lying there. */
   pagePx(page, u, v) {
     const leaf = this.leafOf.get(this.leafWith(page));
-    if (!leaf || !leaf.resting) return null;
+    if (!leaf?.resting) return null;
     const x = clamp(this.sideWith(page) ? u : 1 - u, 0, 1);
     const y = clamp(1 - v, 0, 1);
     let i = 0;
@@ -140,7 +143,13 @@ export class Words {
     const { P } = leaf;
     const at = (jj, ii, out) => out.fromArray(P, 3 * (jj * (NARC + 1) + ii));
     _a.set(0, 0, 0);
-    for (const [jj, ii, w] of [[j, i, (1 - fx) * (1 - fy)], [j, i + 1, fx * (1 - fy)], [j + 1, i, (1 - fx) * fy], [j + 1, i + 1, fx * fy]]) _a.addScaledVector(at(jj, ii, _b), w);
+    for (const [jj, ii, w] of [
+      [j, i, (1 - fx) * (1 - fy)],
+      [j, i + 1, fx * (1 - fy)],
+      [j + 1, i, (1 - fx) * fy],
+      [j + 1, i + 1, fx * fy],
+    ])
+      _a.addScaledVector(at(jj, ii, _b), w);
     leaf.mesh.updateWorldMatrix(true, false);
     this.app.camera.updateMatrixWorld(); // (as the next frame will show it, not the last one)
     _a.applyMatrix4(leaf.mesh.matrixWorld).project(this.app.camera);
@@ -181,13 +190,13 @@ export class Words {
     const { hits } = this.search;
     const page = this.pageHere();
     const i = hits.findIndex((h) => h.n >= page);
-    return i < 0 ? 0 : i;
+    return Math.max(i, 0);
   }
 
   /** Go to find i; it's marked more strongly than the others. */
   goToFind(i) {
     const f = this.search;
-    if (!f || !f.hits.length || !this.canTurn()) return;
+    if (!f?.hits.length || !this.canTurn()) return;
     f.at = ((i % f.hits.length) + f.hits.length) % f.hits.length;
     const { n } = f.hits[f.at];
     for (const x of [n, this.sideWith(n) ? n - 1 : n + 1]) this.text.words(x, () => this.markFinds()); // (before the pages' pictures are asked for: those take longer)
@@ -199,18 +208,19 @@ export class Words {
 
   nextFind(by) {
     const f = this.search;
-    if (!f || !f.hits.length) return;
+    if (!f?.hits.length) return;
     this.goToFind(f.at < 0 ? this.findHere() : f.at + by);
   }
 
   /** Zoomed in: the find comes to the middle. */
   showFind() {
     const f = this.search;
-    const hit = f && f.hits[f.at];
+    const hit = f?.hits[f.at];
     if (!hit) return;
     const see = (t) => {
       const box = boxes(t, hit.a, hit.b)[0];
-      if (box && this.search === f && f.hits[f.at] === hit) this.lookAt(hit.n, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
+      if (box && this.search === f && f.hits[f.at] === hit)
+        this.lookAt(hit.n, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
     };
     const t = this.text.words(hit.n, see);
     if (t) see(t);
@@ -237,7 +247,8 @@ export class Words {
         const t = this.text.words(h.n, () => this.markFinds());
         if (!t) return;
         if (!out.has(h.n)) out.set(h.n, []);
-        for (const b of boxes(t, h.a, h.b)) out.get(h.n).push({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, on: i === f.at });
+        for (const b of boxes(t, h.a, h.b))
+          out.get(h.n).push({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, on: i === f.at });
       });
     }
     this.ink.setFinds(out);
@@ -251,7 +262,14 @@ export class Words {
     if (!hit || this.tool || this.fan || !this.text) return;
     this.text.words(hit.page); // (have its words ready by then)
     this.holdT = setTimeout(() => {
-      if (!this.active || this.phase !== 'reading' || this.pointers.size !== 1 || !this.pointers.has(p.id) || Math.hypot(p.x - p.x0, p.y - p.y0) > STILL) return;
+      if (
+        !this.active ||
+        this.phase !== 'reading' ||
+        this.pointers.size !== 1 ||
+        !this.pointers.has(p.id) ||
+        Math.hypot(p.x - p.x0, p.y - p.y0) > STILL
+      )
+        return;
       const t = this.text.words(hit.page);
       const at = letterAt(t, hit.u, hit.v, 0.5);
       const w = at && wordAt(t, at.i);
@@ -273,7 +291,14 @@ export class Words {
     if (!wash.length) return this.dropPicked();
     const last = wash[wash.length - 1];
     this.picked.wash = wash;
-    this.ink.setOver({ page, wash, ends: [{ x: wash[0].x0, y0: wash[0].y0, y1: wash[0].y1 }, { x: last.x1, y0: last.y0, y1: last.y1 }] });
+    this.ink.setOver({
+      page,
+      wash,
+      ends: [
+        { x: wash[0].x0, y0: wash[0].y0, y1: wash[0].y1 },
+        { x: last.x1, y0: last.y0, y1: last.y1 },
+      ],
+    });
     this.app.ui.hidePicked();
     this.app.invalidate();
   }
@@ -302,7 +327,10 @@ export class Words {
     const last = wash[wash.length - 1];
     let best = null;
     let far = GRIP;
-    [[wash[0].x0, wash[0].y0], [last.x1, last.y1]].forEach(([u, v], k) => {
+    [
+      [wash[0].x0, wash[0].y0],
+      [last.x1, last.y1],
+    ].forEach(([u, v], k) => {
       const q = this.pagePx(P.page, u, v);
       const d = q ? Math.hypot(q[0] - x, q[1] - y) : Infinity;
       if (d >= far) return;
@@ -326,7 +354,12 @@ export class Words {
     if (!P) return null;
     const out = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
     for (const w of P.wash)
-      for (const [u, v] of [[w.x0, w.y0], [w.x1, w.y0], [w.x0, w.y1], [w.x1, w.y1]]) {
+      for (const [u, v] of [
+        [w.x0, w.y0],
+        [w.x1, w.y0],
+        [w.x0, w.y1],
+        [w.x1, w.y1],
+      ]) {
         const q = this.pagePx(P.page, u, v);
         if (!q) return null;
         out.l = Math.min(out.l, q[0]);
@@ -346,7 +379,10 @@ export class Words {
   markPicked(tool) {
     const P = this.picked;
     if (!P) return;
-    this.ink.addStrokes(P.page, boxes(P.t, P.a, P.b).map((b) => alongLine(P.t, b, tool)));
+    this.ink.addStrokes(
+      P.page,
+      boxes(P.t, P.a, P.b).map((b) => alongLine(P.t, b, tool)),
+    );
     this.dropPicked();
     this.updateBar();
   }
@@ -363,7 +399,7 @@ export class Words {
   /** Set down on a line of text, it follows the text; anywhere else it draws as you move. */
   followFrom(hit) {
     if (TOOL_KIND[this.tool] !== 'marker' || inkSettings.get(this.tool).lines === false) return false;
-    const t = this.text && this.text.words(hit.page);
+    const t = this.text?.words(hit.page);
     const at = letterAt(t, hit.u, hit.v, 0.3);
     if (!at) return false;
     this.follow = { page: hit.page, t, i: at.i, word: wordAt(t, at.i) || [at.i, at.i + 1], line: at.line, x: hit.u };

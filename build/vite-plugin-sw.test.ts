@@ -6,12 +6,24 @@ import { offlineFiles, serviceWorker } from './vite-plugin-sw.ts';
 
 describe('offlineFiles', () => {
   it('puts the page first, then the rest sorted', () => {
-    expect(offlineFiles(['index.html', 'build/b.js', 'assets/a.webp'])).toEqual(['./', 'assets/a.webp', 'build/b.js', 'index.html']);
+    expect(offlineFiles(['index.html', 'build/b.js', 'assets/a.webp'])).toEqual([
+      './',
+      'assets/a.webp',
+      'build/b.js',
+      'index.html',
+    ]);
   });
   it('is just the page for an empty build', () => {
     expect(offlineFiles([])).toEqual(['./']);
   });
-  it.each(['sw.js', 'LICENSE', 'fonts/LICENSE-FolioSerif.txt', 'build/app.js.map', '.nojekyll', 'vendor/pdfjs/cmaps/H.bcmap'])('skips %s', (path) => {
+  it.each([
+    'sw.js',
+    'LICENSE',
+    'fonts/LICENSE-FolioSerif.txt',
+    'build/app.js.map',
+    '.nojekyll',
+    'vendor/pdfjs/cmaps/H.bcmap',
+  ])('skips %s', (path) => {
     expect(offlineFiles([path])).toEqual(['./']);
   });
   it.each(['build/sw.js', 'vendor/pdfjs/standard_fonts/a.pfb', 'maps.json'])('keeps %s', (path) => {

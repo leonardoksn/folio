@@ -10,7 +10,8 @@ import * as store from './store.ts';
 const at = (name) => new URL(`assets/ui/${name}.webp`, document.baseURI).href;
 
 /** One picture of a strip of `n`, as a style. */
-export const tile = (name, k, n) => `background-image:url(${at(name)});background-size:${n * 100}% 100%;background-position:${n > 1 ? (k / (n - 1)) * 100 : 0}% 0`;
+export const tile = (name, k, n) =>
+  `background-image:url(${at(name)});background-size:${n * 100}% 100%;background-position:${n > 1 ? (k / (n - 1)) * 100 : 0}% 0`;
 export const LIGHT_TILES = ['candle', 'oil', 'desk', 'fire', 'sun', 'rain'];
 export const BOARD_TILES = ['none', 'painted', 'oak', 'glass'];
 
@@ -27,8 +28,10 @@ function load(name) {
 // Each stands in the picture twice: above as it is with its coloured parts black, below how much light those parts give
 // back in white. What colour they have is worked out between the two, in light, not in screen values.
 const TOOLS = ['pen', 'pencil', 'marker', 'eraser'];
-const LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : Math.pow((i / 255 + 0.055) / 1.055, 2.4)));
-const enc = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.min(1, v), 1 / 2.4) - 0.055);
+const LIN = Float32Array.from({ length: 256 }, (_, i) =>
+  i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4,
+);
+const enc = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055);
 let sheet = null;
 
 function toolSheet() {
@@ -94,7 +97,8 @@ async function bound(tex, look, h, cmW, cmH) {
     const s = g.height;
     const k = bindingKind(look) === 'leather' ? 1 : 0;
     const t = Math.round(s * 0.9);
-    for (let yy = 0; yy < c.height; yy += t) for (let xx = 0; xx < c.width; xx += t) x.drawImage(g, k * s, 0, s, s, xx, yy, t, t);
+    for (let yy = 0; yy < c.height; yy += t)
+      for (let xx = 0; xx < c.width; xx += t) x.drawImage(g, k * s, 0, s, s, xx, yy, t, t);
   }
   return c;
 }

@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { clamp, hash01 } from './anim.ts';
-import { luminance, hexToRgb, FONTS } from './textures.js';
+import { FONTS, hexToRgb, luminance } from './textures.js';
 
 const TAU = Math.PI * 2;
 const FOIL = '#f00';
@@ -86,7 +86,10 @@ function ribbon(x, pts, width) {
     R.push([pts[i][0] - nx, pts[i][1] - ny]);
   }
   x.beginPath();
-  L.concat(R.reverse()).forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])));
+  L.concat(R.reverse()).forEach((p, i) => {
+    if (i) x.lineTo(p[0], p[1]);
+    else x.moveTo(p[0], p[1]);
+  });
   x.closePath();
   x.fill();
 }
@@ -149,7 +152,19 @@ function meander(x, at, n, w) {
   x.lineJoin = 'miter';
   x.lineCap = 'square';
   x.lineWidth = w;
-  for (let i = 0; i < n; i++) step([[4, 0], [0, 0], [0, 3], [3, 3], [3, 1], [1, 1], [1, 2], [2, 2]].map(([a, b]) => [(i + a / 4) / n, b / 3]));
+  for (let i = 0; i < n; i++)
+    step(
+      [
+        [4, 0],
+        [0, 0],
+        [0, 3],
+        [3, 3],
+        [3, 1],
+        [1, 1],
+        [1, 2],
+        [2, 2],
+      ].map(([a, b]) => [(i + a / 4) / n, b / 3]),
+    );
   x.restore();
 }
 
@@ -160,16 +175,20 @@ function waves(x, at, n, w) {
     for (let k = 0; k <= 14; k++) {
       // from the last crest's foot up the back of this one …
       const t = k / 14;
-      pts.push([-0.52 + 0.6 * t + 0.02 * Math.sin(t * Math.PI), 0.04 + 0.5 * Math.pow(t, 2.1)]);
+      pts.push([-0.52 + 0.6 * t + 0.02 * Math.sin(t * Math.PI), 0.04 + 0.5 * t ** 2.1]);
     }
     for (let k = 1; k <= 40; k++) {
       // … and round into its curl
       const t = k / 40;
       const a = Math.PI * (1 - t * 2.9);
-      const r = 0.42 * (1 - 0.82 * Math.pow(t, 0.8));
+      const r = 0.42 * (1 - 0.82 * t ** 0.8);
       pts.push([0.08 + 0.42 * 0.86 + r * Math.cos(a) * 0.86, 0.54 + r * Math.sin(a)]);
     }
-    ribbon(x, pts.map(([u, v]) => at((i + 0.5 + u) / n, v)), (t) => w * (0.45 + 1.15 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))));
+    ribbon(
+      x,
+      pts.map(([u, v]) => at((i + 0.5 + u) / n, v)),
+      (t) => w * (0.45 + 1.15 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))),
+    );
   }
   x.lineWidth = w * 0.6;
   x.beginPath();
@@ -205,7 +224,13 @@ function lozenges(x, at, n, w) {
     const u = (i + 0.5) / n;
     const h = 0.33 / n;
     x.beginPath();
-    for (const [a, b] of [[-h, 0.5], [0, 0.92], [h, 0.5], [0, 0.08]]) x.lineTo(...at(u + a, b));
+    for (const [a, b] of [
+      [-h, 0.5],
+      [0, 0.92],
+      [h, 0.5],
+      [0, 0.08],
+    ])
+      x.lineTo(...at(u + a, b));
     x.closePath();
     x.lineWidth = w * 0.7;
     x.stroke();
@@ -221,7 +246,8 @@ function reels(x, at, n, w) {
   for (let i = 0; i < n; i++) {
     const h = 0.27 / n;
     x.beginPath();
-    for (let k = 0; k < 28; k++) x.lineTo(...at((i + 0.4) / n + h * Math.cos((k / 28) * TAU), 0.5 + 0.34 * Math.sin((k / 28) * TAU)));
+    for (let k = 0; k < 28; k++)
+      x.lineTo(...at((i + 0.4) / n + h * Math.cos((k / 28) * TAU), 0.5 + 0.34 * Math.sin((k / 28) * TAU)));
     x.closePath();
     x.lineWidth = w * 0.8;
     x.stroke();
@@ -236,7 +262,7 @@ const swirl = (cx, cy, r, from, turns, dir, end = 0.12, n = 46) => {
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const a = from + dir * t * turns * TAU;
-    const k = r * (1 - (1 - end) * Math.pow(t, 0.75));
+    const k = r * (1 - (1 - end) * t ** 0.75);
     pts.push([cx + k * Math.cos(a), cy + k * Math.sin(a)]);
   }
   return pts;
@@ -285,7 +311,16 @@ function key(x, r, fine) {
     x.lineWidth = r * 0.17;
     for (const m of [-1, 1]) {
       x.beginPath();
-      for (const [a, b] of [[0, -0.8], [1.08, -0.8], [1.08, 0.8], [0.3, 0.8], [0.3, -0.22], [0.72, -0.22], [0.72, 0.3]]) x.lineTo(m * a * s, b * s);
+      for (const [a, b] of [
+        [0, -0.8],
+        [1.08, -0.8],
+        [1.08, 0.8],
+        [0.3, 0.8],
+        [0.3, -0.22],
+        [0.72, -0.22],
+        [0.72, 0.3],
+      ])
+        x.lineTo(m * a * s, b * s);
       x.stroke();
     }
     x.restore();
@@ -315,7 +350,7 @@ function wave(x, r, fine) {
     // a scroll curling over at both ends
     const half = swirl(r * 0.5, -r * 0.02, r * 0.46, Math.PI * 0.86, 1.45, 1, 0.14, 40).reverse();
     const all = [...half, [0, 0], ...half.map(([a, b]) => [-a, -b]).reverse()];
-    ribbon(x, all, (t) => r * (0.09 + 0.17 * Math.pow(Math.sin(Math.PI * t), 1.5)));
+    ribbon(x, all, (t) => r * (0.09 + 0.17 * Math.sin(Math.PI * t) ** 1.5));
     for (const m of [-1, 1]) dot(x, m * r * 0.5, -m * r * 0.02, r * 0.1);
     return;
   }
@@ -342,7 +377,7 @@ function palmette(x, r, fine) {
   const half = (scale, n, w, spread) => {
     for (let i = -n; i <= n; i++) {
       const k = Math.abs(i) / n;
-      const L = scale * (1 - 0.46 * Math.pow(k, 1.7));
+      const L = scale * (1 - 0.46 * k ** 1.7);
       const pts = [];
       for (let j = 0; j <= 22; j++) {
         const t = j / 22;
@@ -351,14 +386,23 @@ function palmette(x, r, fine) {
         pts.push([d * Math.sin(a), -d * Math.cos(a)]);
       }
       // narrow at the foot, a round club at the end
-      ribbon(x, pts, (t) => w * scale * (0.28 + 0.72 * Math.pow(t, 0.9)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.86) / 0.14), 2))));
+      ribbon(
+        x,
+        pts,
+        (t) => w * scale * (0.28 + 0.72 * t ** 0.9) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.86) / 0.14) ** 2)),
+      );
     }
   };
   if (!fine) {
     x.save();
     x.translate(0, r * 0.62);
     half(r * 1.55, 3, 0.2, 1.2);
-    for (const s of [-1, 1]) ribbon(x, swirl(s * r * 0.4, r * 0.12, r * 0.3, s > 0 ? Math.PI : 0, 1.1, s, 0.2, 30), (t) => r * (0.15 - 0.07 * t));
+    for (const s of [-1, 1])
+      ribbon(
+        x,
+        swirl(s * r * 0.4, r * 0.12, r * 0.3, s > 0 ? Math.PI : 0, 1.1, s, 0.2, 30),
+        (t) => r * (0.15 - 0.07 * t),
+      );
     x.restore();
     return;
   }
@@ -367,16 +411,24 @@ function palmette(x, r, fine) {
   half(r * 1.02, 5, 0.088, 1.36);
   for (const s of [-1, 1]) {
     // the volutes it springs from, and the tendril that closes round it
-    ribbon(x, swirl(s * r * 0.2, r * 0.07, r * 0.17, s > 0 ? Math.PI * 1.02 : -Math.PI * 0.02, 1.6, s, 0.1), (t) => r * (0.04 - 0.02 * t));
+    ribbon(
+      x,
+      swirl(s * r * 0.2, r * 0.07, r * 0.17, s > 0 ? Math.PI * 1.02 : -Math.PI * 0.02, 1.6, s, 0.1),
+      (t) => r * (0.04 - 0.02 * t),
+    );
     const pts = [];
     for (let i = 0; i <= 60; i++) {
       const t = i / 60;
       const a = Math.PI * (0.93 - 0.93 * t);
-      const k = r * (0.99 + 0.2 * Math.pow(t, 3)) * (1 - 0.3 * Math.pow(1 - t, 2));
+      const k = r * (0.99 + 0.2 * t ** 3) * (1 - 0.3 * (1 - t) ** 2);
       pts.push([s * k * Math.sin(a) * 0.93, -k * Math.cos(a)]);
     }
     ribbon(x, pts, (t) => r * (0.03 - 0.014 * t));
-    ribbon(x, swirl(s * r * 0.31, r * 0.555, r * 0.14, s > 0 ? -Math.PI * 0.2 : -Math.PI * 0.8, 1.35, s, 0.12), (t) => r * (0.03 - 0.012 * t));
+    ribbon(
+      x,
+      swirl(s * r * 0.31, r * 0.555, r * 0.14, s > 0 ? -Math.PI * 0.2 : -Math.PI * 0.8, 1.35, s, 0.12),
+      (t) => r * (0.03 - 0.012 * t),
+    );
     dot(x, s * r * 0.31, r * 0.55, r * 0.022);
   }
   dot(x, 0, r * 0.02, r * 0.05);
@@ -426,7 +478,7 @@ function sun(x, r, fine) {
         const b = a + ((0.05 * Math.sin(t * TAU * 1.35)) / (0.6 + t)) * Math.min(1, t * 3);
         pts.push([d * Math.cos(b), d * Math.sin(b)]);
       }
-      ribbon(x, pts, (t) => r * 0.062 * Math.pow(1 - t, 0.8) + 0.001);
+      ribbon(x, pts, (t) => r * 0.062 * (1 - t) ** 0.8 + 0.001);
     }
   }
   circle(x, r * 0.35, w * 1.7);
@@ -456,26 +508,48 @@ const GREEK = /[\u0370-\u03ff\u1f00-\u1fff]/;
 /** In capitals (Greek without its breathings and accents, as capitals are set). */
 export function capitals(text) {
   return Array.from(String(text))
-    .map((ch) => (GREEK.test(ch) ? ch.normalize('NFD').replace(/\u0345/g, 'ι').replace(/[\u0300-\u036f]/g, '') : ch))
+    .map((ch) =>
+      GREEK.test(ch)
+        ? ch
+            .normalize('NFD')
+            .replace(/\u0345/g, 'ι')
+            .replace(/[\u0300-\u036f]/g, '')
+        : ch,
+    )
     .join('')
     .toUpperCase();
 }
 
 /** A title and what follows it: "Flatland: A Romance of Many Dimensions" → [Flatland, A Romance of Many Dimensions]. */
 export function titleParts(title) {
-  const t = String(title || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled';
+  const t =
+    String(title || '')
+      .replace(/_/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Untitled';
   const m = t.match(/^(.{3,}?)(?:\s*[:;]\s+|\s+[–—-]\s+|\s+(?=[([]))(.{2,})$/);
   return m ? [m[1].trim(), m[2].replace(/^[([]\s*(.*?)\s*[)\]]$/, '$1').trim()] : [t, ''];
 }
 
 /** An author, from the whole name to the shortest a spine may have room for: the family name. */
 function names(author) {
-  const all = String(author || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const all = String(author || '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!all) return [];
   const people = all.split(/\s*(?:;|&| and | und )\s*/).filter(Boolean);
-  const family = people.map((p) => (p.includes(',') ? p.split(',')[0] : p.replace(/\s+(jr|sr|i{1,3})\.?$/i, '').split(' ').pop()));
+  const family = people.map((p) =>
+    p.includes(',')
+      ? p.split(',')[0]
+      : p
+          .replace(/\s+(jr|sr|i{1,3})\.?$/i, '')
+          .split(' ')
+          .pop(),
+  );
   const out = [people.join(' · ')];
-  for (const s of [family.length < 3 ? family.join(' · ') : family[0] + ' et al.', family[0]]) if (s.length < out.at(-1).length) out.push(s);
+  for (const s of [family.length < 3 ? family.join(' · ') : `${family[0]} et al.`, family[0]])
+    if (s.length < out.at(-1).length) out.push(s);
   return out;
 }
 
@@ -490,7 +564,7 @@ const FACE = {
 const BIG = 100;
 function width(x, text, face, size) {
   x.font = FACE[face].font(BIG);
-  return ((x.measureText(text).width / BIG) + FACE[face].track * (Array.from(text).length - 1)) * size;
+  return (x.measureText(text).width / BIG + FACE[face].track * (Array.from(text).length - 1)) * size;
 }
 /** Write at (px, py): the middle of the letters' height at py; align 0 left … 0.5 middle … 1 right. */
 function write(x, text, face, size, px, py, align = 0) {
@@ -518,8 +592,8 @@ function write(x, text, face, size, px, py, align = 0) {
 function cut(x, text, face, size, room) {
   if (width(x, text, face, size) <= room) return text;
   let t = Array.from(text);
-  while (t.length > 1 && width(x, t.join('') + '…', face, size) > room) t = t.slice(0, -1);
-  return t.join('').replace(/[\s,.:;·–—-]+$/, '') + '…';
+  while (t.length > 1 && width(x, `${t.join('')}…`, face, size) > room) t = t.slice(0, -1);
+  return `${t.join('').replace(/[\s,.:;·–—-]+$/, '')}…`;
 }
 /** Break a text into n lines as even as they can be. */
 function evenly(x, text, face, n) {
@@ -534,7 +608,8 @@ function evenly(x, text, face, n) {
       if (!best || m < best.worst) best = { worst: m, lines: [...lines, words.slice(from).join(' ')] };
       return;
     }
-    for (let i = from + 1; i <= words.length - left + 1; i++) go(i, left - 1, [...lines, words.slice(from, i).join(' ')], Math.max(worst, w(from, i)));
+    for (let i = from + 1; i <= words.length - left + 1; i++)
+      go(i, left - 1, [...lines, words.slice(from, i).join(' ')], Math.max(worst, w(from, i)));
   };
   go(0, Math.min(n, words.length), [], 0);
   return best.lines;
@@ -625,24 +700,50 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
       const w = width(x, caps, 'caps', tall);
       const wr = width(x, rest, 'italic', tall * 0.8);
       const next = w + tall * 0.7;
-      if (next + wr <= room) return { rows: [{ text: caps, face: 'caps', size: tall, y: 0, dx: 0 }, { text: rest, face: 'italic', size: tall * 0.8, y: 0, dx: next }], long: next + wr };
+      if (next + wr <= room)
+        return {
+          rows: [
+            { text: caps, face: 'caps', size: tall, y: 0, dx: 0 },
+            { text: rest, face: 'italic', size: tall * 0.8, y: 0, dx: next },
+          ],
+          long: next + wr,
+        };
       const s = tall * 0.86;
-      if (flat > s * 2.5 && w * 0.86 <= room && width(x, rest, 'italic', s * 0.8) <= room) return out([{ text: caps, face: 'caps', size: s, y: -s * 0.57 }, { text: rest, face: 'italic', size: s * 0.8, y: s * 0.52 }]);
-      for (const k of [1, 0.86, 0.74]) if (width(x, full, 'roman', text * k) <= room) return out([{ text: full, face: 'roman', size: text * k, y: 0 }]);
+      if (flat > s * 2.5 && w * 0.86 <= room && width(x, rest, 'italic', s * 0.8) <= room)
+        return out([
+          { text: caps, face: 'caps', size: s, y: -s * 0.57 },
+          { text: rest, face: 'italic', size: s * 0.8, y: s * 0.52 },
+        ]);
+      for (const k of [1, 0.86, 0.74])
+        if (width(x, full, 'roman', text * k) <= room)
+          return out([{ text: full, face: 'roman', size: text * k, y: 0 }]);
     }
     // the title alone: capitals, then upper and lower case, then in two lines, and smaller only after that
-    for (const s of [1, 0.88]) if (width(x, caps, 'caps', tall * s) <= room) return out([{ text: caps, face: 'caps', size: tall * s, y: 0 }]);
-    for (const s of [1, 0.86, 0.74]) if (width(x, main, 'roman', text * s) <= room) return out([{ text: main, face: 'roman', size: text * s, y: 0 }]);
+    for (const s of [1, 0.88])
+      if (width(x, caps, 'caps', tall * s) <= room) return out([{ text: caps, face: 'caps', size: tall * s, y: 0 }]);
+    for (const s of [1, 0.86, 0.74])
+      if (width(x, main, 'roman', text * s) <= room) return out([{ text: main, face: 'roman', size: text * s, y: 0 }]);
     const size = text * 0.76;
     if (flat > size * 2.3) {
       const two = evenly(x, main, 'roman', 2);
-      if (two.every((t) => width(x, t, 'roman', size) <= room)) return out(two.map((t, i) => ({ text: t, face: 'roman', size, y: (i - (two.length - 1) / 2) * size * 1.08 })));
+      if (two.every((t) => width(x, t, 'roman', size) <= room))
+        return out(two.map((t, i) => ({ text: t, face: 'roman', size, y: (i - (two.length - 1) / 2) * size * 1.08 })));
     }
-    for (const s of [0.66, 0.58]) if (width(x, main, 'roman', text * s) <= room) return out([{ text: main, face: 'roman', size: text * s, y: 0 }]);
+    for (const s of [0.66, 0.58])
+      if (width(x, main, 'roman', text * s) <= room) return out([{ text: main, face: 'roman', size: text * s, y: 0 }]);
     return out([{ text: cut(x, main, 'roman', text * 0.58, room), face: 'roman', size: text * 0.58, y: 0 }]);
   };
   const put = (T, at) => {
-    for (const r of T.rows) write(x, r.text, r.face, r.size, r.dx === undefined ? at + T.long / 2 : at + r.dx, r.y, r.dx === undefined ? 0.5 : 0);
+    for (const r of T.rows)
+      write(
+        x,
+        r.text,
+        r.face,
+        r.size,
+        r.dx === undefined ? at + T.long / 2 : at + r.dx,
+        r.y,
+        r.dx === undefined ? 0.5 : 0,
+      );
   };
 
   // the fullest name that leaves the title its capitals
@@ -711,7 +812,12 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
   frame(at + band, 0.045 * k);
   const inset = 0.13 * k;
   const h = band - 2 * inset;
-  for (const [ox, oy, turn, len] of [[at + band, at + band - inset, 0, W - 2 * (at + band)], [W - at - band + inset, at + band, Math.PI / 2, H - 2 * (at + band)], [W - at - band, H - at - band + inset, Math.PI, W - 2 * (at + band)], [at + band - inset, H - at - band, -Math.PI / 2, H - 2 * (at + band)]]) {
+  for (const [ox, oy, turn, len] of [
+    [at + band, at + band - inset, 0, W - 2 * (at + band)],
+    [W - at - band + inset, at + band, Math.PI / 2, H - 2 * (at + band)],
+    [W - at - band, H - at - band + inset, Math.PI, W - 2 * (at + band)],
+    [at + band - inset, H - at - band, -Math.PI / 2, H - 2 * (at + band)],
+  ]) {
     x.save();
     x.translate(ox, oy);
     x.rotate(turn);
@@ -736,17 +842,27 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
   const room = W - 2 * (inner + 0.95 * k);
   const caps = capitals(main);
   let set = null;
-  for (const [face, sizes, most] of [['caps', [1.42, 1.24, 1.06, 0.92], 3], ['caps', [0.8], 4], ['roman', [1.0, 0.86, 0.74], 5]]) {
+  for (const [face, sizes, most] of [
+    ['caps', [1.42, 1.24, 1.06, 0.92], 3],
+    ['caps', [0.8], 4],
+    ['roman', [1.0, 0.86, 0.74], 5],
+  ]) {
     for (const s of sizes) {
       for (let n = 1; n <= most && !set; n++) {
         const lines = evenly(x, face === 'caps' ? caps : main, face, n);
-        if (lines.length === n && lines.every((l) => width(x, l, face, s * k) <= room)) set = { face, size: s * k, lines };
+        if (lines.length === n && lines.every((l) => width(x, l, face, s * k) <= room))
+          set = { face, size: s * k, lines };
       }
       if (set) break;
     }
     if (set) break;
   }
-  if (!set) set = { face: 'roman', size: 0.74 * k, lines: evenly(x, main, 'roman', 5).map((l) => cut(x, l, 'roman', 0.74 * k, room)) };
+  if (!set)
+    set = {
+      face: 'roman',
+      size: 0.74 * k,
+      lines: evenly(x, main, 'roman', 5).map((l) => cut(x, l, 'roman', 0.74 * k, room)),
+    };
   const lead = set.size * (set.face === 'caps' ? 1.24 : 1.16);
   const foot = H - inner - 1.25 * k;
   let y = inner + 1.55 * k + set.size * 0.35;
@@ -773,7 +889,9 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
     const s = 0.74 * k;
     const n = Math.min(2, Math.ceil(width(x, who, 'small', s) / room));
     const lines = evenly(x, who, 'small', n);
-    lines.forEach((l, i) => write(x, cut(x, l, 'small', s, room), 'small', s, mid, foot - (lines.length - 1 - i) * s * 1.1, 0.5));
+    lines.forEach((l, i) => {
+      write(x, cut(x, l, 'small', s, room), 'small', s, mid, foot - (lines.length - 1 - i) * s * 1.1, 0.5);
+    });
     end = foot - (lines.length - 1) * s * 1.1 - 0.45 * k;
   }
 

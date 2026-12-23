@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, easeInOutCubic, easeInOutSine, easeOutCubic, hash01, invLerp, lerp, now, rng, seg, smoothDamp, smoothstep } from './anim.ts';
+import {
+  clamp,
+  easeInOutCubic,
+  easeInOutSine,
+  easeOutCubic,
+  hash01,
+  invLerp,
+  lerp,
+  now,
+  rng,
+  seg,
+  smoothDamp,
+  smoothstep,
+} from './anim.ts';
 
 describe('interpolation', () => {
   it('clamps to the range', () => {

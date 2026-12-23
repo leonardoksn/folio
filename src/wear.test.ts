@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { decodeHandled, encodeHandled, livedWear, Wear } from './wear.ts';
 import * as store from './store.ts';
 import type { BookMeta } from './types.ts';
+import { decodeHandled, encodeHandled, livedWear, Wear } from './wear.ts';
 
 const book = (over: Partial<BookMeta> = {}): BookMeta => ({ id: 'b1', title: 'T', pages: 40, aspect: 0.7, ...over });
 

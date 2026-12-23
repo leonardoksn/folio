@@ -13,7 +13,7 @@ export const WALLS = [
 ];
 const wall = (key) => WALLS.find((w) => w.key === key && w.bg) || WALLS[0];
 const CREAM = new THREE.Color('#f3e8d3');
-const hex = (c) => '#' + c.getHexString();
+const hex = (c) => `#${c.getHexString()}`;
 
 export class Palette {
   constructor() {

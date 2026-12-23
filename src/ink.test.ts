@@ -3,7 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('./store.ts', () => ({}));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 
-const { inkSettings, makeStroke, strokePolygons, strokeLook, pressureFactor, pencilDensity, tiltShade, pointFactors, RANGES } = await import('./ink.js');
+const {
+  inkSettings,
+  makeStroke,
+  strokePolygons,
+  strokeLook,
+  pressureFactor,
+  pencilDensity,
+  tiltShade,
+  pointFactors,
+  RANGES,
+} = await import('./ink.js');
 
 beforeEach(() => {
   for (const tool of ['pen', 'pencil', 'pink', 'yellow', 'eraser']) inkSettings.reset(tool);
@@ -26,10 +36,26 @@ const stroke = (tool: string, pts: number[]) => ({ ...makeStroke(tool), pts });
 describe('makeStroke', () => {
   it('makes an empty round pen stroke in the chosen ink', () => {
     inkSettings.set('pen', 'color', 'red');
-    expect(makeStroke('pen')).toEqual({ tool: 'pen', c: [172, 36, 34], a: 0.96, w: 0.00234, tip: 'round', pts: [], wf: [] });
+    expect(makeStroke('pen')).toEqual({
+      tool: 'pen',
+      c: [172, 36, 34],
+      a: 0.96,
+      w: 0.00234,
+      tip: 'round',
+      pts: [],
+      wf: [],
+    });
   });
   it('makes a pencil of the chosen lead, graphite or coloured', () => {
-    expect(makeStroke('pencil')).toMatchObject({ g: 'HB', c: [48, 48, 52], a: 0.92, tip: 'round', pts: [], wf: [], gf: [] });
+    expect(makeStroke('pencil')).toMatchObject({
+      g: 'HB',
+      c: [48, 48, 52],
+      a: 0.92,
+      tip: 'round',
+      pts: [],
+      wf: [],
+      gf: [],
+    });
     inkSettings.set('pencil', 'color', 'blue');
     expect(makeStroke('pencil')).toMatchObject({ c: [44, 84, 170], a: 0.9 });
   });
@@ -87,9 +113,15 @@ describe('strokePolygons', () => {
 
 describe('how a stroke looks and responds', () => {
   it('draws old strokes with the old fixed inks', () => {
-    expect(strokeLook({ tool: 'pink', w: 0.02, pts: [] })).toEqual({ rgb: [255, 150, 200], alpha: 0.48, tip: 'round', kind: 'marker', cover: 1 });
+    expect(strokeLook({ tool: 'pink', w: 0.02, pts: [] })).toEqual({
+      rgb: [255, 150, 200],
+      alpha: 0.48,
+      tip: 'round',
+      kind: 'marker',
+      cover: 1,
+    });
   });
-  it('averages a pencil stroke\'s grain', () => {
+  it("averages a pencil stroke's grain", () => {
     expect(strokeLook({ tool: 'pencil', gf: [0.2, 0.6] }).cover).toBeCloseTo(0.4);
   });
   it('ignores pressure without a pen, or with no sensitivity', () => {
@@ -108,7 +140,12 @@ describe('how a stroke looks and responds', () => {
   it('shades only when the pencil is laid low', () => {
     expect([tiltShade(null), tiltShade(1.5), tiltShade(0.1)]).toEqual([0, 0, 1]);
     // (inferred from the .js defaults as `tilt?: null`)
-    const factors = pointFactors as unknown as (tool: string, p: number, sens: number, tilt: number) => { wf: number; gf: number | null };
+    const factors = pointFactors as unknown as (
+      tool: string,
+      p: number,
+      sens: number,
+      tilt: number,
+    ) => { wf: number; gf: number | null };
     expect(factors('pencil', 0.5, 0, 0.1).wf).toBe(4);
     expect(factors('pen', 0.5, 0, 0.1)).toEqual({ wf: 1, gf: null });
   });

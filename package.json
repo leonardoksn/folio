@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "biome check .",
+    "fix": "biome check --write ."
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",
@@ -17,6 +19,7 @@
     "three": "0.170.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/node": "^26.6.12",
     "@types/three": "0.170.0",
     "@vitest/coverage-v8": "^5.1.2",

@@ -2,18 +2,24 @@
 // panel with every book, one book, a shelf or the settings (ui-panel.js), an open book's search, contents and notes
 // (ui-book.js). Its pictures: ui-pictures.js.
 
-import { ICON, setIcon, nameIt } from './icons.js';
 import { clamp } from './anim.ts';
+import { ICON, nameIt, setIcon } from './icons.js';
 import { pageOf } from './leaves.ts';
+import { BookUI } from './ui-book.js';
 import { $, esc, fill, typing } from './ui-common.ts';
-import { RoomUI } from './ui-room.js';
-import { ShelfUI } from './ui-shelf.js';
 import { InkUI } from './ui-ink.js';
 import { PanelUI } from './ui-panel.js';
-import { BookUI } from './ui-book.js';
+import { RoomUI } from './ui-room.js';
+import { ShelfUI } from './ui-shelf.js';
 
 // what opens from a button, and that button
-const POPS = { 'add-menu': 'add-btn', 'arrange-pop': 'sort-btn', 'light-pop': 'light-btn', goto: 'rb-pages', 'ink-pop': null };
+const POPS = {
+  'add-menu': 'add-btn',
+  'arrange-pop': 'sort-btn',
+  'light-pop': 'light-btn',
+  goto: 'rb-pages',
+  'ink-pop': null,
+};
 
 export class UI {
   constructor(app) {
@@ -48,7 +54,7 @@ export class UI {
       if (this.app.reader.isOpen) this.openBook();
       else this.openShelfPanel(this.app.shelf.rows[this.app.shelf.r]);
     });
-    on('flag-tip', () => this.flagTipGo && this.flagTipGo());
+    on('flag-tip', () => this.flagTipGo?.());
 
     // to a page: slide, or type its number
     const range = $('goto-range');
@@ -136,7 +142,9 @@ export class UI {
     const x = !top ? b.left + b.width / 2 - w / 2 : b.left < W / 2 ? b.left - 4 : b.right - w + 4;
     el.style.left = `${Math.round(clamp(x, 10, Math.max(10, W - w - 10)))}px`;
     el.style.top = top ? `${Math.round(b.bottom + 9)}px` : 'auto';
-    el.style.bottom = top ? 'auto' : `${Math.round(H - $('tray').getBoundingClientRect().top + (this.popped.id === 'ink-pop' ? 26 : 10))}px`;
+    el.style.bottom = top
+      ? 'auto'
+      : `${Math.round(H - $('tray').getBoundingClientRect().top + (this.popped.id === 'ink-pop' ? 26 : 10))}px`;
     el.style.setProperty('--from', top ? '-8px' : '8px');
   }
 
@@ -283,14 +291,20 @@ export class UI {
     $('goto-range').min = s.first;
     $('goto-range').max = s.pages;
     $('goto-range').value = at;
-    if (document.activeElement === num) num.placeholder = name(at); // (a number is being typed)
+    if (document.activeElement === num)
+      num.placeholder = name(at); // (a number is being typed)
     else num.value = name(at);
     fill($('goto-range'));
     $('goto-of').textContent = `/ ${name(s.pages)}`;
     if (document.activeElement !== $('goto-own')) $('goto-own').value = /^\(/.test(name(at)) ? '' : name(at);
-    const flags = (this.app.reader.meta && this.app.reader.meta.bookmarks) || [];
+    const flags = this.app.reader.meta?.bookmarks || [];
     const { from } = this.app.reader.d;
-    $('goto-flags').innerHTML = flags.map((k) => `<i style="left:${((100 * (pageOf(from, s.pages, k) - s.first)) / Math.max(1, s.pages - s.first)).toFixed(2)}%"></i>`).join('');
+    $('goto-flags').innerHTML = flags
+      .map(
+        (k) =>
+          `<i style="left:${((100 * (pageOf(from, s.pages, k) - s.first)) / Math.max(1, s.pages - s.first)).toFixed(2)}%"></i>`,
+      )
+      .join('');
   }
 
   // ------------------------------------------------------------------ a raised flag's label
@@ -322,7 +336,7 @@ export class UI {
   /** A few words at the foot of the screen; `done` (0 … 1): how far along something is. */
   toast(msg, ms = 2200, done = null) {
     const t = $('toast');
-    this.taken && this.taken(false);
+    this.taken?.(false);
     t.firstElementChild.textContent = msg;
     t.style.setProperty('--p', done == null ? 0 : clamp(done, 0, 1).toFixed(3));
     t.classList.add('on');
@@ -332,7 +346,7 @@ export class UI {
 
   hideToast() {
     clearTimeout(this.toastT);
-    this.taken && this.taken(false);
+    this.taken?.(false);
     $('toast').classList.remove('on');
   }
 
@@ -354,7 +368,7 @@ export class UI {
         done(yes);
         if (yes) this.hideToast();
       };
-      b.addEventListener('click', () => this.taken && this.taken(true));
+      b.addEventListener('click', () => this.taken?.(true));
     });
   }
 

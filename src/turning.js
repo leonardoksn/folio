@@ -2,10 +2,11 @@
 // over from the spine as one page (bend.js); a hand that takes it by its edge peels it up from where it holds it, a tap
 // turns it, a touch catches it in the air, and landing, its free edge whips over. A jump over many leaves turns them as
 // one block (jump.js). Mixed into Reader (reader.js).
+
+import { NN } from './airleaf.js';
 import { clamp, easeInOutSine, lerp, smoothDamp, smoothstep } from './anim.ts';
 import { bendLeaf, uncurled } from './bend.js';
-import { BlockShape, NARC, NLAY, layer, layerOf } from './block.js';
-import { NN } from './airleaf.js';
+import { BlockShape, layer, layerOf, NARC, NLAY } from './block.js';
 import { Jump, jumpTime } from './jump.js';
 import { Leaf } from './leaf.js';
 
@@ -79,7 +80,7 @@ function peelCurl(out, d, gu, gv, angle, lift, spanMul) {
   out.angle = angle;
   out.pivotU = px / d.Wp;
   out.pivotV = py / d.Hp + 0.5;
-  out.amount = lift * Math.pow(span / far, 0.86);
+  out.amount = lift * (span / far) ** 0.86;
   out.cone = PEEL.cone * Math.min(1, Math.abs(angle) / PEEL.tilt);
   return out;
 }
@@ -154,7 +155,9 @@ export class Turning {
     }
     this.ends[0].mesh.visible = right >= N;
     this.ends[1].mesh.visible = left < 0 && !own;
-    this.ends.forEach((leaf, sd) => leaf.mesh.visible && this.stickDown(leaf, sd));
+    this.ends.forEach((leaf, sd) => {
+      if (leaf.mesh.visible) this.stickDown(leaf, sd);
+    });
     this.sheets.length = 0;
     air.forEach((fl, i) => {
       const leaf = this.leafFor(fl.k);
@@ -169,7 +172,16 @@ export class Turning {
     });
     if (f) {
       // the block's two faces (the one nearer the right-hand side first)
-      const faces = f.dir > 0 ? [[1, f.kMax], [0, f.kMin]] : [[0, f.kMax], [1, f.kMin]];
+      const faces =
+        f.dir > 0
+          ? [
+              [1, f.kMax],
+              [0, f.kMin],
+            ]
+          : [
+              [0, f.kMax],
+              [1, f.kMin],
+            ];
       faces.forEach(([which, k], i) => {
         const leaf = this.leafFor(f.count > 1 ? k : f.kMin);
         leaf.fly(i, i);
@@ -242,7 +254,13 @@ export class Turning {
     const before = this.flights[n - 1];
     const age = before && before.mode === 'auto' ? Math.min(0, before.age - APART) : 0;
     // a light leaf floats down a little longer, a heavy one falls sooner
-    this.flights.push(this.flight(k, dir, 'auto', { age, dur: TURN * clamp(1 + 0.12 * (this.phys.airy - 1), 0.88, 1.2), curl: uncurled(-0.3, 0.6) }));
+    this.flights.push(
+      this.flight(k, dir, 'auto', {
+        age,
+        dur: TURN * clamp(1 + 0.12 * (this.phys.airy - 1), 0.88, 1.2),
+        curl: uncurled(-0.3, 0.6),
+      }),
+    );
     this.turning(this.flights[n]);
     this.app.ui.restChrome(); // reading on: the bars step aside
     this.app.lighting.gust(dir, 0.8);
@@ -256,7 +274,20 @@ export class Turning {
    * a few that flick over quickly, 'drag' it's in a hand, 'settle' it has been let go and falls to `goal`.
    */
   flight(k, dir, mode, more) {
-    return { k, dir, mode, t: dir > 0 ? 0 : 1, tv: { v: 0 }, goal: dir > 0 ? 1 : 0, bend: 0, age: 0, speed: 1, brake: false, done: false, ...more };
+    return {
+      k,
+      dir,
+      mode,
+      t: dir > 0 ? 0 : 1,
+      tv: { v: 0 },
+      goal: dir > 0 ? 1 : 0,
+      bend: 0,
+      age: 0,
+      speed: 1,
+      brake: false,
+      done: false,
+      ...more,
+    };
   }
 
   /** The suppleness of the open book's paper (paper.js; 1: book wove), and how it moves. */
@@ -281,7 +312,13 @@ export class Turning {
       const gap = count > 1 ? 0.055 + 0.06 / (count - 1) : 0;
       for (let i = 0; i < count; i++) {
         const k = dir > 0 ? s0 + i : s0 - 1 - i;
-        this.flights.push(this.flight(k, dir, count > 1 ? 'fan' : 'auto', { age: -i * gap, dur: count > 1 ? 0.52 : TURN, curl: uncurled(count > 1 ? -0.25 : -0.3, 0.6) }));
+        this.flights.push(
+          this.flight(k, dir, count > 1 ? 'fan' : 'auto', {
+            age: -i * gap,
+            dur: count > 1 ? 0.52 : TURN,
+            curl: uncurled(count > 1 ? -0.25 : -0.3, 0.6),
+          }),
+        );
       }
       this.app.invalidate();
       return;
@@ -311,7 +348,14 @@ export class Turning {
       time: 0,
       total: jumpTime(count),
       jump: this.jumpBlock,
-      lit: { d: this.d, side: [0, 1].map(() => ({ X: new Float32Array((NLAY + 1) * (NARC + 1)), Z: new Float32Array((NLAY + 1) * (NARC + 1)), A: new Float32Array((NLAY + 1) * (NARC + 1)) })) },
+      lit: {
+        d: this.d,
+        side: [0, 1].map(() => ({
+          X: new Float32Array((NLAY + 1) * (NARC + 1)),
+          Z: new Float32Array((NLAY + 1) * (NARC + 1)),
+          A: new Float32Array((NLAY + 1) * (NARC + 1)),
+        })),
+      },
     };
     this.moveBlock(0);
     this.app.invalidate();
@@ -381,8 +425,8 @@ export class Turning {
         const tau = clamp(fl.age / fl.dur, 0, 1);
         const e = easeInOutSine(tau);
         fl.t = fl.dir > 0 ? e : 1 - e;
-        fl.bend = fl.dir * 0.5 * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * tau) * (1 - tau * 0.3);
-        fl.curl.amount = 2.0 * flex * Math.pow(Math.sin(Math.PI * Math.min(1, tau * 1.4)), 0.8) * (1 - tau);
+        fl.bend = fl.dir * 0.5 * flex ** 0.8 * Math.sin(2 * Math.PI * tau) * (1 - tau * 0.3);
+        fl.curl.amount = 2.0 * flex * Math.sin(Math.PI * Math.min(1, tau * 1.4)) ** 0.8 * (1 - tau);
         fl.done = tau >= 1;
         continue;
       }
@@ -392,8 +436,8 @@ export class Turning {
         const e = easeInOutSine(tau);
         fl.t = fl.dir > 0 ? e : 1 - e;
         // the hand lifts the corner first (the edge leads), then the leaf falls and the edge trails
-        fl.bend = fl.dir * 0.6 * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * tau) * (1 - 0.4 * tau);
-        fl.curl.amount = 2.4 * flex * Math.pow(Math.sin(Math.PI * Math.min(1, tau * 1.5)), 0.85) * Math.pow(1 - tau, 0.7);
+        fl.bend = fl.dir * 0.6 * flex ** 0.8 * Math.sin(2 * Math.PI * tau) * (1 - 0.4 * tau);
+        fl.curl.amount = 2.4 * flex * Math.sin(Math.PI * Math.min(1, tau * 1.5)) ** 0.85 * (1 - tau) ** 0.7;
         fl.done = tau >= 1;
         if (fl.from) this.peelHandoff(fl, tau);
         if (tau < TIP.release) held = fl.bend;
@@ -402,7 +446,7 @@ export class Turning {
         if (fl.peel) this.peelFlight(fl, dt);
         else {
           const reach = Math.max(fl.reachMin || 0, smoothstep(0, this.d.Wp * 0.3, fl.dragDist));
-          fl.curl.amount = 6.2 * Math.pow(flex, 0.7) * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
+          fl.curl.amount = 6.2 * flex ** 0.7 * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
         }
         fl.bend = fl.dir * 0.35 * Math.sin(Math.PI * fl.t);
         if (fl.caught) {
@@ -416,7 +460,7 @@ export class Turning {
         held = fl.bend;
         fl.done = false;
       } else {
-        fl.t = smoothDamp(fl.t, fl.goal, fl.tv, 0.14 * clamp(Math.pow(phys.airy, 0.25), 0.8, 1.25), d);
+        fl.t = smoothDamp(fl.t, fl.goal, fl.tv, 0.14 * clamp(phys.airy ** 0.25, 0.8, 1.25), d);
         fl.curl.amount *= Math.exp(-d * 7);
         fl.bend = clamp(-fl.tv.v * 0.25, -0.9, 0.9) * Math.sin(Math.PI * fl.t);
         fl.done = Math.abs(fl.t - fl.goal) < 0.0015 && fl.curl.amount < 0.02;
@@ -466,12 +510,16 @@ export class Turning {
     // lags it; its lightness gives the air a hold on it, and moving fast it flutters
     const { sag, airy, ring } = this.phys;
     const w0 = TIP.w0 * ring;
-    const most = TIP.most * clamp(Math.pow(sag, 0.5), 0.6, 1.7);
-    const push = most * Math.tanh((TIP.inertia * Math.pow(sag, 0.5) * T.al + TIP.drag * Math.pow(airy, 0.6) * w) / most);
+    const most = TIP.most * clamp(sag ** 0.5, 0.6, 1.7);
+    const push = most * Math.tanh((TIP.inertia * sag ** 0.5 * T.al + TIP.drag * airy ** 0.6 * w) / most);
     const droop = TIP.grav * sag;
     const tt = this.app.clock;
     // (a quiver far above the edge's own spring: it goes straight onto the edge, not through the spring)
-    T.fl = FLUTTER * Math.max(0, airy - 0.8) * Math.min(1, Math.abs(w) / 6) * (Math.sin(58.4 * tt + T.ph) + 0.6 * Math.sin(88.6 * tt + 1.7 * T.ph));
+    T.fl =
+      FLUTTER *
+      Math.max(0, airy - 0.8) *
+      Math.min(1, Math.abs(w) / 6) *
+      (Math.sin(58.4 * tt + T.ph) + 0.6 * Math.sin(88.6 * tt + 1.7 * T.ph));
     const K = w0 * w0;
     const C = 2 * TIP.zeta * w0;
     const n = Math.max(1, Math.ceil(dt / (1 / 240)));
@@ -538,7 +586,18 @@ export class Turning {
       offset: fromSwipe ? dir * Wp * 0.95 - bp.x : 0, // (swipes start anywhere: as if the edge had been taken)
       dragDist: 0,
       curl: uncurled(),
-      peel: { gu, gv: clamp(bp.y / Hp, -0.5, 0.5), gx: bp.x, gy: bp.y, dx: 0, dy: 0, ang: 0, press, pv: { v: 0 }, hold: !fromSwipe },
+      peel: {
+        gu,
+        gv: clamp(bp.y / Hp, -0.5, 0.5),
+        gx: bp.x,
+        gy: bp.y,
+        dx: 0,
+        dy: 0,
+        ang: 0,
+        press,
+        pv: { v: 0 },
+        hold: !fromSwipe,
+      },
       // the point you hold stays under your finger
       reachR: (fromSwipe ? 1 : Math.max(0.6, gu)) * Wp * 0.98,
     });
@@ -611,7 +670,7 @@ export class Turning {
     const angle = clamp(grabTilt(P.gv) + PEEL.turn * P.ang * smoothstep(0.5, 3, L), -PEEL.tiltMax, PEEL.tiltMax);
     const reach = smoothstep(0, this.d.Wp * 0.3, fl.dragDist);
     const c = peelCurl(_peel, this.d, P.gu, P.gv, angle, PEEL.lift * P.press, spineSoft(P.gu));
-    const drag = 6.2 * Math.pow(this.flex, 0.7) * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
+    const drag = 6.2 * this.flex ** 0.7 * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
     Object.assign(fl.curl, c);
     fl.curl.amount = lerp(c.amount, drag, reach);
     fl.curl.pivotU = lerp(c.pivotU, 0.74, reach);
@@ -653,7 +712,10 @@ export class Turning {
     }
     const k = h.side > 0 ? this.s : this.s - 1;
     if (h.amount > 0 && this.canTurn() && !this.flights.length && k >= 0 && k < this.d.leaves) {
-      const l = this.lifted && this.lifted.k === k ? this.lifted : (this.lifted = { k, dir: h.side, t: h.side > 0 ? 0 : 1, bend: 0, curl: uncurled() });
+      const l =
+        this.lifted && this.lifted.k === k
+          ? this.lifted
+          : (this.lifted = { k, dir: h.side, t: h.side > 0 ? 0 : 1, bend: 0, curl: uncurled() });
       peelCurl(l.curl, this.d, h.su, h.sv, grabTilt(h.sv), PEEL.lift * PEEL.hover * h.amount, spineSoft(h.su));
       l.curl.cone = 0;
     } else this.lifted = null;
@@ -684,7 +746,8 @@ export class Turning {
     this.brakeAll(false);
     const { fl } = g;
     const p = this.pointers.get(g.id);
-    const bp = p && this.flights.includes(fl) && !this.flights.some((f) => f.mode === 'drag') ? this.bookPoint(p.x, p.y) : null;
+    const bp =
+      p && this.flights.includes(fl) && !this.flights.some((f) => f.mode === 'drag') ? this.bookPoint(p.x, p.y) : null;
     if (!bp) {
       g.mode = 'none';
       return;

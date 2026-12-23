@@ -34,9 +34,11 @@ describe('zip / unzip', () => {
     expect(archive.type).toBe('application/zip');
     const out = await unzip(archive);
     expect([...out.keys()]).toEqual(['library.json', 'empty', 'PDFs/Ἰλιάς – é.bin']);
-    expect(await out.get('library.json')!.text()).toBe('{"a":1}');
-    expect(out.get('empty')!.size).toBe(0);
-    expect(await bytes(out.get('PDFs/Ἰλιάς – é.bin')!)).toEqual(binary);
+    expect(await out.get('library.json')?.text()).toBe('{"a":1}');
+    expect(out.get('empty')?.size).toBe(0);
+    const part = out.get('PDFs/Ἰλιάς – é.bin');
+    if (!part) throw new Error('missing PDFs/Ἰλιάς – é.bin');
+    expect(await bytes(part)).toEqual(binary);
   });
 
   it('writes the CRC-32 of the contents', async () => {
@@ -46,14 +48,21 @@ describe('zip / unzip', () => {
   });
 
   it('writes the date in DOS form, not before 1980', async () => {
-    const stamp = async (date: Date) => new DataView(await (await zip([{ name: 'a', blob: text('x'), date }])).arrayBuffer()).getUint16(12, true);
+    const stamp = async (date: Date) =>
+      new DataView(await (await zip([{ name: 'a', blob: text('x'), date }])).arrayBuffer()).getUint16(12, true);
     expect(await stamp(new Date(2021, 2, 9))).toBe((41 << 9) | (3 << 5) | 9);
     expect((await stamp(new Date(1970, 0, 1))) >> 9).toBe(0);
   });
 
   it('tells which file it is on', async () => {
     const seen: number[] = [];
-    await zip([{ name: 'a', blob: text('1') }, { name: 'b', blob: text('2') }], (i: number) => void seen.push(i));
+    await zip(
+      [
+        { name: 'a', blob: text('1') },
+        { name: 'b', blob: text('2') },
+      ],
+      (i: number) => void seen.push(i),
+    );
     expect(seen).toEqual([0, 1]);
   });
 
@@ -61,14 +70,17 @@ describe('zip / unzip', () => {
     expect((await unzip(await zip([]))).size).toBe(0);
   });
 
-  it.each([new Blob([]), text('this is not an archive at all, not even close')])('refuses what is not a ZIP (%#)', async (blob) => {
-    await expect(unzip(blob)).rejects.toThrow('not a ZIP file');
-  });
+  it.each([new Blob([]), text('this is not an archive at all, not even close')])(
+    'refuses what is not a ZIP (%#)',
+    async (blob) => {
+      await expect(unzip(blob)).rejects.toThrow('not a ZIP file');
+    },
+  );
 
   it('inflates squeezed entries', async () => {
     const plain = 'folio '.repeat(100);
     const out = await unzip(foreign('a.txt', deflateRawSync(plain), 8));
-    expect(await out.get('a.txt')!.text()).toBe(plain);
+    expect(await out.get('a.txt')?.text()).toBe(plain);
   });
 
   it('skips directories and methods it does not know', async () => {

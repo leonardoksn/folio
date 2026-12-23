@@ -2,9 +2,9 @@
 // (like the strips on a library's shelves) or a whole shelf of the bookcase.
 
 import * as THREE from 'three';
-import { FONTS } from './textures.js';
 import { makeSkin } from './binding.js';
 import { pictureFrom } from './bookmats.js';
+import { FONTS } from './textures.js';
 
 export const PLANK_STYLES = [
   { key: 'none', label: 'None' },
@@ -90,7 +90,16 @@ export function makePlank(style, dark, z0, z1, app) {
     const c = canvas(4, 32);
     const ctx = c.getContext('2d');
     const deep = ctx.createLinearGradient(0, 0, 0, 32);
-    for (const [at, tone] of [[0, '#f2fffa'], [0.1, '#cfe9de'], [0.2, '#6fa593'], [0.5, '#4d8a76'], [0.8, '#7db09f'], [0.92, '#bfe0d3'], [1, '#e9fbf4']]) deep.addColorStop(at, tone);
+    for (const [at, tone] of [
+      [0, '#f2fffa'],
+      [0.1, '#cfe9de'],
+      [0.2, '#6fa593'],
+      [0.5, '#4d8a76'],
+      [0.8, '#7db09f'],
+      [0.92, '#bfe0d3'],
+      [1, '#e9fbf4'],
+    ])
+      deep.addColorStop(at, tone);
     ctx.fillStyle = deep;
     ctx.fillRect(0, 0, 4, 32);
     const map = new THREE.CanvasTexture(c);
@@ -118,8 +127,16 @@ export function makePlank(style, dark, z0, z1, app) {
  * without the number that orders it or underscores; the shelf behind it already says the rest.
  */
 export function labelText(name) {
-  const last = String(name || '').split(' / ').pop();
-  return last.replace(/^\d+[\s._-]+/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || last;
+  const last = String(name || '')
+    .split(' / ')
+    .pop();
+  return (
+    last
+      .replace(/^\d+[\s._-]+/, '')
+      .replace(/_/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || last
+  );
 }
 
 const FRAME = 0.075; // how wide the holder's rim is, of the label's height
@@ -145,7 +162,15 @@ function holderGeometry(w, h) {
   const e = 0.035 * h;
   const z = 0.04 * h;
   const up = [0, 0, 1];
-  quad([[-W + e, -H + e, z], [W - e, -H + e, z], [W - e, H - e, z], [-W + e, H - e, z]], [up, up, up, up]);
+  quad(
+    [
+      [-W + e, -H + e, z],
+      [W - e, -H + e, z],
+      [W - e, H - e, z],
+      [-W + e, H - e, z],
+    ],
+    [up, up, up, up],
+  );
   const ease = (a, b, c, d, n) => quad([a, b, c, d], [n, n, up, up]);
   ease([-W, -H, 0], [W, -H, 0], [W - e, -H + e, z], [-W + e, -H + e, z], [0, -0.8, 0.6]);
   ease([W, H, 0], [-W, H, 0], [-W + e, H - e, z], [W - e, H - e, z], [0, 0.8, 0.6]);
@@ -154,7 +179,12 @@ function holderGeometry(w, h) {
   // the rim, half a rod bent round the card with mitred corners
   const r = (FRAME * h) / 2;
   const steps = 6;
-  for (const [sx, sy, along] of [[0, -1, 1], [1, 0, 1], [0, 1, -1], [-1, 0, -1]]) {
+  for (const [sx, sy, along] of [
+    [0, -1, 1],
+    [1, 0, 1],
+    [0, 1, -1],
+    [-1, 0, -1],
+  ]) {
     for (let i = 0; i < steps; i++) {
       const at = (k) => {
         const a = (k / steps) * Math.PI;
@@ -184,7 +214,10 @@ function holderGeometry(w, h) {
           return { p: [cx + R * n[0], R * n[1], z + R * 0.6 * n[2]], n };
         };
         const c = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-        quad(c.map((x) => x.p), c.map((x) => x.n));
+        quad(
+          c.map((x) => x.p),
+          c.map((x) => x.n),
+        );
       }
   }
   const g = new THREE.BufferGeometry();
@@ -217,7 +250,12 @@ export function makeLabel(text, h, { strong = false } = {}) {
   ctx.fillStyle = '#f1ebdc';
   ctx.fillRect(0, 0, W, H);
   // the rim's shadow on the card: from the top and the left, where the window is
-  for (const [x0, y0, x1, y1, a] of [[0, rim * 0.8, 0, rim * 2.6, 0.4], [rim * 0.8, 0, rim * 2.4, 0, 0.32], [0, H - rim * 0.9, 0, H - rim * 1.7, 0.22], [W - rim * 0.9, 0, W - rim * 1.7, 0, 0.22]]) {
+  for (const [x0, y0, x1, y1, a] of [
+    [0, rim * 0.8, 0, rim * 2.6, 0.4],
+    [rim * 0.8, 0, rim * 2.4, 0, 0.32],
+    [0, H - rim * 0.9, 0, H - rim * 1.7, 0.22],
+    [W - rim * 0.9, 0, W - rim * 1.7, 0, 0.22],
+  ]) {
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
     g.addColorStop(0, `rgba(58,40,16,${a})`);
     g.addColorStop(1, 'rgba(58,40,16,0)');
@@ -235,9 +273,13 @@ export function makeLabel(text, h, { strong = false } = {}) {
   tex.anisotropy = 8;
   const mat = makeSkin({ map: tex, rough: 0.8, gloss: 0.4 });
   const w = (W / H) * h;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w - FRAME * h, h - FRAME * h * 1.4).translate(0, 0, 0.05 * h), mat);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w - FRAME * h, h - FRAME * h * 1.4).translate(0, 0, 0.05 * h),
+    mat,
+  );
   const u = mesh.geometry.attributes.uv; // (the card runs on under the rim)
-  for (let i = 0; i < u.count; i++) u.setXY(i, 0.5 + (u.getX(i) - 0.5) * (1 - (FRAME * h) / w), 0.5 + (u.getY(i) - 0.5) * (1 - FRAME * 1.4));
+  for (let i = 0; i < u.count; i++)
+    u.setXY(i, 0.5 + (u.getX(i) - 0.5) * (1 - (FRAME * h) / w), 0.5 + (u.getY(i) - 0.5) * (1 - FRAME * 1.4));
   brass = brass || makeSkin({ color: 0xc9a05a, metal: 1, rough: 0.34 });
   mesh.add(new THREE.Mesh(holderGeometry(w, h), brass));
   mesh.userData.width = w + 2 * h * TAB;

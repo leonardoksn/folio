@@ -28,13 +28,143 @@ const RELIEF = 0.533;
  * the Sheen slider; lignin: how fast it tones with age.
  */
 export const PAPER_TYPES = {
-  wove: { label: 'Book wove', note: 'Uncoated book paper, cream, with fine fibre streaks along the grain: the paper Folio has always had.', gsm: 100, range: [70, 130], bulk: 1.64, opacity: 0.95, E: 1, m: 1, tint: '#e9e8e4', shade: 0.5, surface: 0.7233, tooth: 0.3, cockle: 0.04, roughness: 0.86, sheen: 0.1446, ink: [0.013, 0.5, 0.004, 0, 0.021, 0.14, 0.6, 0.2], lignin: 0.45 },
-  bright: { label: 'Bright', note: 'Calendered offset paper of short hardwood fibres and filler: bright, smooth and even.', gsm: 90, range: [70, 120], bulk: 1.2, opacity: 0.96, E: 1.1, m: 1.125, tint: '#eff2f6', shade: 0.12, surface: 0.5876, tooth: 0.152, cockle: 0.035, roughness: 0.84, sheen: 0.1687, ink: [0.012, 0.5, 0.0025, 0, 0.022, 0.06, 0.45, 0.35], lignin: 0.3 },
-  antique: { label: 'Antique', note: 'Uncalendered and high-bulk, with longer fibres and a felt’s hills and valleys: toothy and natural, a thick book light in the hand.', gsm: 70, range: [50, 100], bulk: 2.23, opacity: 0.92, E: 0.8, m: 0.75, tint: '#ede4d3', shade: 0.7, surface: 0.7975, tooth: 0.435, cockle: 0.045, roughness: 0.89, sheen: 0.1084, ink: [0.018, 0.65, 0.006, 0.003, 0.032, 0.35, 0.9, 0.12], lignin: 0.55 },
-  laid: { label: 'Laid', note: 'Mould-made cotton rag: long fibres lying every which way, cloudy formation, laid and chain lines (clearest in light through a lifted page) and a deckled fore-edge.', gsm: 90, range: [70, 120], bulk: 1.5, opacity: 0.955, E: 1.2, m: 1.125, tint: '#f1e7d3', shade: 0.75, surface: 0.7852, tooth: 0.409, cockle: 0.05, roughness: 0.88, sheen: 0.1205, ink: [0.016, 0.65, 0.0055, 0.003, 0.03, 0.3, 0.8, 0.12], lignin: 0.15, laid: 1, deckle: 1 },
-  bible: { label: 'Bible', note: 'Very thin, filled and calendered: fine, smooth and supple, with a little sheen; the other side shows through more. Gilt edges.', gsm: 36, range: [28, 50], bulk: 1.15, opacity: 0.88, E: 1, m: 0.45, tint: '#eff0f2', shade: 0.2, surface: 0.5966, tooth: 0.159, cockle: 0.06, roughness: 0.79, sheen: 0.2289, ink: [0.011, 0.5, 0.0025, 0, 0.024, 0.08, 0.5, 0.3], lignin: 0.3, edge: 'gilt' },
-  news: { label: 'Newsprint', note: 'Groundwood and recycled pulp: short fibre fragments and fines, dark shives and ink flecks, cloudy and grey; it browns fastest of all.', gsm: 45, range: [40, 60], bulk: 1.8, opacity: 0.94, E: 0.7, m: 0.5625, tint: '#d8d7d3', shade: 0.55, surface: 0.7405, tooth: 0.327, cockle: 0.06, roughness: 0.88, sheen: 0.1205, ink: [0.018, 0.7, 0.007, 0, 0.06, 0.28, 0.9, 0.08], lignin: 1 },
-  coated: { label: 'Coated', note: 'A pigment coating hides the fibres: bright and smooth, a coating’s fine peel, silk sheen (Sheen goes from matte to gloss).', gsm: 115, range: [90, 170], bulk: 0.85, opacity: 0.975, E: 1.6, m: 1.4375, tint: '#f0f2f5', shade: 0.1, surface: 0.4357, tooth: 0.071, cockle: 0.025, roughness: 0.57, sheen: 0.494, ink: [0.008, 0.35, 0.001, 0, 0.012, 0, 0.2, 0.8], lignin: 0.25, glossMottle: 0.6 },
+  wove: {
+    label: 'Book wove',
+    note: 'Uncoated book paper, cream, with fine fibre streaks along the grain: the paper Folio has always had.',
+    gsm: 100,
+    range: [70, 130],
+    bulk: 1.64,
+    opacity: 0.95,
+    E: 1,
+    m: 1,
+    tint: '#e9e8e4',
+    shade: 0.5,
+    surface: 0.7233,
+    tooth: 0.3,
+    cockle: 0.04,
+    roughness: 0.86,
+    sheen: 0.1446,
+    ink: [0.013, 0.5, 0.004, 0, 0.021, 0.14, 0.6, 0.2],
+    lignin: 0.45,
+  },
+  bright: {
+    label: 'Bright',
+    note: 'Calendered offset paper of short hardwood fibres and filler: bright, smooth and even.',
+    gsm: 90,
+    range: [70, 120],
+    bulk: 1.2,
+    opacity: 0.96,
+    E: 1.1,
+    m: 1.125,
+    tint: '#eff2f6',
+    shade: 0.12,
+    surface: 0.5876,
+    tooth: 0.152,
+    cockle: 0.035,
+    roughness: 0.84,
+    sheen: 0.1687,
+    ink: [0.012, 0.5, 0.0025, 0, 0.022, 0.06, 0.45, 0.35],
+    lignin: 0.3,
+  },
+  antique: {
+    label: 'Antique',
+    note: 'Uncalendered and high-bulk, with longer fibres and a felt’s hills and valleys: toothy and natural, a thick book light in the hand.',
+    gsm: 70,
+    range: [50, 100],
+    bulk: 2.23,
+    opacity: 0.92,
+    E: 0.8,
+    m: 0.75,
+    tint: '#ede4d3',
+    shade: 0.7,
+    surface: 0.7975,
+    tooth: 0.435,
+    cockle: 0.045,
+    roughness: 0.89,
+    sheen: 0.1084,
+    ink: [0.018, 0.65, 0.006, 0.003, 0.032, 0.35, 0.9, 0.12],
+    lignin: 0.55,
+  },
+  laid: {
+    label: 'Laid',
+    note: 'Mould-made cotton rag: long fibres lying every which way, cloudy formation, laid and chain lines (clearest in light through a lifted page) and a deckled fore-edge.',
+    gsm: 90,
+    range: [70, 120],
+    bulk: 1.5,
+    opacity: 0.955,
+    E: 1.2,
+    m: 1.125,
+    tint: '#f1e7d3',
+    shade: 0.75,
+    surface: 0.7852,
+    tooth: 0.409,
+    cockle: 0.05,
+    roughness: 0.88,
+    sheen: 0.1205,
+    ink: [0.016, 0.65, 0.0055, 0.003, 0.03, 0.3, 0.8, 0.12],
+    lignin: 0.15,
+    laid: 1,
+    deckle: 1,
+  },
+  bible: {
+    label: 'Bible',
+    note: 'Very thin, filled and calendered: fine, smooth and supple, with a little sheen; the other side shows through more. Gilt edges.',
+    gsm: 36,
+    range: [28, 50],
+    bulk: 1.15,
+    opacity: 0.88,
+    E: 1,
+    m: 0.45,
+    tint: '#eff0f2',
+    shade: 0.2,
+    surface: 0.5966,
+    tooth: 0.159,
+    cockle: 0.06,
+    roughness: 0.79,
+    sheen: 0.2289,
+    ink: [0.011, 0.5, 0.0025, 0, 0.024, 0.08, 0.5, 0.3],
+    lignin: 0.3,
+    edge: 'gilt',
+  },
+  news: {
+    label: 'Newsprint',
+    note: 'Groundwood and recycled pulp: short fibre fragments and fines, dark shives and ink flecks, cloudy and grey; it browns fastest of all.',
+    gsm: 45,
+    range: [40, 60],
+    bulk: 1.8,
+    opacity: 0.94,
+    E: 0.7,
+    m: 0.5625,
+    tint: '#d8d7d3',
+    shade: 0.55,
+    surface: 0.7405,
+    tooth: 0.327,
+    cockle: 0.06,
+    roughness: 0.88,
+    sheen: 0.1205,
+    ink: [0.018, 0.7, 0.007, 0, 0.06, 0.28, 0.9, 0.08],
+    lignin: 1,
+  },
+  coated: {
+    label: 'Coated',
+    note: 'A pigment coating hides the fibres: bright and smooth, a coating’s fine peel, silk sheen (Sheen goes from matte to gloss).',
+    gsm: 115,
+    range: [90, 170],
+    bulk: 0.85,
+    opacity: 0.975,
+    E: 1.6,
+    m: 1.4375,
+    tint: '#f0f2f5',
+    shade: 0.1,
+    surface: 0.4357,
+    tooth: 0.071,
+    cockle: 0.025,
+    roughness: 0.57,
+    sheen: 0.494,
+    ink: [0.008, 0.35, 0.001, 0, 0.012, 0, 0.2, 0.8],
+    lignin: 0.25,
+    glossMottle: 0.6,
+  },
 };
 
 /** What the mill measured on each sheet (tools/textures/paper.py pack): what a full picture's value is worth, in um of height (near, far) and in share of the mass (cloud); how steep the relief is, one standard deviation (slopeNear, slopeFar). */
@@ -98,19 +228,19 @@ const WAS = { wove: 2.05, antique: 2.6 };
 
 /** A paper's settings with every value filled in from its type. */
 export function fullSettings(p) {
-  const T = PAPER_TYPES[p && p.type] || PAPER_TYPES.wove;
-  const type = PAPER_TYPES[p && p.type] ? p.type : 'wove';
-  let gsm = num(p && p.gsm, T.gsm);
-  if (p && p.gsm && !p.v && WAS[type]) gsm = Math.round((gsm * WAS[type]) / T.bulk);
+  const T = PAPER_TYPES[p?.type] || PAPER_TYPES.wove;
+  const type = PAPER_TYPES[p?.type] ? p.type : 'wove';
+  let gsm = num(p?.gsm, T.gsm);
+  if (p?.gsm && !p.v && WAS[type]) gsm = Math.round((gsm * WAS[type]) / T.bulk);
   return {
     v: 2,
     type,
     gsm: clamp(gsm, GSM_RANGE[0], GSM_RANGE[1]),
-    surface: clamp(num(p && p.surface, T.surface), 0, 1),
-    sheen: clamp(num(p && p.sheen, T.sheen), 0, 1),
-    shade: clamp(num(p && p.shade, T.shade), 0, 1),
-    age: clamp(num(p && p.age, 0), 0, 1),
-    wear: clamp(num(p && p.wear, 0), 0, 1),
+    surface: clamp(num(p?.surface, T.surface), 0, 1),
+    sheen: clamp(num(p?.sheen, T.sheen), 0, 1),
+    shade: clamp(num(p?.shade, T.shade), 0, 1),
+    age: clamp(num(p?.age, 0), 0, 1),
+    wear: clamp(num(p?.wear, 0), 0, 1),
   };
 }
 
@@ -119,7 +249,7 @@ export function fullSettings(p) {
  * `log`: interpolate the value logarithmically (for strengths, which feel even in ratios).
  */
 function anchored(v, preset, lo, mid, hi, log = false) {
-  const f = (a, b, t) => (log ? a * Math.pow(b / a, t) : a + (b - a) * t);
+  const f = (a, b, t) => (log ? a * (b / a) ** t : a + (b - a) * t);
   if (v === preset) return mid;
   if (v < preset) return f(lo, mid, preset > 0 ? v / preset : 1);
   return f(mid, hi, preset < 1 ? (v - preset) / (1 - preset) : 0);
@@ -134,11 +264,12 @@ function anchored(v, preset, lo, mid, hi, log = false) {
 export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
   const s = fullSettings(p);
   const T = PAPER_TYPES[s.type];
-  const isBase = s.type === 'wove' && s.gsm === T.gsm && s.surface === T.surface && s.sheen === T.sheen && s.shade === T.shade;
+  const isBase =
+    s.type === 'wove' && s.gsm === T.gsm && s.surface === T.surface && s.sheen === T.sheen && s.shade === T.shade;
 
   // thickness, opacity
   const caliper = s.gsm * T.bulk; // µm
-  const opacity = clamp(1 - (1 - T.opacity) * Math.pow(T.gsm / s.gsm, 0.9), 0.5, 0.995);
+  const opacity = clamp(1 - (1 - T.opacity) * (T.gsm / s.gsm) ** 0.9, 0.5, 0.995);
   const thin = (1 - opacity) / 0.05; // 1 for book wove
   const wear = Math.max(s.wear, lived);
   const m = reliefOf(s.type);
@@ -149,14 +280,14 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
   //   airy: lightness: how much the air holds it (it floats down slower, trails further, flutters);
   //   ring: stiffness over weight: how quickly its edge springs back.
   // So Bible paper floats and droops, coated paper falls heavy and fast, a card turns stiffly.
-  const stiff = T.E * Math.pow(caliper / BASE.caliper, 3);
+  const stiff = T.E * (caliper / BASE.caliper) ** 3;
   const mass = (T.m * s.gsm) / T.gsm;
   const soft = stiff / (1 + 0.6 * wear);
-  const flex = clamp(Math.pow(stiff, -0.18), 0.5, 2.0) * (1 + 0.35 * wear);
+  const flex = clamp(stiff ** -0.18, 0.5, 2.0) * (1 + 0.35 * wear);
   const phys = {
-    sag: clamp(Math.pow(mass / soft, 1 / 3), 0.4, 3),
+    sag: clamp((mass / soft) ** (1 / 3), 0.4, 3),
     airy: clamp(1 / mass, 0.3, 2.5),
-    ring: clamp(Math.pow(soft / mass, 0.15), 0.5, 1.6),
+    ring: clamp((soft / mass) ** 0.15, 0.5, 1.6),
   };
 
   // colour: the type's tint, moved toward white or ivory by the shade setting
@@ -169,9 +300,11 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
   if (scan) tint.lerp(new THREE.Color('#f1f1ef'), 0.85);
   // age: groundwood tones early, rag late; every paper is fully browned at the slider's end
   const old = scan ? 1 - 0.6 * scan.k : 1;
-  const tone = Math.pow(s.age, 1 + 0.9 * (1 - T.lignin)) * old;
+  const tone = s.age ** (1 + 0.9 * (1 - T.lignin)) * old;
   // (the whole sheet a little; what comes in from its edges is worked out for every leaf: years.js)
-  const toned = tint.clone().multiply(new THREE.Color(Math.exp(-0.03 * tone), Math.exp(-0.1 * tone), Math.exp(-0.29 * tone)));
+  const toned = tint
+    .clone()
+    .multiply(new THREE.Color(Math.exp(-0.03 * tone), Math.exp(-0.1 * tone), Math.exp(-0.29 * tone)));
   // the colour a page shows: the paper, times a scan's own paper (a born-digital page is white)
   const face = toned.clone();
   if (scan) face.multiply(new THREE.Color(scanTone));
@@ -187,8 +320,8 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
     phys,
     // the leaves' shader
     tint: toned,
-    showThrough: Math.min(0.85, BASE.showThrough * Math.pow(thin, 0.6)),
-    transmit: Math.min(0.85, BASE.transmit * Math.pow(thin, 0.4)),
+    showThrough: Math.min(0.85, BASE.showThrough * thin ** 0.6),
+    transmit: Math.min(0.85, BASE.transmit * thin ** 0.4),
     // surface: from all but glass to four times Folio's own relief, through the type's own
     relief: RELIEF * tooth,
     swell: 0.9 * RELIEF * tooth * Math.sqrt(m.slopeFar / m.slopeNear), // the broader relief (rougher papers have more of it)
@@ -200,9 +333,9 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
     cockleK: T.cockle * (1 + 2.0 * wear + 0.4 * s.age), // handled pages go wavy
     roughness: anchored(s.sheen, T.sheen, 0.98, T.roughness, 0.15), // sheen: bone-dry matte … gloss
     ageTone: tone, // how far it has browned (years.js)
-    foxK: Math.pow(s.age, 1.2 + 0.6 * (1 - T.lignin)) * old, // spots: damp and impurities, sooner in cheap pulp
+    foxK: s.age ** (1.2 + 0.6 * (1 - T.lignin)) * old, // spots: damp and impurities, sooner in cheap pulp
     wear,
-    worn: Math.pow(wear, 0.45), // its binding (which shows it sooner than the leaves)
+    worn: wear ** 0.45, // its binding (which shows it sooner than the leaves)
     laidK: T.laid || 0,
     deckle: T.deckle || 0,
     // the page block (stacks, and its edges on the shelf): its own grey-beige, carried along with the colour the

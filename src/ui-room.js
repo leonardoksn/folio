@@ -1,8 +1,8 @@
 // The room: what light you read by, the wall, the board the books stand on.
 import { ICON, nameIt } from './icons.js';
 import { DIM, LIGHTS } from './lighting.js';
-import { PLANK_STYLES } from './shelfdeco.js';
 import { WALLS } from './palette.js';
+import { PLANK_STYLES } from './shelfdeco.js';
 import { themePalette } from './textures.js';
 import { $, choose, fill, slider } from './ui-common.ts';
 import { BOARD_TILES, LIGHT_TILES, tile } from './ui-pictures.js';
@@ -17,9 +17,9 @@ const DAYLONG = 'linear-gradient(90deg,#f3a77c,#ffe9c4 22%,#fffdf4 46%,#ffe6ae 7
 /** A black body's colour at T kelvin, roughly (for the warmth slider's track). */
 function glow(T) {
   const t = T / 100;
-  const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755);
+  const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755;
   const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
-  const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332);
+  const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332;
   return `rgb(${[r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v)))).join(',')})`;
 }
 
@@ -27,7 +27,10 @@ export class RoomUI {
   initRoom() {
     const L = () => this.app.lighting;
     $('light-btn').addEventListener('click', () => this.toggleLightPop());
-    $('lp-lights').innerHTML = LIGHT_TILES.map((id, k) => `<button type="button" class="pic" data-light="${id}" aria-pressed="false" aria-label="${LIGHTS[id].label}" title="${LIGHTS[id].label}" style="${tile('lights', k, LIGHT_TILES.length)}"></button>`).join('');
+    $('lp-lights').innerHTML = LIGHT_TILES.map(
+      (id, k) =>
+        `<button type="button" class="pic" data-light="${id}" aria-pressed="false" aria-label="${LIGHTS[id].label}" title="${LIGHTS[id].label}" style="${tile('lights', k, LIGHT_TILES.length)}"></button>`,
+    ).join('');
     // a tap lights it, one more puts it out; a tap on one that burns while another's settings show brings up its own
     $('lp-lights').addEventListener('click', (e) => {
       const b = e.target.closest('[data-light]');
@@ -72,7 +75,10 @@ export class RoomUI {
       this.syncLight(L());
     });
 
-    $('lp-wall').innerHTML = WALLS.map((w) => `<button type="button" class="dot" role="radio" data-wall="${w.key}" aria-label="${w.label}" title="${w.label}"></button>`).join('');
+    $('lp-wall').innerHTML = WALLS.map(
+      (w) =>
+        `<button type="button" class="dot" role="radio" data-wall="${w.key}" aria-label="${w.label}" title="${w.label}"></button>`,
+    ).join('');
     $('lp-wall').addEventListener('click', (e) => {
       const b = e.target.closest('[data-wall]');
       if (b) this.app.setWall(b.dataset.wall);
@@ -124,7 +130,18 @@ export class RoomUI {
     this.rowsFor = id;
     const box = $('lp-more');
     // (no light on: the day's own; one that is has its brightness among its settings)
-    $('lp-day').innerHTML = id ? '' : slider({ k: 'day', min: DIM[0], max: DIM[1], step: 0.02, value: L.daylight, name: 'Daylight', from: 'dim', to: 'bright' });
+    $('lp-day').innerHTML = id
+      ? ''
+      : slider({
+          k: 'day',
+          min: DIM[0],
+          max: DIM[1],
+          step: 0.02,
+          value: L.daylight,
+          name: 'Daylight',
+          from: 'dim',
+          to: 'bright',
+        });
     if (!id) {
       box.textContent = '';
       this.placePop();
@@ -137,9 +154,26 @@ export class RoomUI {
     const seg = (b) => `<button type="button" role="radio" ${b}</button>`;
     box.innerHTML = [
       range('brightness', D.brightness, 0.05, { name: BRIGHT[id], from: 'dim', to: 'bright' }),
-      D.warmth ? range('warmth', D.warmth, 25, { name: 'Warmth', from: '<svg></svg>', to: '<svg></svg>', style: `--tr:linear-gradient(90deg,${glow(D.warmth[0])},color-mix(in srgb,${glow(D.warmth[1])},#fff 45%))` }) : '',
+      D.warmth
+        ? range('warmth', D.warmth, 25, {
+            name: 'Warmth',
+            from: '<svg></svg>',
+            to: '<svg></svg>',
+            style: `--tr:linear-gradient(90deg,${glow(D.warmth[0])},color-mix(in srgb,${glow(D.warmth[1])},#fff 45%))`,
+          })
+        : '',
       D.time
-        ? `<div class="sl"><button type="button" class="ib" data-clock="1" aria-pressed="${!!s.clock}" aria-label="Follow the clock" title="Follow the clock">${ICON.clock}</button>${slider({ k: 'time', min: D.time[0], max: D.time[1], step: 0.25, value: s.time, name: 'Time of day', style: `--tr:${DAYLONG}` })
+        ? `<div class="sl"><button type="button" class="ib" data-clock="1" aria-pressed="${!!s.clock}" aria-label="Follow the clock" title="Follow the clock">${ICON.clock}</button>${slider(
+            {
+              k: 'time',
+              min: D.time[0],
+              max: D.time[1],
+              step: 0.25,
+              value: s.time,
+              name: 'Time of day',
+              style: `--tr:${DAYLONG}`,
+            },
+          )
             .replace(/^<div class="sl">/, '')
             .replace(/<\/div>$/, '')}<span id="lp-time"></span></div>`
         : '',
@@ -178,7 +212,10 @@ export class RoomUI {
     b.dataset.on = String(!!(L.room || c));
     const m = c ? Math.ceil(c.remaining / 60) : 0;
     $('light-time').textContent = c ? `${m}′` : '';
-    nameIt(b, ['Light and room', L.room && LIGHTS[L.room].label, c && `candle, ${m} minutes left`].filter(Boolean).join(': '));
+    nameIt(
+      b,
+      ['Light and room', L.room && LIGHTS[L.room].label, c && `candle, ${m} minutes left`].filter(Boolean).join(': '),
+    );
     if ($('light-pop').hidden) return;
     for (const t of $('lp-lights').children) t.setAttribute('aria-pressed', String(L.isOn(t.dataset.light)));
     $('lp-dark').setAttribute('aria-pressed', String(L.dark));
@@ -191,6 +228,8 @@ export class RoomUI {
     choose($('lp-wall'), 'wall', app.theme);
     choose($('lp-board'), 'board', app.plank);
     const m = app.shelf && app.reader ? app.currentMeta() : null;
-    for (const w of WALLS) $('lp-wall').querySelector(`[data-wall="${w.key}"]`).style.background = w.bg || (m ? themePalette(m.look).bg : '#3a4a3f');
+    for (const w of WALLS)
+      $('lp-wall').querySelector(`[data-wall="${w.key}"]`).style.background =
+        w.bg || (m ? themePalette(m.look).bg : '#3a4a3f');
   }
 }

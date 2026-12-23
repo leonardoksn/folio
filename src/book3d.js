@@ -14,9 +14,9 @@ import { clamp } from './anim.ts';
 import { bindingKind, makeSkin, setBindingArt, setBindingKind } from './binding.js';
 import { PAGE_EDGE } from './bookmats.js';
 import { leavesOf } from './leaves.ts';
-import { knocked } from './years.js';
 import { makeGates } from './roomlight.js';
 import { bandPicture } from './textures.js';
+import { knocked } from './years.js';
 
 export const SHELF_SCALE = 0.8;
 
@@ -94,7 +94,8 @@ function spineCurve(d, angle, o) {
     tans.push([dx / l, dz / l]);
   }
   const arc = [0];
-  for (let i = 1; i <= SPINE_NS; i++) arc.push(arc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  for (let i = 1; i <= SPINE_NS; i++)
+    arc.push(arc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = arc[SPINE_NS] || 1;
   // the outer surface: half the spine's thickness out, less the groove near each end
   const half = bt / 2;
@@ -217,7 +218,10 @@ export class SpineMesh {
     g.setAttribute('folioOcc', new THREE.BufferAttribute(this.occ, 1));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     // the outer side of the loop carries the artwork; the inside and the turned-under half of each cap, cloth
-    const outerSideT = (r) => r.kind === 'out' || (r.kind === 'head' && r.th <= Math.PI / 2 + 1e-6) || (r.kind === 'tail' && r.th >= Math.PI / 2 - 1e-6);
+    const outerSideT = (r) =>
+      r.kind === 'out' ||
+      (r.kind === 'head' && r.th <= Math.PI / 2 + 1e-6) ||
+      (r.kind === 'tail' && r.th >= Math.PI / 2 - 1e-6);
     const art = [];
     const cloth = [];
     for (let jr = 0; jr < J; jr++) {
@@ -248,7 +252,7 @@ export class SpineMesh {
 
   /** `shift`: how far the two boards' joints stand from where they'd be ([xR, zR, xL, zL], the open book's arch). */
   update(angle, o, shift = null) {
-    const key = angle.toFixed(4) + '|' + o.toFixed(4) + (shift ? '|' + shift.map((v) => v.toFixed(3)).join() : '');
+    const key = `${angle.toFixed(4)}|${o.toFixed(4)}${shift ? `|${shift.map((v) => v.toFixed(3)).join()}` : ''}`;
     if (key === this.key) return;
     this.key = key;
     const { bt, Hc, Hp } = this.d;
@@ -298,7 +302,13 @@ export class SpineMesh {
         if (hurt) {
           // the ends of the spine: pushed in where it was pulled off the shelf, and soft
           const end = Math.max(0, 1 - (Hc / 2 - Math.abs(y)) / 0.5);
-          const w = hurt * end * end * (0.02 + 0.07 * Math.sin(Math.PI * u) ** 2 * (0.6 + 0.4 * Math.sin(seed * 40 + (y > 0 ? 0 : 2))) + 0.012 * Math.sin(u * 13 + seed * 90));
+          const w =
+            hurt *
+            end *
+            end *
+            (0.02 +
+              0.07 * Math.sin(Math.PI * u) ** 2 * (0.6 + 0.4 * Math.sin(seed * 40 + (y > 0 ? 0 : 2))) +
+              0.012 * Math.sin(u * 13 + seed * 90));
           y -= Math.sign(y) * w;
           off -= 0.7 * w * (off > c ? 1 : 0.4);
         }
@@ -328,7 +338,7 @@ export class SpineMesh {
  *   rolled caps  ≈ 0.10 on their inner side, where they turn under into the hollow
  *   inside       ≈ 0.30 near the head and tail, deepening to ≈ 0.57 behind the middle of the round
  */
-function spineOcclusion(row, sEnd, fromEnd, inside, u) {
+function spineOcclusion(row, sEnd, fromEnd, _inside, u) {
   if (row.kind === 'out') {
     const g = (sEnd - GROOVE.at) / GROOVE.width;
     return 0.09 * Math.exp(-g * g);
@@ -510,7 +520,10 @@ export function boardGeometry(W, H, bt, fore, hurt = null) {
   fan(E, -h, -1, uvOuter, groups[2], true);
   fan(E, h, 1, uvInner, groups[1], false);
   if (hurt && hurt.wear > 0)
-    for (let i = 0; i < pos.length; i += 3) knocked(hurt, pos[i], pos[i + 1], W, H, fore, fore).forEach((v, k) => (pos[i + k] += v));
+    for (let i = 0; i < pos.length; i += 3)
+      knocked(hurt, pos[i], pos[i + 1], W, H, fore, fore).forEach((v, k) => {
+        pos[i + k] += v;
+      });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -548,7 +561,10 @@ export class BookModel {
     if (this.hurt && Math.abs(this.hurt.wear - hurt.wear) < 0.004) return;
     const { Wc, Hc, bt } = this.d;
     if (this.hurt || hurt.wear > 0)
-      for (const [m, fore] of [[this.back, 1], [this.front, -1]]) {
+      for (const [m, fore] of [
+        [this.back, 1],
+        [this.front, -1],
+      ]) {
         m.geometry.dispose();
         m.geometry = boardGeometry(Wc, Hc, bt, fore, hurt);
       }
@@ -594,13 +610,22 @@ export function makeBookMaterials(look, tex, shared, d, paper) {
   spine.uniforms.dye.value.copy(color);
   setBindingArt(spine, tex.spine);
   const headband = makeSkin({ map: headbandTexture(color), rough: 0.5, gates });
-  return { cover, back, cloth: edges, endpaper: inner, spine, headband, edge: blockMaterial(shared, paper, gates), gates };
+  return {
+    cover,
+    back,
+    cloth: edges,
+    endpaper: inner,
+    spine,
+    headband,
+    edge: blockMaterial(shared, paper, gates),
+    gates,
+  };
 }
 
 /** A headband's two silks: ivory, and the binding's colour deepened nearly to black. */
 function headbandTexture(cloth) {
   const deep = cloth.clone().multiplyScalar(0.22);
-  return bandPicture('#ebe3cd', '#' + deep.getHexString());
+  return bandPicture('#ebe3cd', `#${deep.getHexString()}`);
 }
 
 /** The page block's edges in a paper (paper.resolvePaper): toned with age, soiled with use, or gilt. */
@@ -608,7 +633,15 @@ function blockMaterial(shared, r, gates) {
   const gilt = r.edge === 'gilt';
   // (the picture of the edges is as bright as 0.74 on average)
   const color = gilt ? new THREE.Color(0.86, 0.6, 0.24) : PAGE_EDGE.clone().multiply(r.edgeColor);
-  return makeSkin({ map: shared.edges, color: color.multiplyScalar(1 / 0.74), rough: gilt ? 0.35 : 0.9, gloss: 0.3, metal: gilt ? 0.8 : 0, block: true, gates });
+  return makeSkin({
+    map: shared.edges,
+    color: color.multiplyScalar(1 / 0.74),
+    rough: gilt ? 0.35 : 0.9,
+    gloss: 0.3,
+    metal: gilt ? 0.8 : 0,
+    block: true,
+    gates,
+  });
 }
 
 /** A book's age and wear on its outside and its page block. r: its paper (paper.resolvePaper); seed: years.seedOf. */

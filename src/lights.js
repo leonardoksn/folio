@@ -150,7 +150,9 @@ export class Light {
   /** How much of it you see standing there: put out, it stays till its smoke has gone (unless another takes its place). */
   get there() {
     const d = smoothstep(0, 0.55, this.dim);
-    return this.state === 'out' && this.smoke >= 0 && !this.replaced ? Math.max(d, 1 - smoothstep(2.2, 4, this.stateT)) : d;
+    return this.state === 'out' && this.smoke >= 0 && !this.replaced
+      ? Math.max(d, 1 - smoothstep(2.2, 4, this.stateT))
+      : d;
   }
   /** Something about it changes from frame to frame (its room is still darkening, it catches, it goes out). */
   get settling() {
@@ -185,8 +187,16 @@ class Flame {
       this.lean += this.v * h;
     }
     const shiver = this.stir * Math.sin(2 * Math.PI * 10.3 * t);
-    this.tall = 1 + lively * (0.05 * wander(t * 0.6 + 20) + 0.025 * wander(t * 1.9 + 60)) + 0.09 * shiver - 0.2 * Math.abs(this.lean);
-    this.glow = 1 + lively * (0.045 * wander(t * 0.6 + 20) + 0.02 * wander(t * 2.3 + 80)) + 0.07 * shiver - 0.22 * Math.min(1, Math.abs(this.lean));
+    this.tall =
+      1 +
+      lively * (0.05 * wander(t * 0.6 + 20) + 0.025 * wander(t * 1.9 + 60)) +
+      0.09 * shiver -
+      0.2 * Math.abs(this.lean);
+    this.glow =
+      1 +
+      lively * (0.045 * wander(t * 0.6 + 20) + 0.02 * wander(t * 2.3 + 80)) +
+      0.07 * shiver -
+      0.22 * Math.min(1, Math.abs(this.lean));
   }
   /** It moves by itself just now. */
   get busy() {
@@ -201,7 +211,17 @@ export const CANDLE = { full: 10.5, end: 1.6, socket: 2.3, wick: 1.0 };
 export class Candle extends Light {
   constructor(app) {
     super(app, 'candle');
-    Object.assign(this, { startTime: 1.2, endTime: 1.8, outTime: 4.6, foot: 5.6, size: 1.1, night: 0.1, tint: [1.0, 0.95, 1.03], usual: 1000, shelfK: 0.58 });
+    Object.assign(this, {
+      startTime: 1.2,
+      endTime: 1.8,
+      outTime: 4.6,
+      foot: 5.6,
+      size: 1.1,
+      night: 0.1,
+      tint: [1.0, 0.95, 1.03],
+      usual: 1000,
+      shelfK: 0.58,
+    });
     this.flame = new Flame(1);
     this.tall = CANDLE.full; // cm of candle left
     this.fire = 0; // the flame's size, 0 … about 1
@@ -223,7 +243,8 @@ export class Candle extends Light {
   step(dt) {
     const { state, stateT: k, time: t } = this;
     let want = 0;
-    if (state === 'starting') want = k < 0.3 ? (0.45 * k) / 0.3 : 1 - 0.55 * Math.exp(-(k - 0.3) * 3.2); // the wick catches small, then draws wax
+    if (state === 'starting')
+      want = k < 0.3 ? (0.45 * k) / 0.3 : 1 - 0.55 * Math.exp(-(k - 0.3) * 3.2); // the wick catches small, then draws wax
     else if (state === 'on') want = 1;
     else if (state === 'ending') want = (1 - k / this.endTime) * (0.75 + 0.3 * wander(t * 8)) + 0.05; // the pool drowns the wick
     this.fire += (want - this.fire) * (1 - Math.exp(-dt * 13));
@@ -241,7 +262,18 @@ export class Candle extends Light {
 export class OilLamp extends Light {
   constructor(app) {
     super(app, 'oil');
-    Object.assign(this, { startTime: 1.6, endTime: 2, outTime: 3.4, foot: 5.2, rise: 13, size: 1.4, night: 0.11, tint: [0.98, 0.95, 1.06], usual: 1300, shelfK: 0.6 });
+    Object.assign(this, {
+      startTime: 1.6,
+      endTime: 2,
+      outTime: 3.4,
+      foot: 5.2,
+      rise: 13,
+      size: 1.4,
+      night: 0.11,
+      tint: [0.98, 0.95, 1.06],
+      usual: 1300,
+      shelfK: 0.6,
+    });
     this.flame = new Flame(0.22);
     this.fire = 0;
     this.smoke = -1;
@@ -273,7 +305,17 @@ export class OilLamp extends Light {
 export class DeskLamp extends Light {
   constructor(app) {
     super(app, 'desk');
-    Object.assign(this, { startTime: 0.5, outTime: 0.6, foot: 6, rise: 19.7, size: 5, night: 0.1, tint: [0.94, 0.97, 1.08], usual: 2600, shelfK: 0.42 });
+    Object.assign(this, {
+      startTime: 0.5,
+      outTime: 0.6,
+      foot: 6,
+      rise: 19.7,
+      size: 5,
+      night: 0.1,
+      tint: [0.94, 0.97, 1.08],
+      usual: 2600,
+      shelfK: 0.42,
+    });
     this.cone = { dir: new THREE.Vector3(0, -1, 0), out: 0.2, in: 0.62, shelf: [0.2, 0.62], table: [0.7, 0.93] }; // (beside the book it hangs higher: its pool ends on the table)
   }
   sole = [6, 0, 0.9, 6];
@@ -295,7 +337,16 @@ export class DeskLamp extends Light {
 export class Fireside extends Light {
   constructor(app) {
     super(app, 'fire');
-    Object.assign(this, { startTime: 3.5, endTime: 7, outTime: 5, far: 58, size: 0.34, night: 0.095, tint: [1.0, 0.94, 1.04], shelfK: 0.9 });
+    Object.assign(this, {
+      startTime: 3.5,
+      endTime: 7,
+      outTime: 5,
+      far: 58,
+      size: 0.34,
+      night: 0.095,
+      tint: [1.0, 0.94, 1.04],
+      shelfK: 0.9,
+    });
     this.from = { side: 0.8, up: -0.42, out: 0.44 }; // low, from below on the left
     this.shelf = { side: 0.8, up: 0.16, out: 0.62 };
     this.flare = 0;
@@ -314,7 +365,14 @@ export class Fireside extends Light {
       this.nextFlare = 14 + Math.random() * 28;
     }
     this.flare *= Math.exp(-dt / 1.6);
-    const flick = 1 + lively * (0.12 * wander(t * 0.33) + 0.085 * wander(t * 1.05 + 11) + 0.045 * wander(t * 2.6 + 23) + 0.02 * wander(t * 5.4 + 37) + this.flare);
+    const flick =
+      1 +
+      lively *
+        (0.12 * wander(t * 0.33) +
+          0.085 * wander(t * 1.05 + 11) +
+          0.045 * wander(t * 2.6 + 23) +
+          0.02 * wander(t * 5.4 + 37) +
+          this.flare);
     // the lower it burns, the redder
     kelvinColor(lerp(1500, this.s.warmth ?? 1950, clamp(this.level, 0, 1)), this.color);
     this.power = 1.5 * this.level * flick * (this.s.brightness ?? 1);
@@ -343,7 +401,7 @@ export class SunWindow extends Light {
     this.level += ((this.isBurning ? 1 : 0) - this.level) * (1 - Math.exp(-dt * 2.4));
     const el = Math.max(0.46, 1.08 * Math.sin((Math.PI * (this.hour - 6)) / 14)); // how high the sun stands
     const high = clamp((el - 0.46) / 0.62, 0, 1);
-    this.color.setRGB(1, lerp(0.74, 0.96, Math.pow(high, 0.8)), lerp(0.42, 0.87, Math.pow(high, 0.9)));
+    this.color.setRGB(1, lerp(0.74, 0.96, high ** 0.8), lerp(0.42, 0.87, high ** 0.9));
     this.from.out = Math.sin(el);
     this.from.side = Math.cos(el) * 0.92;
     this.from.up = Math.cos(el) * 0.38;
@@ -359,7 +417,16 @@ export class SunWindow extends Light {
 export class RainWindow extends Light {
   constructor(app) {
     super(app, 'rain');
-    Object.assign(this, { startTime: 2.5, outTime: 3, far: 600, size: 0.3, day: true, beam: 'rain', night: 0.64, tint: [0.93, 0.985, 1.08] });
+    Object.assign(this, {
+      startTime: 2.5,
+      outTime: 3,
+      far: 600,
+      size: 0.3,
+      day: true,
+      beam: 'rain',
+      night: 0.64,
+      tint: [0.93, 0.985, 1.08],
+    });
     this.from = { side: 0.72, up: 0.32, out: 0.62 };
     this.nextBolt = 40 + Math.random() * 50;
     this.bolt = -1;
@@ -387,4 +454,11 @@ export class RainWindow extends Light {
   }
 }
 
-export const makeLight = { candle: (a) => new Candle(a), oil: (a) => new OilLamp(a), desk: (a) => new DeskLamp(a), fire: (a) => new Fireside(a), sun: (a) => new SunWindow(a), rain: (a) => new RainWindow(a) };
+export const makeLight = {
+  candle: (a) => new Candle(a),
+  oil: (a) => new OilLamp(a),
+  desk: (a) => new DeskLamp(a),
+  fire: (a) => new Fireside(a),
+  sun: (a) => new SunWindow(a),
+  rain: (a) => new RainWindow(a),
+};

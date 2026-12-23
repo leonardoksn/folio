@@ -2,7 +2,7 @@
 // zoom and pan, draw), and finding the page under a finger. Mixed into Reader (reader.js).
 import * as THREE from 'three';
 import { clamp, lerp } from './anim.ts';
-import { DEG, _m } from './reader-common.js';
+import { _m, DEG } from './reader-common.js';
 
 // A finger on the page block's own edge, or up to this far beyond the page (cm), takes the page's outer edge.
 const EDGE_BEYOND = 2.5;
@@ -18,7 +18,8 @@ function penPressure(e) {
 /** How high the Pencil stands over the page (radians, π/2 upright), or null when the device doesn't say. */
 function penTilt(e) {
   if (e.pointerType !== 'pen') return null;
-  if (typeof e.altitudeAngle === 'number' && (e.tiltX || e.tiltY || e.altitudeAngle !== Math.PI / 2)) return e.altitudeAngle;
+  if (typeof e.altitudeAngle === 'number' && (e.tiltX || e.tiltY || e.altitudeAngle !== Math.PI / 2))
+    return e.altitudeAngle;
   if (!e.tiltX && !e.tiltY) return null; // no tilt reported (or truly upright: nothing to shade either way)
   const tx = Math.tan((e.tiltX * Math.PI) / 180);
   const ty = Math.tan((e.tiltY * Math.PI) / 180);
@@ -33,7 +34,6 @@ export class Gestures {
     return new THREE.Vector2((x / this.app.width) * 2 - 1, -(y / this.app.height) * 2 + 1);
   }
 
-
   /** Pointer → the line of sight through it, in the book's frame: { o, d }. */
   bookRay(x, y) {
     this.raycaster.setFromCamera(this.ndc(x, y), this.app.camera);
@@ -44,14 +44,12 @@ export class Gestures {
     return { o: origin.clone().applyMatrix4(_m), d: direction.clone().transformDirection(_m) };
   }
 
-
   /** Pointer → the point under it at height z over the boards (book frame). */
   bookPoint(x, y, z = this.d.tp * 0.5) {
     const { o, d } = this.bookRay(x, y);
     if (Math.abs(d.z) < 1e-6) return null;
     return o.addScaledVector(d, (z - o.z) / d.z);
   }
-
 
   /** Pointer → page under it (only leaves at rest). u from the page's own left edge, v from its head; uvx out from the spine. */
   hitPage(x, y) {
@@ -68,7 +66,6 @@ export class Gestures {
     return { leaf, page, front, u: front ? hit.uv.x : 1 - hit.uv.x, v: 1 - hit.uv.y, uvx: hit.uv.x, uvy: hit.uv.y };
   }
 
-
   /** On a page block's outer edge, or just beyond it: +1 the right one, −1 the left, else 0. slack: past head and tail (cm). */
   hitEdge(x, y, slack = 0) {
     const bp = this.bookPoint(x, y);
@@ -77,12 +74,10 @@ export class Gestures {
     return ax > this.d.Wp * 0.8 && ax < this.halfWidth + EDGE_BEYOND ? Math.sign(bp.x) : 0;
   }
 
-
   /** Is there a page to be taken hold of here? */
   hitBook(x, y) {
     return this.phase === 'reading' && !!(this.hitPage(x, y) || this.hitEdge(x, y));
   }
-
 
   // =============================================================== input
   pointerDown(e) {
@@ -90,14 +85,28 @@ export class Gestures {
     const ts = e.timeStamp || performance.now();
     // palm rejection: while the Pencil writes (and a moment after), a resting hand is not a gesture
     const hand = e.pointerType === 'touch' && !!this.tool && this.app.penSeen;
-    if (hand && ((this.drawing && this.drawing.pen) || ts - this.penUpAt < 600 || Math.max(e.width || 0, e.height || 0) > HAND.palm)) return;
+    if (hand && (this.drawing?.pen || ts - this.penUpAt < 600 || Math.max(e.width || 0, e.height || 0) > HAND.palm))
+      return;
     if (e.pointerType === 'pen' && this.tool && this.phase === 'reading') {
       // the hand came down first: forget it rather than read hand + pencil as a pinch
       for (const [id, q] of this.pointers) if (q.type === 'touch') this.pointers.delete(id);
       if (this.gesture && this.gesture.mode === 'turn') this.releaseDrag(true);
       this.gesture = null;
     }
-    const p = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: ts, type: e.pointerType, lx: e.clientX, ly: e.clientY, lt: ts, vx: 0, vy: 0 };
+    const p = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      x0: e.clientX,
+      y0: e.clientY,
+      t0: ts,
+      type: e.pointerType,
+      lx: e.clientX,
+      ly: e.clientY,
+      lt: ts,
+      vx: 0,
+      vy: 0,
+    };
     this.pointers.set(e.pointerId, p);
     if (e.pointerType === 'pen') this.app.penSeen = true;
     if (this.phase !== 'reading') return;
@@ -196,7 +205,6 @@ export class Gestures {
     this.gesture = { mode: 'pending', hit, zoomed, quiet };
   }
 
-
   pointerMove(e) {
     if (!this.active) return;
     const p = this.pointers.get(e.pointerId);
@@ -239,7 +247,7 @@ export class Gestures {
     if (this.drawing) {
       if (e.pointerId !== this.drawing.id) return;
       // the Pencil reports at 240 Hz; take every sample the browser coalesced into this event
-      const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+      const evs = e.getCoalescedEvents?.() || [];
       for (const ev of evs.length ? evs : [e]) {
         const hit = this.hitPage(ev.clientX, ev.clientY);
         if (!hit || hit.leaf !== this.drawing.leaf || hit.front !== this.drawing.front) continue;
@@ -251,7 +259,13 @@ export class Gestures {
         const pred = [];
         for (const ev of e.getPredictedEvents().slice(0, 3)) {
           const hit = this.hitPage(ev.clientX, ev.clientY);
-          if (hit && hit.leaf === this.drawing.leaf && hit.front === this.drawing.front && hit.page === this.drawing.page) pred.push(hit.u, hit.v);
+          if (
+            hit &&
+            hit.leaf === this.drawing.leaf &&
+            hit.front === this.drawing.front &&
+            hit.page === this.drawing.page
+          )
+            pred.push(hit.u, hit.v);
         }
         this.ink.predict(pred);
       }
@@ -308,7 +322,6 @@ export class Gestures {
     }
   }
 
-
   pointerUp(e) {
     if (!this.active) return;
     const p = this.pointers.get(e.pointerId);
@@ -348,7 +361,8 @@ export class Gestures {
       // let go before it was taken: they fly on, and a quick tap still does what a tap does
       this.brakeAll(false);
       this.gesture = null;
-      if (e.type !== 'pointercancel' && (e.timeStamp || performance.now()) - p.t0 < this.app.tapMs) this.tap(p.x0, p.y0, p.type, e.timeStamp);
+      if (e.type !== 'pointercancel' && (e.timeStamp || performance.now()) - p.t0 < this.app.tapMs)
+        this.tap(p.x0, p.y0, p.type, e.timeStamp);
       this.app.invalidate();
       return;
     }
@@ -368,7 +382,6 @@ export class Gestures {
     }
     if (!this.pointers.size) this.gesture = null;
   }
-
 
   /** at: when it happened (a busy device may only get to it later). */
   tap(x, y, type, at) {
@@ -423,7 +436,6 @@ export class Gestures {
     return !bp || Math.abs(bp.x) > this.d.Wp * 0.8;
   }
 
-
   /** The mouse over the open book: only the page edge under it answers, the book itself lies still. */
   mouseHover(x, y) {
     const h = this.hover;
@@ -455,7 +467,6 @@ export class Gestures {
     }
     this.app.canvas.style.cursor = this.tool ? 'crosshair' : h.target > 0 ? 'grab' : 'default';
   }
-
 
   wheel(e) {
     if (!this.active || this.phase !== 'reading') return;
@@ -489,7 +500,6 @@ export class Gestures {
     }
   }
 
-
   // =============================================================== zoom helpers
   /**
    * How far one wheel event zooms. A mouse wheel says some 100 a notch, two fingers pinching on a touchpad 1 to 10 many
@@ -502,13 +512,11 @@ export class Gestures {
     return NOTCH * Math.tanh((d * 0.01) / NOTCH);
   }
 
-
   worldPerPx(zoom = this.zoom) {
     const app = this.app;
     const dist = app.cameraBase.z - this.root.position.z;
     return (2 * Math.tan((app.camera.fov * DEG) / 2) * dist) / (app.height * zoom);
   }
-
 
   zoomAround(sx, sy, z0, z1, pan0) {
     const ax = sx - this.app.width / 2;
@@ -519,7 +527,6 @@ export class Gestures {
     this.panTarget.set(pan0.x + ax * (w0 - w1), pan0.y - ay * (w0 - w1));
     this.clampPan();
   }
-
 
   setZoom(z) {
     z = clamp(z, 0.85, 4);

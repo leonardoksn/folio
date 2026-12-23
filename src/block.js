@@ -21,7 +21,7 @@ const DEG = Math.PI / 180;
 export const STATIONS = new Float32Array(NARC + 1);
 for (let i = 0; i <= NARC; i++) {
   const t = i / NARC;
-  STATIONS[i] = 0.24 * t + 0.76 * Math.pow(t, 1.9);
+  STATIONS[i] = 0.24 * t + 0.76 * t ** 1.9;
 }
 
 // A leaf's bend, as three shapes over q (arc length ÷ the bend's own length), tabulated once:
@@ -35,7 +35,7 @@ for (let i = 0; i <= QN + 1; i++) {
   const q = (i / QN) * QMAX;
   TE[i] = (1 + q + 0.35 * q * q) * Math.exp(-q);
   TB[i] = q * q * Math.exp(1.6 - q) * 0.5;
-  TD[i] = Math.exp(-Math.pow((q - 5.2) / 2.6, 2));
+  TD[i] = Math.exp(-(((q - 5.2) / 2.6) ** 2));
 }
 const QS = QN / QMAX;
 
@@ -55,7 +55,7 @@ function leafCurve(X, Z, A, o, W, x0, z0, a0, z1, len, droop) {
   for (let i = 0; i < NQ; i++) {
     const t = (i + 1) / NQ;
     const s1 = W * (0.12 * t + 0.88 * t * t);
-    const f = Math.min(QN, (((s0 + s1) / 2) / len) * QS);
+    const f = Math.min(QN, ((s0 + s1) / 2 / len) * QS);
     const j = Math.floor(f);
     const w = f - j;
     _e[i] = a0 * (TE[j] + (TE[j + 1] - TE[j]) * w) - droop * (TD[j] + (TD[j + 1] - TD[j]) * w);
@@ -89,8 +89,11 @@ function leafCurve(X, Z, A, o, W, x0, z0, a0, z1, len, droop) {
     const f = Math.min(QN, (s / len) * QS);
     const j = Math.floor(f);
     const w = f - j;
-    const a = a0 * (TE[j] + (TE[j + 1] - TE[j]) * w) + k * (TB[j] + (TB[j + 1] - TB[j]) * w) - droop * (TD[j] + (TD[j + 1] - TD[j]) * w);
-    return a > 1.5 ? 1.5 : a < -1.5 ? -1.5 : a;
+    const a =
+      a0 * (TE[j] + (TE[j + 1] - TE[j]) * w) +
+      k * (TB[j] + (TB[j + 1] - TB[j]) * w) -
+      droop * (TD[j] + (TD[j + 1] - TD[j]) * w);
+    return a > 1.5 ? 1.5 : Math.max(a, -1.5);
   };
   let x = x0;
   let z = z0;
@@ -127,7 +130,11 @@ export function layerOf(S, v, out) {
   }
   return out;
 }
-export const layer = () => ({ X: new Float32Array(NARC + 1), Z: new Float32Array(NARC + 1), A: new Float32Array(NARC + 1) });
+export const layer = () => ({
+  X: new Float32Array(NARC + 1),
+  Z: new Float32Array(NARC + 1),
+  A: new Float32Array(NARC + 1),
+});
 const _la = layer();
 const _lb = layer();
 
@@ -168,7 +175,7 @@ export class BlockShape {
     // The opening's height. Even: the arch carries it to a good half of the stacks' height. Lopsided: the thick
     // side stands almost like a shut block and the opening is up near its top edge.
     const hi = Math.max(hL, hR);
-    const lo = Math.min(hL, hR);
+    const _lo = Math.min(hL, hR);
     const lop = smoothstep(0.25, 1, Math.abs(q));
     const depth = Math.min(0.95, lerp(0.42 * hi + 0.1, 0.3 * hi + 0.12, lop)) * (this.d.dive ?? 1); // how far the page dives into the gutter
     const zg = Math.max(0.02, hi - depth + 0.02);
@@ -179,7 +186,10 @@ export class BlockShape {
       const top = Math.max(h, 0.001);
       // the angle at which the page you read leaves the gutter
       const drop = top - zg; // + it has to climb out of the gutter, − it comes down to a thinner stack
-      const aTop = drop > 0 ? Math.acos(clamp(1 - drop / Math.max(0.62, 0.75 * drop + 0.3), 0.18, 1)) : lerp(20, -26, smoothstep(0, 1.6, -drop)) * DEG;
+      const aTop =
+        drop > 0
+          ? Math.acos(clamp(1 - drop / Math.max(0.62, 0.75 * drop + 0.3), 0.18, 1))
+          : lerp(20, -26, smoothstep(0, 1.6, -drop)) * DEG;
       // the lowest leaf leaves the spine nearly flat, at the board
       const aLow = 7 * DEG;
       // along the arch from the opening (l = NLAY) down to the board (l = 0): each leaf starts one leaf's
@@ -188,7 +198,7 @@ export class BlockShape {
       let z = zg;
       const starts = [];
       const dv = top / NLAY;
-      const angAt = (v) => aLow + (Math.max(aTop, thick ? 20 * DEG : 8 * DEG) - aLow) * Math.pow(v, 0.62);
+      const angAt = (v) => aLow + (Math.max(aTop, thick ? 20 * DEG : 8 * DEG) - aLow) * v ** 0.62;
       starts[NLAY] = [x, z];
       for (let l = NLAY - 1; l >= 0; l--) {
         const a = angAt((l + 0.5) / NLAY);

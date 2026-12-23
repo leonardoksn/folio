@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 // pdf.js wants a browser; only reading a page's words needs it
 vi.mock('pdfjs-dist', () => ({ OPS: {}, Util: {} }));
 
-const { fold, foldQuery, plain, printedNumbers, Numbers, BookText, wordAt, boxes, letterAt } = await import('./text.js');
+const { fold, foldQuery, plain, printedNumbers, Numbers, BookText, wordAt, boxes, letterAt } = await import(
+  './text.js'
+);
 
 describe('folding for search', () => {
   it.each([
@@ -40,7 +42,17 @@ describe('folding for search', () => {
 describe('places on a page', () => {
   const str = "don't stop\nnow\n";
   const xs = [...str].map((_, i) => (i < 11 ? i : i - 11) / 20);
-  const line = (a: number, b: number, y0: number) => ({ a, b, x0: 0, x1: (b - a) / 20, y0, y1: y0 + 0.02, h: 0.02, pitch: 0.03, turned: false });
+  const line = (a: number, b: number, y0: number) => ({
+    a,
+    b,
+    x0: 0,
+    x1: (b - a) / 20,
+    y0,
+    y1: y0 + 0.02,
+    h: 0.02,
+    pitch: 0.03,
+    turned: false,
+  });
   const t = { str, xs, xe: xs.map((x) => x + 0.05), lines: [line(0, 10, 0.1), line(11, 14, 0.13)], place: 0.7 };
 
   it('finds the word around a letter, or just after it', () => {
@@ -98,7 +110,8 @@ describe('searching a book', () => {
 });
 
 describe('page numbers', () => {
-  const printed = (offset: number, n = 30) => Array.from({ length: n }, (_, i) => (i + 1 > offset ? `Title\nbody text\n${i + 1 - offset}` : 'preface'));
+  const printed = (offset: number, n = 30) =>
+    Array.from({ length: n }, (_, i) => (i + 1 > offset ? `Title\nbody text\n${i + 1 - offset}` : 'preface'));
 
   it('says nothing is needed when print and PDF agree', () => {
     expect(printedNumbers(printed(0))).toEqual([]);
@@ -115,7 +128,15 @@ describe('page numbers', () => {
   });
 
   it('names and finds pages by the print', () => {
-    const n = new Numbers({ pages: 20, nums: { runs: [[1, null], [5, 4]] } });
+    const n = new Numbers({
+      pages: 20,
+      nums: {
+        runs: [
+          [1, null],
+          [5, 4],
+        ],
+      },
+    });
     expect(n.name(2)).toBe('(2)');
     expect(n.name(5)).toBe('1');
     expect(n.page('1')).toBe(5);

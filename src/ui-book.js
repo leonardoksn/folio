@@ -1,10 +1,11 @@
 // An open book's own panel: a search through its words, its contents, small pictures of its pages, and your notes in it.
 // And two small things over the page: the finds to step through, and what can be done with words picked up.
-import { ICON, nameIt } from './icons.js';
+
 import { clamp } from './anim.ts';
-import { MARKER_COLORS, TOOL_KIND, drawStroke, inkSettings } from './ink.js';
-import * as store from './store.ts';
+import { ICON, nameIt } from './icons.js';
+import { drawStroke, inkSettings, MARKER_COLORS, TOOL_KIND } from './ink.js';
 import { firstInside, pageOf } from './leaves.ts';
+import * as store from './store.ts';
 import { $, esc, field, typing } from './ui-common.ts';
 import { wordsUnder } from './words.js';
 
@@ -74,8 +75,11 @@ export class BookUI {
     const outline = (r.outline || meta.outline || []).slice(0, 400);
     const page = r.pageHere();
     let here = -1;
-    outline.forEach((o, i) => o.page && o.page <= page + (r.solo ? 0 : 1) && (here = i));
-    const t = (key, icon, name) => `<button type="button" role="tab" data-tab="${key}" aria-label="${name}" title="${name}">${ICON[icon]}</button>`;
+    outline.forEach((o, i) => {
+      if (o.page && o.page <= page + (r.solo ? 0 : 1)) here = i;
+    });
+    const t = (key, icon, name) =>
+      `<button type="button" role="tab" data-tab="${key}" aria-label="${name}" title="${name}">${ICON[icon]}</button>`;
     const body = this.openPanel(
       'book',
       '',
@@ -100,25 +104,28 @@ export class BookUI {
       clearTimeout(wait);
       this.runSearch();
       const s = r.search;
-      if (!s || !s.hits.length) return;
+      if (!s?.hits.length) return;
       this.closePanel();
       r.goToFind(s.at < 0 ? r.findHere() : s.at + 1);
     });
     body.querySelector('[data-act="all"]').addEventListener('click', () => this.openIndex());
-    body.addEventListener('click', this.goInBook ??= (e) => {
-      if (this.panelMode !== 'book') return;
-      const b = e.target.closest('[data-page], [data-find]');
-      if (!b) return;
-      if (b.dataset.find) {
+    body.addEventListener(
+      'click',
+      (this.goInBook ??= (e) => {
+        if (this.panelMode !== 'book') return;
+        const b = e.target.closest('[data-page], [data-find]');
+        if (!b) return;
+        if (b.dataset.find) {
+          this.closePanel();
+          app.reader.goToFind(+b.dataset.find);
+          return;
+        }
+        const p = parseInt(b.dataset.page, 10);
+        if (!p) return;
         this.closePanel();
-        app.reader.goToFind(+b.dataset.find);
-        return;
-      }
-      const p = parseInt(b.dataset.page, 10);
-      if (!p) return;
-      this.closePanel();
-      app.reader.goToPage(p);
-    });
+        app.reader.goToPage(p);
+      }),
+    );
     const made = {};
     if (tab === 'contents' && !outline.length) tab = 'pages';
     const first = tab || (outline.length ? this.bookTab : this.bookTab === 'notes' ? 'notes' : 'pages') || 'contents';
@@ -162,7 +169,10 @@ export class BookUI {
     way.firstElementChild.style.width = `${(100 * text.done) / r.meta.pages}%`;
     if (!s) return;
     if (!s.hits.length) {
-      box.innerHTML = text.ready && text.empty ? '<p class="quiet">This scan has pictures of its pages, but no words to search.</p>' : '';
+      box.innerHTML =
+        text.ready && text.empty
+          ? '<p class="quiet">This scan has pictures of its pages, but no words to search.</p>'
+          : '';
       return;
     }
     const row = (h, i) => {
@@ -172,7 +182,11 @@ export class BookUI {
     const from = keep && this.findsFrom != null ? this.findsFrom : Math.max(0, (s.at >= 0 ? s.at : r.findHere()) - 30);
     this.findsFrom = from;
     let to = Math.min(s.hits.length, from + AT_ONCE);
-    const rows = (a, b) => s.hits.slice(a, b).map((h, k) => row(h, a + k)).join('');
+    const rows = (a, b) =>
+      s.hits
+        .slice(a, b)
+        .map((h, k) => row(h, a + k))
+        .join('');
     const top = this.panelBody.scrollTop;
     box.innerHTML = `${from ? `<button type="button" class="btn more" aria-label="The ones before">${ICON.up}</button>` : ''}<ul class="rows finds">${rows(from, to)}</ul><i class="end"></i>`;
     const list = box.querySelector('ul');
@@ -185,7 +199,7 @@ export class BookUI {
         list.insertAdjacentHTML('afterbegin', rows(0, from));
         this.panelBody.scrollTop += list.scrollHeight - h;
       });
-    this.findsMore && this.findsMore.disconnect();
+    this.findsMore?.disconnect();
     this.findsMore = new IntersectionObserver(
       (all) => {
         if (!all.some((x) => x.isIntersecting) || to >= s.hits.length) return;
@@ -217,7 +231,8 @@ export class BookUI {
     $('finder').hidden = !on;
     $('bar-name').hidden = on || !$('bar-name').textContent;
     if (!on) return;
-    $('find-what').innerHTML = `<span>${esc(s.q)}</span><small>${s.at >= 0 ? `${s.at + 1} / ` : ''}${s.hits.length}</small>`;
+    $('find-what').innerHTML =
+      `<span>${esc(s.q)}</span><small>${s.at >= 0 ? `${s.at + 1} / ` : ''}${s.hits.length}</small>`;
     nameIt($('find-what'), `${s.q}: ${s.at >= 0 ? `${s.at + 1} of ` : ''}${s.hits.length}`);
     for (const id of ['find-prev', 'find-next']) $(id).disabled = !s.hits.length;
   }
@@ -230,7 +245,10 @@ export class BookUI {
     const now = new Set(r.solo ? [r.pageHere()] : Object.values(r.spreadPages()));
     const parts = [];
     const flags = new Set((r.meta.bookmarks || []).map((s) => pageOf(from, pages, s)));
-    for (let n = firstInside(from); n <= pages; n++) parts.push(`<button type="button" data-page="${n}"${now.has(n) ? ' class="here"' : ''} aria-label="Page ${esc(r.pageName(n))}"><i${flags.has(n) ? ' class="flagged"' : ''}></i>${esc(r.pageName(n))}</button>`);
+    for (let n = firstInside(from); n <= pages; n++)
+      parts.push(
+        `<button type="button" data-page="${n}"${now.has(n) ? ' class="here"' : ''} aria-label="Page ${esc(r.pageName(n))}"><i${flags.has(n) ? ' class="flagged"' : ''}></i>${esc(r.pageName(n))}</button>`,
+      );
     box.innerHTML = parts.join('');
     const seen = new Set();
     const eye = new IntersectionObserver(
@@ -272,8 +290,9 @@ export class BookUI {
     };
     const rows = [];
     for (const s of meta.bookmarks || []) rows.push({ page: pageOf(r.d.from, meta.pages, s), flag: s });
-    for (const page of ink.pagesWithMarks()) for (const g of notesOn(ink.marks.get(page), ink.aspect)) rows.push({ page, ...g });
-    rows.sort((a, b) => a.page - b.page || (a.flag != null ? -1 : a.y ?? 0) - (b.flag != null ? -1 : b.y ?? 0));
+    for (const page of ink.pagesWithMarks())
+      for (const g of notesOn(ink.marks.get(page), ink.aspect)) rows.push({ page, ...g });
+    rows.sort((a, b) => a.page - b.page || (a.flag != null ? -1 : (a.y ?? 0)) - (b.flag != null ? -1 : (b.y ?? 0)));
     if (!rows.length) {
       box.innerHTML = `<div class="none" role="img" aria-label="No bookmarks or marks yet">${ICON.flag}${ICON.mark}</div>`;
       return;
@@ -282,7 +301,7 @@ export class BookUI {
       <ul class="rows notes">${rows
         .map((x, i) =>
           x.flag != null
-            ? `<li class="flag"><i></i><input data-flag="${x.flag}" value="${esc((meta.flagNames || {})[x.flag] || '')}" placeholder="${esc(chapter(x.page) || 'Bookmark')}" aria-label="The bookmark's name" autocomplete="off" enterkeyhint="done"><button type="button" class="n" data-page="${x.page}" aria-label="Go to page ${esc(r.pageName(x.page))}">${esc(r.pageName(x.page))}</button></li>`
+            ? `<li class="flag"><i></i><input data-flag="${x.flag}" value="${esc(meta.flagNames?.[x.flag] || '')}" placeholder="${esc(chapter(x.page) || 'Bookmark')}" aria-label="The bookmark's name" autocomplete="off" enterkeyhint="done"><button type="button" class="n" data-page="${x.page}" aria-label="Go to page ${esc(r.pageName(x.page))}">${esc(r.pageName(x.page))}</button></li>`
             : `<li><button type="button" data-page="${x.page}" data-note="${i}"${x.color ? ` style="--c:rgb(${x.color.join(',')})"` : ''}>${x.color ? '<span class="w lit"></span>' : '<canvas></canvas>'}<span class="n">${esc(r.pageName(x.page))}</span></button></li>`,
         )
         .join('')}</ul>`;
@@ -295,7 +314,11 @@ export class BookUI {
         continue;
       }
       const say = (t) => {
-        x.text = x.strokes.map((s) => (s.t != null || !t ? s.t : wordsUnder(t, s))).filter(Boolean).join(' ').replace(/(\p{L})[-\u00ad¬] (?=\p{Ll})/gu, '$1');
+        x.text = x.strokes
+          .map((s) => (s.t != null || !t ? s.t : wordsUnder(t, s)))
+          .filter(Boolean)
+          .join(' ')
+          .replace(/(\p{L})[-\u00ad¬] (?=\p{Ll})/gu, '$1');
         if (x.text) {
           el.innerHTML = `<mark>${esc(x.text)}</mark>`;
           tools.hidden = false;
@@ -393,7 +416,10 @@ function notesOn(strokes, aspect) {
     const color = b.lit ? b.s.c || MARKER_COLORS[0].rgb : null;
     const near = out.find((g) =>
       b.lit
-        ? like(g.color, color) && b.y0 - g.y1 < 0.45 * (b.y1 - b.y0) && b.s.pts.length > 0 && !(b.s.t != null && g.last.s.t != null && b.x0 > 0.45 && g.last.x1 < 0.6)
+        ? like(g.color, color) &&
+          b.y0 - g.y1 < 0.45 * (b.y1 - b.y0) &&
+          b.s.pts.length > 0 &&
+          !(b.s.t != null && g.last.s.t != null && b.x0 > 0.45 && g.last.x1 < 0.6)
         : !g.color && b.y0 - g.y1 < 0.03 && b.x0 - g.x1 < 0.12 && g.x0 - b.x1 < 0.12,
     );
     if (!near) {

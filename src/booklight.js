@@ -5,8 +5,8 @@
 // it is scaled as it brightens, flickers, warms or dims. Only a lamp that has moved asks for the work again.
 
 import * as THREE from 'three';
-import { daylight } from './lightfield.js';
 import { lightUniforms as U } from './bookmats.js';
+import { daylight } from './lightfield.js';
 import { DAY, roomLight } from './roomlight.js';
 
 const _inv = new THREE.Matrix4();
@@ -27,7 +27,7 @@ export class BookLight {
     _inv.copy(frame.matrix).invert();
     const s = _v.setFromMatrixScale(frame.matrix).x;
     const slots = (this.app.lighting.slots || [null, null]).map((l) => {
-      if (!l || !l.placed) return null;
+      if (!l?.placed) return null;
       const pos = l.pos.clone().applyMatrix4(_inv);
       return { id: l.id, l, pos, soft: Math.min(0.5, (l.far ? l.size : l.size / pos.length()) * 1.1) };
     });
@@ -40,7 +40,19 @@ export class BookLight {
       this.lit = slots.map((l) => l && { ...l, power: l.pos.lengthSq(), cone: l.l.cone ? this.coneOf(l.l) : null });
       this.rig = {
         ...this.day,
-        points: this.lit.map((l, group) => l && { pos: l.pos.toArray(), power: l.power, soft: l.soft, size: l.soft * l.pos.length(), group, cone: l.cone }).filter(Boolean),
+        points: this.lit
+          .map(
+            (l, group) =>
+              l && {
+                pos: l.pos.toArray(),
+                power: l.power,
+                soft: l.soft,
+                size: l.soft * l.pos.length(),
+                group,
+                cone: l.cone,
+              },
+          )
+          .filter(Boolean),
       };
     }
     // (roomLight's strengths are for the room's own units)
@@ -50,7 +62,7 @@ export class BookLight {
     });
     // a shade and a window's pattern are flame 1's
     const one = this.lit[1];
-    if (one && one.cone) {
+    if (one?.cone) {
       U.lampDir.value.fromArray(one.cone.dir);
       U.lampCone.value.set(one.cone.out, one.cone.in);
     } else U.lampCone.value.set(-3, -2);

@@ -84,7 +84,26 @@ const ARTICLE = /^(?:(?:the|a|an|der|die|das|ein|eine|le|la|les|un|une|el|los|la
 export const titleKey = (t?: string | null): string => (t || '').replace(ARTICLE, '').replace(/^[^\p{L}\p{N}]+/u, '');
 
 // ------------------------------------------------------------------ authors
-const PARTICLE = new Set(['van', 'von', 'de', 'der', 'den', 'du', 'da', 'di', 'del', 'della', 'le', 'la', 'ten', 'ter', 'zu', 'af', 'bin', 'ibn']);
+const PARTICLE = new Set([
+  'van',
+  'von',
+  'de',
+  'der',
+  'den',
+  'du',
+  'da',
+  'di',
+  'del',
+  'della',
+  'le',
+  'la',
+  'ten',
+  'ter',
+  'zu',
+  'af',
+  'bin',
+  'ibn',
+]);
 const SUFFIX = /^(jr|sr|ii|iii|iv|phd|md)\.?$/i;
 
 /** The first author of an author string ("A and B", "A; B", "A & B", "A, B and C"). */
@@ -93,8 +112,17 @@ function firstAuthor(a?: string | null): string {
   if (!s) return '';
   s = s.split(/\s*(?:;|&|\band\b|\bund\b|\bet\b|\by\b|\bwith\b)\s*/i)[0];
   // "Surname, Given" stays together; "A, B, C" (several people) keeps the first
-  const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
-  if (parts.length >= 2 && parts[0].split(/\s+/).length === 1 && parts[1].split(/\s+/).length <= 3 && !SUFFIX.test(parts[1])) return `${parts[1]} ${parts[0]}`;
+  const parts = s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (
+    parts.length >= 2 &&
+    parts[0].split(/\s+/).length === 1 &&
+    parts[1].split(/\s+/).length <= 3 &&
+    !SUFFIX.test(parts[1])
+  )
+    return `${parts[1]} ${parts[0]}`;
   return parts[0] || s;
 }
 
@@ -102,7 +130,10 @@ function firstAuthor(a?: string | null): string {
 export function authorName(a?: string | null): AuthorName | null {
   const full = firstAuthor(a);
   if (!full) return null;
-  const words = full.replace(/\s+/g, ' ').split(' ').filter((w) => !SUFFIX.test(w));
+  const words = full
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter((w) => !SUFFIX.test(w));
   if (words.length === 1) return { surname: words[0], display: words[0], full };
   let i = words.length - 1;
   let display = words[i];
@@ -128,7 +159,9 @@ const STATUS_LABEL: Record<Status, string> = { reading: 'Reading now', unread: '
 /** Spine colour as a sort key: around the colour wheel, greys and near-blacks/whites last by lightness. */
 function hueKey(hex?: unknown): number {
   // (a look restored from a backup is not checked inside: anything but a colour sorts as grey)
-  const [r, g, b] = hexToRgb(typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#888888').map((v) => v / 255);
+  const [r, g, b] = hexToRgb(typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#888888').map(
+    (v) => v / 255,
+  );
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
@@ -145,35 +178,46 @@ function hueKey(hex?: unknown): number {
 }
 
 function compare(order: string, marks: ReadonlyMap<string, number>): Compare {
-  const by = (f: (x: BookMeta) => string): Compare => (a, b) => collator.compare(f(a), f(b));
+  const by =
+    (f: (x: BookMeta) => string): Compare =>
+    (a, b) =>
+      collator.compare(f(a), f(b));
   switch (order) {
     case 'title':
       return by((x) => titleKey(x.title));
     case 'author':
-      return (a, b) => collator.compare(authorKey(a), authorKey(b)) || collator.compare(titleKey(a.title), titleKey(b.title));
+      return (a, b) =>
+        collator.compare(authorKey(a), authorKey(b)) || collator.compare(titleKey(a.title), titleKey(b.title));
     case 'recent':
-      return (a, b) => (b.openedAt || 0) - (a.openedAt || 0) || b.addedAt! - a.addedAt!;
+      return (a, b) => (b.openedAt || 0) - (a.openedAt || 0) || (b.addedAt ?? 0) - (a.addedAt ?? 0);
     case 'colour':
-      return (a, b) => hueKey(a.look && a.look.cloth) - hueKey(b.look && b.look.cloth) || collator.compare(titleKey(a.title), titleKey(b.title));
+      return (a, b) =>
+        hueKey(a.look?.cloth) - hueKey(b.look?.cloth) || collator.compare(titleKey(a.title), titleKey(b.title));
     case 'size':
       // tall to short, then thick to thin: a tidy shelf
       return (a, b) => (a.aspect || 0.7) - (b.aspect || 0.7) || (b.pages || 0) - (a.pages || 0);
     case 'progress': {
       const frac = (m: BookMeta): number => (m.pages ? Math.min(1, readTo(m) / m.pages) : 0);
-      return (a, b) => STATUS_ORDER[status(a)] - STATUS_ORDER[status(b)] || frac(b) - frac(a) || (b.openedAt || 0) - (a.openedAt || 0);
+      return (a, b) =>
+        STATUS_ORDER[status(a)] - STATUS_ORDER[status(b)] || frac(b) - frac(a) || (b.openedAt || 0) - (a.openedAt || 0);
     }
     case 'marked': {
       const score = (m: BookMeta): number => (marks.get(m.id) || 0) + (m.bookmarks ? m.bookmarks.length : 0);
       return (a, b) => score(b) - score(a) || (b.openedAt || 0) - (a.openedAt || 0);
     }
     case 'manual':
-      return (a, b) => (a.order ?? a.addedAt!) - (b.order ?? b.addedAt!);
+      return (a, b) => (a.order ?? a.addedAt ?? 0) - (b.order ?? b.addedAt ?? 0);
     default:
-      return (a, b) => a.addedAt! - b.addedAt!;
+      return (a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0);
   }
 }
 
-export function sortBooks(list: readonly BookMeta[], order: string, reverse = false, marks: ReadonlyMap<string, number> = new Map()): BookMeta[] {
+export function sortBooks(
+  list: readonly BookMeta[],
+  order: string,
+  reverse = false,
+  marks: ReadonlyMap<string, number> = new Map(),
+): BookMeta[] {
   const out = [...list].sort(compare(order, marks));
   return reverse ? out.reverse() : out;
 }
@@ -183,7 +227,7 @@ const SHELVES_KEY = 'folio.shelves';
 export function loadShelves(): ShelfRecord[] {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(SHELVES_KEY) || '[]');
-    return Array.isArray(v) ? (v as (ShelfRecord | null)[]).filter((s): s is ShelfRecord => !!(s && s.id && s.name)) : [];
+    return Array.isArray(v) ? (v as (ShelfRecord | null)[]).filter((s): s is ShelfRecord => !!(s?.id && s.name)) : [];
   } catch {
     return [];
   }
@@ -208,7 +252,7 @@ export function reconcileShelves(shelves: ShelfRecord[], metas: readonly BookMet
   return changed;
 }
 export function newShelfId(): string {
-  return 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return `s-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 // ------------------------------------------------------------------ the layout
@@ -216,12 +260,27 @@ export function newShelfId(): string {
  * What stands where. Returns { mode: 'row' | 'case', rows: [{ key, label, metas, sections }] } where sections
  * are [{ label, from, to }] (indices into metas, `to` exclusive), only for grouped rows.
  */
-export function layout(metas: readonly BookMeta[], { group = 'none', order = 'added', reverse = false, shelves = [], marks = new Map() }: LayoutOptions = {}): Layout {
+export function layout(
+  metas: readonly BookMeta[],
+  { group = 'none', order = 'added', reverse = false, shelves = [], marks = new Map() }: LayoutOptions = {},
+): Layout {
   const sort: Sort = (list) => sortBooks(list, order, reverse, marks);
   if (group === 'shelves') {
-    const rows: Row[] = shelves.map((s) => shelfRow(s, metas.filter((m) => m.shelf === s.id), sort));
+    const rows: Row[] = shelves.map((s) =>
+      shelfRow(
+        s,
+        metas.filter((m) => m.shelf === s.id),
+        sort,
+      ),
+    );
     const loose = metas.filter((m) => !m.shelf || !shelves.some((s) => s.id === m.shelf));
-    if (loose.length || !rows.length) rows.push({ key: 'shelf:none', shelfId: null, label: shelves.length ? 'Not on a shelf' : 'All books', metas: sort(loose) });
+    if (loose.length || !rows.length)
+      rows.push({
+        key: 'shelf:none',
+        shelfId: null,
+        label: shelves.length ? 'Not on a shelf' : 'All books',
+        metas: sort(loose),
+      });
     return { mode: 'case', rows };
   }
   if (group === 'none') return { mode: 'row', rows: [{ key: 'all', label: '', metas: sort(metas), sections: null }] };
@@ -230,7 +289,7 @@ export function layout(metas: readonly BookMeta[], { group = 'none', order = 'ad
   const groups = new Map<string, { label: string; sortKey: string; metas: BookMeta[] }>();
   const add = (key: string, label: string, sortKey: string, m: BookMeta): void => {
     if (!groups.has(key)) groups.set(key, { label, sortKey, metas: [] });
-    groups.get(key)!.metas.push(m);
+    groups.get(key)?.metas.push(m);
   };
   if (group === 'status') {
     for (const m of metas) {
@@ -251,7 +310,7 @@ export function layout(metas: readonly BookMeta[], { group = 'none', order = 'ad
       // the same person written two ways ("G. W. F. Hegel", "Georg Wilhelm Friedrich Hegel"): surname + initial
       const k = n ? `${n.surname.toLowerCase()}|${n.full.charAt(0).toLowerCase()}` : '';
       if (!byAuthor.has(k)) byAuthor.set(k, { n, metas: [] });
-      byAuthor.get(k)!.metas.push(m);
+      byAuthor.get(k)?.metas.push(m);
     }
     for (const { n, metas: ms } of byAuthor.values()) {
       if (!n) {
@@ -259,7 +318,14 @@ export function layout(metas: readonly BookMeta[], { group = 'none', order = 'ad
         continue;
       }
       const L = n.surname.charAt(0).toUpperCase().normalize('NFD').charAt(0);
-      if (ms.length >= 2) for (const m of ms) add(`a:${n.surname.toLowerCase()}|${n.full.charAt(0).toLowerCase()}`, n.display, `${L} 1 ${n.surname} ${n.full}`, m);
+      if (ms.length >= 2)
+        for (const m of ms)
+          add(
+            `a:${n.surname.toLowerCase()}|${n.full.charAt(0).toLowerCase()}`,
+            n.display,
+            `${L} 1 ${n.surname} ${n.full}`,
+            m,
+          );
       else add(`l:${L}`, L, `${L} 0`, ms[0]);
     }
   }
@@ -284,18 +350,25 @@ function shelfRow(s: ShelfRecord, list: readonly BookMeta[], sort: Sort): Row {
   for (const m of list) {
     const k = (m.section || '').trim();
     if (!bySec.has(k)) bySec.set(k, []);
-    bySec.get(k)!.push(m);
+    bySec.get(k)?.push(m);
   }
   const names = [...bySec.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : collator.compare(a, b)));
   const metas: BookMeta[] = [];
   const sections: Section[] = [];
   for (const k of names) {
-    const inner = sort(bySec.get(k)!);
+    const inner = sort(bySec.get(k) ?? []);
     sections.push({ label: k, from: metas.length, to: metas.length + inner.length });
     metas.push(...inner);
   }
   const named = sections.some((x) => x.label);
-  return { key: `shelf:${s.id}`, shelfId: s.id, label: s.name, metas, sections: named ? sections : null, editableSections: true };
+  return {
+    key: `shelf:${s.id}`,
+    shelfId: s.id,
+    label: s.name,
+    metas,
+    sections: named ? sections : null,
+    editableSections: true,
+  };
 }
 
 /** The sections on one of your shelves, by name. */
@@ -320,10 +393,9 @@ export function seedManualOrder(metas: readonly BookMeta[]): BookMeta[] {
 
 /** Order number for a book placed between `prev` and `next` (either may be missing). */
 export function orderBetween(prev?: BookMeta | null, next?: BookMeta | null): number {
-  const p = prev ? prev.order ?? prev.addedAt : null;
-  const n = next ? next.order ?? next.addedAt : null;
-  if (p == null && n == null) return 1024;
-  if (p == null) return n! - 1024;
+  const p = prev ? (prev.order ?? prev.addedAt) : null;
+  const n = next ? (next.order ?? next.addedAt) : null;
+  if (p == null) return n == null ? 1024 : n - 1024;
   if (n == null) return p + 1024;
   return (p + n) / 2;
 }

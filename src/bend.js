@@ -6,9 +6,9 @@
 // line across the outer part of the page, tilted when it's held at a corner, always up, away from the stack beneath. With
 // `cone` the roll is tight at the corner you hold and broad where the fold leaves by the fore-edge.
 
-import { NARC, NLAY, STATIONS } from './block.js';
 import { LV, NR } from './airleaf.js';
 import { clamp, lerp } from './anim.ts';
+import { NARC, NLAY, STATIONS } from './block.js';
 
 const NC = NARC + 1;
 const SWAP = 0.16; // (of the turn) over which the curl unrolls before upright and rolls up again past it
@@ -17,7 +17,15 @@ const CONE_MAX = 1.8;
 const FREE = STATIONS.findIndex((t) => t > 0.1); // from this station on a leaf can lie on a stack (before, it's in the gutter)
 
 /** No curl. `span`: how far round the roll reaches at its full amount (cm); pivot: where the fold line runs. */
-export const uncurled = (angle = 0, pivotU = 0.74) => ({ amount: 0, power: 0.86, span: 32.4, angle, pivotU, pivotV: 0.5, cone: 0 });
+export const uncurled = (angle = 0, pivotU = 0.74) => ({
+  amount: 0,
+  power: 0.86,
+  span: 32.4,
+  angle,
+  pivotU,
+  pivotV: 0.5,
+  cone: 0,
+});
 
 // the way along a leaf (0…1) to the station it's at
 const TAB = 1024;
@@ -27,10 +35,13 @@ for (let m = 0, i = 0; m <= TAB + 1; m++) {
   while (i < NARC - 1 && STATIONS[i + 1] < s) i++;
   AT[m] = i + clamp((s - STATIONS[i]) / (STATIONS[i + 1] - STATIONS[i]), 0, 1);
 }
-const TIP = STATIONS.map((s) => Math.pow(s, 1.6)); // `bend` grows toward the free edge like this
+const TIP = STATIONS.map((s) => s ** 1.6); // `bend` grows toward the free edge like this
 
 /** How a leaf lies on either stack: its angle at every station, and what adding those up in steps misses of its curve. */
-const lying = { key: '', side: [0, 1].map(() => ({ x: 0, z: 0, A: new Float32Array(NC), dx: new Float32Array(NC), dz: new Float32Array(NC) })) };
+const lying = {
+  key: '',
+  side: [0, 1].map(() => ({ x: 0, z: 0, A: new Float32Array(NC), dx: new Float32Array(NC), dz: new Float32Array(NC) })),
+};
 function lie(shape) {
   const { Wp } = shape.d;
   const key = `${shape.key}|${Wp}`;
@@ -129,7 +140,7 @@ export function bendLeaf(leaf, st, book, overR = 0, overL = 0) {
     }
     along[0] = out[0] = 0;
     for (let k = 1; k <= n; k++) {
-      const a = Math.min(amount * Math.pow(((k - 0.5) * step) / c.span, c.power), Math.PI);
+      const a = Math.min(amount * (((k - 0.5) * step) / c.span) ** c.power, Math.PI);
       along[k] = along[k - 1] + Math.cos(a) * step;
       out[k] = out[k - 1] + Math.sin(a) * step;
     }

@@ -36,13 +36,25 @@ export class View {
   pageAt(side, z) {
     const { d, app } = this;
     const { pos, quat, scale } = this.readPose(_view, z);
-    const at = (x, y) => _p.set(x, y, d.tp * 0.5).sub(d.center).multiplyScalar(scale).applyQuaternion(quat).add(pos);
+    const at = (x, y) =>
+      _p
+        .set(x, y, d.tp * 0.5)
+        .sub(d.center)
+        .multiplyScalar(scale)
+        .applyQuaternion(quat)
+        .add(pos);
     const x = (side ? 0.5 : -0.5) * d.Wp;
     const top = at(x, d.Hp / 2).y;
     const foot = at(x, -d.Hp / 2).y;
     const mid = at(x, 0);
     const k = (app.height * z) / (2 * Math.tan((app.camera.fov * DEG) / 2) * (app.cameraBase.z - mid.z));
-    return { x: mid.x - app.cameraBase.x, y: (top + foot) / 2 - app.cameraBase.y, w: d.Wp * scale * k, h: (top - foot) * k, cm: scale * k };
+    return {
+      x: mid.x - app.cameraBase.x,
+      y: (top + foot) / 2 - app.cameraBase.y,
+      w: d.Wp * scale * k,
+      h: (top - foot) * k,
+      cm: scale * k,
+    };
   }
 
   /** The screen, the book or its flags have changed: is there room for one page only, and how large is it? */
@@ -107,7 +119,7 @@ export class View {
 
   /** The other page of the open two is the next one, that way? */
   across(dir) {
-    if (!this.solo || (dir > 0) === (this.side === 1)) return false;
+    if (!this.solo || dir > 0 === (this.side === 1)) return false;
     return this.sideOf(this.ahead, 1 - this.side) !== this.side;
   }
 
@@ -171,7 +183,7 @@ export class View {
       // (from the text's own left edge, where that is known)
       const n = this.spreadPages(s)[side ? 'right' : 'left'];
       const t = this.text && n && this.text.words(n);
-      const from = t && t.lines.length ? clamp(Math.min(...t.lines.map((l) => l.x0)) - 0.02, 0, 0.25) : 0.05;
+      const from = t?.lines.length ? clamp(Math.min(...t.lines.map((l) => l.x0)) - 0.02, 0, 0.25) : 0.05;
       x += (Math.min(from * p.w, p.w - W) - (p.w - W) / 2) * u;
     }
     if (p.h > H) y += (dir < 0 ? -1 : 1) * ((p.h - H) / 2) * u;
@@ -204,7 +216,9 @@ export class View {
       return;
     }
     // (the finger's place over the book moves with the view: what it holds has to be told)
-    if (fl.mode === 'drag') for (const p of this.pointers.values()) if (this.gesture && this.gesture.mode === 'turn') this.updateDrag(p.x, p.y);
+    if (fl.mode === 'drag')
+      for (const p of this.pointers.values())
+        if (this.gesture && this.gesture.mode === 'turn') this.updateDrag(p.x, p.y);
     const c = Math.abs(this.rest.x);
     this.panTarget.set(c * Math.cos(Math.PI * clamp(fl.t, 0, 1)), this.rest.y);
     this.zoomTarget = this.rest.z;
@@ -329,7 +343,10 @@ export class View {
     this.zoom = smooth(this.zoom, this.zoomTarget, this.zoomV, 0.16, dt);
     this.pan.x = smooth(this.pan.x, this.panTarget.x, this.panVX, this.panSoft, dt);
     this.pan.y = smooth(this.pan.y, this.panTarget.y, this.panVY, this.panSoft, dt);
-    const moves = Math.abs(this.zoom - z0) > 1e-5 || Math.abs(this.pan.x - this.panTarget.x) > 1e-4 || Math.abs(this.pan.y - this.panTarget.y) > 1e-4;
+    const moves =
+      Math.abs(this.zoom - z0) > 1e-5 ||
+      Math.abs(this.pan.x - this.panTarget.x) > 1e-4 ||
+      Math.abs(this.pan.y - this.panTarget.y) > 1e-4;
     if (!moves && !this.riding) this.panSoft = SOFT.usual;
     return moves;
   }

@@ -1,6 +1,20 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { addBook, countMarks, deleteBook, getCover, getFile, getMarks, isQuotaError, listBooks, onSaveFailure, persist, putBook, putBooks, putMarks } from './store.ts';
+import {
+  addBook,
+  countMarks,
+  deleteBook,
+  getCover,
+  getFile,
+  getMarks,
+  isQuotaError,
+  listBooks,
+  onSaveFailure,
+  persist,
+  putBook,
+  putBooks,
+  putMarks,
+} from './store.ts';
 import type { BookMeta, Stroke } from './types.ts';
 
 const book = (id: string): BookMeta => ({ id, title: id, pages: 3, aspect: 0.7 });
@@ -43,8 +57,18 @@ describe('marks', () => {
     await putMarks('a', 1, strokes);
     await putMarks('a', 2, strokes);
     await putMarks('b', 1, strokes);
-    expect(await getMarks('a')).toEqual(new Map([[1, strokes], [2, strokes]]));
-    expect(await countMarks()).toEqual(new Map([['a', 2], ['b', 1]]));
+    expect(await getMarks('a')).toEqual(
+      new Map([
+        [1, strokes],
+        [2, strokes],
+      ]),
+    );
+    expect(await countMarks()).toEqual(
+      new Map([
+        ['a', 2],
+        ['b', 1],
+      ]),
+    );
   });
   it.each([[[]], [null], [undefined]])('removes the page when saved with %o', async (nothing) => {
     await putMarks('a', 9, strokes);
@@ -94,13 +118,17 @@ describe('failed writes', () => {
 });
 
 describe('isQuotaError', () => {
-  it.each(['QuotaExceededError', 'NS_ERROR_DOM_QUOTA_REACHED'])('knows %s', (name) => expect(isQuotaError({ name })).toBe(true));
-  it.each([new Error('x'), null, undefined, 'QuotaExceededError'])('is not fooled by %o', (e) => expect(isQuotaError(e)).toBe(false));
+  it.each(['QuotaExceededError', 'NS_ERROR_DOM_QUOTA_REACHED'])('knows %s', (name) =>
+    expect(isQuotaError({ name })).toBe(true),
+  );
+  it.each([new Error('x'), null, undefined, 'QuotaExceededError'])('is not fooled by %o', (e) =>
+    expect(isQuotaError(e)).toBe(false),
+  );
 });
 
 describe('persist', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('passes on the browser\'s answer', async () => {
+  it("passes on the browser's answer", async () => {
     vi.stubGlobal('navigator', { storage: { persist: async () => true } });
     expect(await persist()).toBe(true);
   });

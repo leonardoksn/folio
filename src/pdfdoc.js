@@ -10,9 +10,9 @@ const base = new URL('vendor/pdfjs/', document.baseURI).href;
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
 const DOC_OPTS = {
-  cMapUrl: base + 'cmaps/',
+  cMapUrl: `${base}cmaps/`,
   cMapPacked: true,
-  standardFontDataUrl: base + 'standard_fonts/',
+  standardFontDataUrl: `${base}standard_fonts/`,
   isEvalSupported: false,
   disableAutoFetch: true,
   enableXfa: false,
@@ -30,22 +30,31 @@ export async function readMeta(doc, fileName) {
   let author = '';
   try {
     const md = await doc.getMetadata();
-    const info = md && md.info ? md.info : {};
+    const info = md?.info ? md.info : {};
     title = (info.Title || '').trim();
     author = (info.Author || '').trim();
-    if (md && md.metadata) {
+    if (md?.metadata) {
       title = title || (md.metadata.get('dc:title') || '').trim();
       author = author || (md.metadata.get('dc:creator') || '').toString().trim();
     }
   } catch {}
-  const clean = (s) => s.replace(/\s+/g, ' ').replace(/^untitled$/i, '').trim();
+  const clean = (s) =>
+    s
+      .replace(/\s+/g, ' ')
+      .replace(/^untitled$/i, '')
+      .trim();
   title = clean(title);
   author = clean(author);
   // Titles like "Microsoft Word - foo.docx" or file paths are useless — prefer the file name.
   // "Author - Title.pdf" is a common naming scheme
-  const base = (fileName || '').replace(/\.pdf$/i, '').replace(/_/g, ' ').trim();
+  const base = (fileName || '')
+    .replace(/\.pdf$/i, '')
+    .replace(/_/g, ' ')
+    .trim();
   const named = base.match(/^(.{2,60}?)\s+[-–—]\s+(.{2,})$/);
-  const looksLikeFile = /\.(docx?|pdf|tex|indd|pages|html?|txt|rtf|odt|md|qxd)$/i.test(title) || /^(microsoft word|untitled|document\d*$)/i.test(title);
+  const looksLikeFile =
+    /\.(docx?|pdf|tex|indd|pages|html?|txt|rtf|odt|md|qxd)$/i.test(title) ||
+    /^(microsoft word|untitled|document\d*$)/i.test(title);
   if (!title || looksLikeFile || title.length < 2) {
     if (named) {
       title = named[2].trim();
@@ -67,7 +76,8 @@ export async function readMeta(doc, fileName) {
  */
 async function usualShape(doc) {
   const n = doc.numPages;
-  const at = n < 4 ? [1] : [...new Set([0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88].map((k) => Math.round(1 + k * (n - 1))))];
+  const at =
+    n < 4 ? [1] : [...new Set([0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88].map((k) => Math.round(1 + k * (n - 1))))];
   const shapes = [];
   for (const p of at) {
     const v = (await doc.getPage(p)).getViewport({ scale: 1 });
@@ -105,7 +115,7 @@ export async function readOutline(doc) {
           }
         } catch {}
         out.push({ title: (it.title || '').trim(), page, depth });
-        if (it.items && it.items.length && depth < 3) await walk(it.items, depth + 1);
+        if (it.items?.length && depth < 3) await walk(it.items, depth + 1);
       }
     };
     await walk(outline, 0);
@@ -195,7 +205,12 @@ export async function renderPageToCanvas(doc, pageNum, boxW, boxH, { background 
   const oy = Math.round((canvas.height - vp.height) / 2);
   ctx.save();
   ctx.translate(ox, oy);
-  await page.render({ canvasContext: ctx, viewport: vp, intent: 'display', annotationMode: pdfjsLib.AnnotationMode.ENABLE }).promise;
+  await page.render({
+    canvasContext: ctx,
+    viewport: vp,
+    intent: 'display',
+    annotationMode: pdfjsLib.AnnotationMode.ENABLE,
+  }).promise;
   ctx.restore();
   page.cleanup();
   if (canvas.width - vp.width >= 2) paperBeyond(canvas, ox, vp.width, true);
@@ -236,7 +251,8 @@ function paperBeyond(canvas, from, size, across) {
     const lum = (i) => im.data[i * 4] + im.data[i * 4 + 1] + im.data[i * 4 + 2];
     const order = [...Array(n).keys()].sort((a, b) => lum(b) - lum(a));
     const usual = order[Math.floor(n * 0.35)];
-    for (let i = 0; i < n; i++) if (lum(i) < 0.86 * lum(usual)) for (let k = 0; k < 3; k++) im.data[i * 4 + k] = im.data[usual * 4 + k];
+    for (let i = 0; i < n; i++)
+      if (lum(i) < 0.86 * lum(usual)) for (let k = 0; k < 3; k++) im.data[i * 4 + k] = im.data[usual * 4 + k];
     x.putImageData(im, 0, 0);
     const to = Math.ceil(gap) + 1;
     if (across) ctx.drawImage(c, 0, 0, 1, n, far ? W - to : 0, 0, to, H);
@@ -265,7 +281,8 @@ export function marginTone(canvas) {
     for (let i = 0; i < w; i++) {
       const fx = i / w;
       const fy = y / h;
-      const inMargin = (fx > 0.05 && fx < 0.11) || (fx > 0.89 && fx < 0.95) || (fy > 0.04 && fy < 0.08) || (fy > 0.92 && fy < 0.96);
+      const inMargin =
+        (fx > 0.05 && fx < 0.11) || (fx > 0.89 && fx < 0.95) || (fy > 0.04 && fy < 0.08) || (fy > 0.92 && fy < 0.96);
       if (!inMargin) continue;
       const o = (y * w + i) * 4;
       ring.push([px[o], px[o + 1], px[o + 2]]);
@@ -281,7 +298,7 @@ export function toneOf(samples) {
   if (!samples.length) return null;
   const mid = Math.floor(samples.length / 2);
   const m = [0, 1, 2].map((ch) => samples.map((p) => p[ch]).sort((a, b) => a - b)[mid]);
-  return '#' + m.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  return `#${m.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /**
@@ -329,7 +346,10 @@ export function innerMargin(canvas, right) {
 /** A book's inner margin from several pages' [n, innerMargin]: the narrower of its right-hand and left-hand pages'. */
 export function innerOf(samples) {
   const usual = [1, 0].map((odd) => {
-    const v = samples.filter(([n, m]) => n % 2 === odd && m != null).map((s) => s[1]).sort((a, b) => a - b);
+    const v = samples
+      .filter(([n, m]) => n % 2 === odd && m != null)
+      .map((s) => s[1])
+      .sort((a, b) => a - b);
     return v.length > 1 ? v[v.length >> 1] : 1 / 3; // (one page alone may be a heading or a picture)
   });
   return Math.round(Math.min(...usual) * 1000) / 1000;
@@ -402,14 +422,14 @@ export function analyseCover(canvas) {
   let inked = 0;
   let satSum = 0;
   const buckets = new Map();
-  let edge = [0, 0, 0, 0];
+  const edge = [0, 0, 0, 0];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
       const r = data[i];
       const g = data[i + 1];
       const b = data[i + 2];
-      const [hh, s, l] = rgbToHsl(r, g, b);
+      const [_hh, s, l] = rgbToHsl(r, g, b);
       satSum += s;
       if (l < 0.86 || s > 0.25) inked++;
       if (x < 4) {
@@ -449,7 +469,7 @@ export function analyseCover(canvas) {
     }
   }
   const edgeColor = edge[3] ? [edge[0] / edge[3], edge[1] / edge[3], edge[2] / edge[3]] : best;
-  const hex = (rgb) => (rgb ? '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : null);
+  const hex = (rgb) => (rgb ? `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : null);
   return { designed, inkFrac, meanSat, dominant: hex(best), edge: hex(edgeColor) };
 }
 
