@@ -1,31 +1,31 @@
 // The open book: how it opens and closes, its frame-by-frame life, flags, paper, tools and the bar. Turning leaves,
 // gestures, the fit on screen and the pages' images are in modules of their own, joined on at the end.
 import * as THREE from 'three';
-import { OpenBook } from './openbook.js';
-import { Leaf } from './leaf.js';
 import { LV, NR } from './airleaf.js';
+import { clamp, easeInOutCubic, easeInOutSine, easeOutCubic, lerp, seg, smoothDamp, smoothstep } from './anim.ts';
+import { bindingKind, bindingMaps } from './binding.js';
 import { NARC, STATIONS } from './block.js';
 import { BookLight } from './booklight.js';
-import { seedOf } from './years.js';
-import { END_TINT, dressOpenBook, lightUniforms, openBookMaterials } from './bookmats.js';
-import { bindingKind, bindingMaps } from './binding.js';
-import { firstInside, leavesOf, moved, onRight, pageOf, pagesAt, spreadOf } from './leaves.ts';
-import { FLAG, flagsOf, makeFlagMesh, flagMatrix, flagScreenBox, pickBox } from './markers.js';
-import { applyPaper } from './paper.js';
-import { InkLayer } from './ink.js';
-import { openPdf, renderQueue, readOutline } from './pdfdoc.js';
-import * as pagestore from './pagestore.ts';
-import { canvasTexture, standInPage } from './textures.js';
-import * as store from './store.ts';
-import { DEG, _N, _P, _T, _U, _e, _m, _q, _v, _w } from './reader-common.js';
-import { ReaderFit } from './reader-fit.js';
-import { Pages } from './pages.js';
-import { Turning } from './turning.js';
+import { dressOpenBook, END_TINT, lightUniforms, openBookMaterials } from './bookmats.js';
 import { Gestures } from './gestures.js';
+import { InkLayer } from './ink.js';
+import { Leaf } from './leaf.js';
+import { firstInside, leavesOf, moved, onRight, pageOf, pagesAt, spreadOf } from './leaves.ts';
+import { FLAG, flagMatrix, flagScreenBox, flagsOf, makeFlagMesh, pickBox } from './markers.js';
+import { OpenBook } from './openbook.js';
+import { Pages } from './pages.js';
+import * as pagestore from './pagestore.ts';
+import { applyPaper } from './paper.js';
+import { openPdf, readOutline, renderQueue } from './pdfdoc.js';
+import { _e, _m, _N, _P, _q, _T, _U, _v, _w, DEG } from './reader-common.js';
+import { ReaderFit } from './reader-fit.js';
 import { View } from './reader-view.js';
-import { Words } from './words.js';
+import * as store from './store.ts';
+import { canvasTexture, standInPage } from './textures.js';
 import { Thumbs } from './thumbs.js';
-import { clamp, lerp, seg, easeInOutCubic, easeOutCubic, easeInOutSine, smoothDamp, smoothstep } from './anim.ts';
+import { Turning } from './turning.js';
+import { Words } from './words.js';
+import { seedOf } from './years.js';
 
 // (s) A book opens a few leaves short of your place, as a hand opens it; those last ones fall over after the cover.
 const OPEN = { lift: 0.42, travelAt: 0.3, travel: 1.15, coverAt: 0.45, cover: 1.0, gapAt: 0.15, gap: 1.0, short: 3 };

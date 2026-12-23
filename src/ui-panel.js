@@ -1,15 +1,16 @@
 // The panel: every book, one book, one of your shelves, the settings. What a book is made of is shown as swatches of the
 // real thing and as this very book's covers and spines.
-import { ICON, nameIt } from './icons.js';
+
 import { sectionsOf } from './arrange.ts';
-import { fromOf, pageOf, readTo } from './leaves.ts';
 import { BINDINGS, bindingKind, defaultBinding, setDefaultBinding } from './binding.js';
-import { GSM_RANGE, PAPER_ORDER, PAPER_TYPES, fullSettings } from './paper.js';
+import { ICON, nameIt } from './icons.js';
+import { fromOf, pageOf, readTo } from './leaves.ts';
+import { flagsOf } from './markers.js';
+import { fullSettings, GSM_RANGE, PAPER_ORDER, PAPER_TYPES } from './paper.js';
 import { SPINES } from './stamping.js';
 import * as store from './store.ts';
-import { CLOTHS, CLOTH_NAMES } from './textures.js';
-import { flagsOf } from './markers.js';
-import { Numbers, fold } from './text.js';
+import { fold, Numbers } from './text.js';
+import { CLOTH_NAMES, CLOTHS } from './textures.js';
 import { $, choose, esc, field, fill, slider, typing } from './ui-common.ts';
 import { coverPic, spinePic, spineSize, tile } from './ui-pictures.js';
 
@@ -345,7 +346,7 @@ export class PanelUI {
     // weight on a logarithmic scale (20 … 300 g/m²), the rest 0 … 1
     const [g0, g1] = GSM_RANGE;
     const pos = (k, v) => (k === 'gsm' ? Math.log(v / g0) / Math.log(g1 / g0) : v);
-    const val = (k, p) => (k === 'gsm' ? Math.round(g0 * Math.pow(g1 / g0, p)) : Math.round(p * 100) / 100);
+    const val = (k, p) => (k === 'gsm' ? Math.round(g0 * (g1 / g0) ** p) : Math.round(p * 100) / 100);
     const said = (k) => (k === 'gsm' ? `${Math.round(s.gsm)} g` : '');
     const row = (k, name) =>
       slider({

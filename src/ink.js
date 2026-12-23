@@ -131,7 +131,7 @@ export const inkSettings = new InkSettings();
  */
 export function pressureFactor(kind, p, sens) {
   if (p == null) return 1;
-  const q = Math.pow(Math.min(1, Math.max(0, p)), 0.8);
+  const q = Math.min(1, Math.max(0, p)) ** 0.8;
   // a lead hardly spreads when pressed: the pencil mostly gets darker (see pencilDensity), a little wider
   const f =
     kind === 'pen'
@@ -145,7 +145,7 @@ export function pressureFactor(kind, p, sens) {
 /** How much of the tooth a pencil covers: `cov` at an everyday press, a little at a light touch, all when bearing down. */
 export function pencilDensity(cov, p, sens) {
   if (p == null) return cov;
-  const q = Math.pow(Math.min(1, Math.max(0, p)), 0.8);
+  const q = Math.min(1, Math.max(0, p)) ** 0.8;
   return Math.min(1, cov * (1 + (0.3 + 1.6 * q - 1) * sens));
 }
 

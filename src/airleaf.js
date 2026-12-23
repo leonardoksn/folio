@@ -9,9 +9,9 @@
 // added up: a soft shadow, sharp where the leaf is close, without any of the usual shadow-map trouble.
 
 import * as THREE from 'three';
+import { clamp, smoothstep } from './anim.ts';
 import { NARC, NLAY, STATIONS } from './block.js';
 import { ROWS, rowCoord } from './lightfield.js';
-import { clamp, smoothstep } from './anim.ts';
 
 export const MAXL = 5; // leaves in the air at once that light and shade each other
 // the grid the light and the shadow see a leaf by: cells across it, small near the gutter, and up the page
@@ -556,7 +556,7 @@ export class LeafLight {
           let dx;
           let dy;
           let dz;
-          let soft = l.soft;
+          const soft = l.soft;
           if (c) {
             dx = l.pos[0] - px;
             dy = l.pos[1] - py;

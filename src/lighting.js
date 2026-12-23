@@ -11,11 +11,11 @@
 
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from './anim.ts';
-import { makeLight } from './lights.js';
-import { DAY, roomLight } from './roomlight.js';
-import { roomUniforms } from './room.js';
 import { Beams } from './beams.js';
 import { lightUniforms } from './bookmats.js';
+import { makeLight } from './lights.js';
+import { roomUniforms } from './room.js';
+import { DAY, roomLight } from './roomlight.js';
 
 // ------------------------------------------------------------------ the lights on offer
 // settings: [min, max, default]. Only the candle has a timer; the rest switch on and off.
@@ -423,7 +423,7 @@ export class Lighting {
     for (const s of lit) if (s.day) sun = Math.max(sun, s.dim);
     let lamp = 0;
     for (const s of lit) lamp = Math.max(lamp, s.dim);
-    let day = lerp(Math.pow(this.store.day, 1.6), 1, Math.min(1, lamp));
+    let day = lerp(this.store.day ** 1.6, 1, Math.min(1, lamp));
     const e = this.evening.setRGB(0, 0, 0);
     let r = 1;
     let g = 1;
@@ -436,7 +436,7 @@ export class Lighting {
         b = lerp(b, s.tint[2], s.dim);
       } else {
         day *= lerp(1, 0.012, s.dim * (1 - 0.92 * sun));
-        const k = s.night * Math.sqrt(clamp(s.level, 0, 1.2)) * Math.pow(s.s.brightness, 0.7);
+        const k = s.night * Math.sqrt(clamp(s.level, 0, 1.2)) * s.s.brightness ** 0.7;
         e.r += k * s.tint[0];
         e.g += k * s.tint[1];
         e.b += k * s.tint[2];

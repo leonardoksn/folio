@@ -55,7 +55,7 @@ const FLAG_GEO = (() => {
   const COLS = 4;
   const ys = [-STUCK, 0, 0.3, 0.6, 0.9, 1.15];
   for (let i = 0; i <= 5; i++) ys.push(H - R + R * Math.sin((i / 5) * (Math.PI / 2)));
-  const curl = (y) => 0.13 * Math.pow(Math.max(0, y) / H, 2.2);
+  const curl = (y) => 0.13 * (Math.max(0, y) / H) ** 2.2;
   const pos = [];
   const nor = [];
   const idx = [];

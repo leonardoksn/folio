@@ -6,9 +6,9 @@
 // line across the outer part of the page, tilted when it's held at a corner, always up, away from the stack beneath. With
 // `cone` the roll is tight at the corner you hold and broad where the fold leaves by the fore-edge.
 
-import { NARC, NLAY, STATIONS } from './block.js';
 import { LV, NR } from './airleaf.js';
 import { clamp, lerp } from './anim.ts';
+import { NARC, NLAY, STATIONS } from './block.js';
 
 const NC = NARC + 1;
 const SWAP = 0.16; // (of the turn) over which the curl unrolls before upright and rolls up again past it
@@ -35,7 +35,7 @@ for (let m = 0, i = 0; m <= TAB + 1; m++) {
   while (i < NARC - 1 && STATIONS[i + 1] < s) i++;
   AT[m] = i + clamp((s - STATIONS[i]) / (STATIONS[i + 1] - STATIONS[i]), 0, 1);
 }
-const TIP = STATIONS.map((s) => Math.pow(s, 1.6)); // `bend` grows toward the free edge like this
+const TIP = STATIONS.map((s) => s ** 1.6); // `bend` grows toward the free edge like this
 
 /** How a leaf lies on either stack: its angle at every station, and what adding those up in steps misses of its curve. */
 const lying = {
@@ -140,7 +140,7 @@ export function bendLeaf(leaf, st, book, overR = 0, overL = 0) {
     }
     along[0] = out[0] = 0;
     for (let k = 1; k <= n; k++) {
-      const a = Math.min(amount * Math.pow(((k - 0.5) * step) / c.span, c.power), Math.PI);
+      const a = Math.min(amount * (((k - 0.5) * step) / c.span) ** c.power, Math.PI);
       along[k] = along[k - 1] + Math.cos(a) * step;
       out[k] = out[k - 1] + Math.sin(a) * step;
     }

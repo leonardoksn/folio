@@ -401,7 +401,7 @@ export class SunWindow extends Light {
     this.level += ((this.isBurning ? 1 : 0) - this.level) * (1 - Math.exp(-dt * 2.4));
     const el = Math.max(0.46, 1.08 * Math.sin((Math.PI * (this.hour - 6)) / 14)); // how high the sun stands
     const high = clamp((el - 0.46) / 0.62, 0, 1);
-    this.color.setRGB(1, lerp(0.74, 0.96, Math.pow(high, 0.8)), lerp(0.42, 0.87, Math.pow(high, 0.9)));
+    this.color.setRGB(1, lerp(0.74, 0.96, high ** 0.8), lerp(0.42, 0.87, high ** 0.9));
     this.from.out = Math.sin(el);
     this.from.side = Math.cos(el) * 0.92;
     this.from.up = Math.cos(el) * 0.38;

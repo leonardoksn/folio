@@ -2,11 +2,12 @@
 // a PDF exported with your marks in it, and the whole library backed up and brought back (backup.ts).
 //
 // What it needs of the app is spelled out below (ImporterHost).
-import * as store from './store.ts';
+
+import { loadShelves, newShelfId, saveShelves } from './arrange.ts';
 import { makeBackup, openBackup, restoreBackup } from './backup.ts';
-import { importFiles, exportAnnotated, folderShelves } from './library.js';
-import { loadShelves, saveShelves, newShelfId } from './arrange.ts';
+import { exportAnnotated, folderShelves, importFiles } from './library.js';
 import { setPref } from './prefs.ts';
+import * as store from './store.ts';
 import type { BookMeta, ShelfRecord } from './types.ts';
 
 interface ImporterHost {

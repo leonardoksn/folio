@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { COMMON } from './bookmats.js';
-import { roomUniforms, ROOM_GLSL } from './room.js';
+import { ROOM_GLSL, roomUniforms } from './room.js';
 import { roomLight } from './roomlight.js';
 
 const NEAR = 2; // how much nearer it brings things

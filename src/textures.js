@@ -2,7 +2,7 @@
 // while the real one is drawn. (Lettering and ornament: stamping.js. Paper: papermaps.js. Cloth and leather: binding.js.)
 
 import * as THREE from 'three';
-import { hash01, rng, clamp } from './anim.ts';
+import { clamp, hash01, rng } from './anim.ts';
 import { defaultBinding } from './binding.js';
 
 export const FONTS = {
@@ -51,12 +51,12 @@ export function rgbToHex([r, g, b]) {
 export function luminance(hex) {
   const [r, g, b] = hexToRgb(hex).map((v) => {
     v /= 255;
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 function hexToHsl(hex) {
-  let [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   let h = 0;

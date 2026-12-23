@@ -2,13 +2,13 @@
 // lightfield.js (a light map on the pages, per vertex elsewhere) instead of the scene's lamps.
 
 import * as THREE from 'three';
+import { LEAF_GLSL, SHADE_GLSL } from './airleaf.js';
 import { NARC } from './block.js';
 import { ROWS } from './lightfield.js';
-import { LEAF_GLSL, SHADE_GLSL } from './airleaf.js';
-import { roomUniforms, ROOM_GLSL } from './room.js';
 import { FAR_CM, NEAR_CM } from './papermaps.js';
-import { CLEAN, LEAF_YEARS_GLSL, NOISE_GLSL, RUB_GLSL, scuffs, SCUFF_CM, YEARS_GLSL } from './years.js';
+import { ROOM_GLSL, roomUniforms } from './room.js';
 import { LAMP_GLSL, PAST_RIMS_GLSL, roomLight } from './roomlight.js';
+import { CLEAN, LEAF_YEARS_GLSL, NOISE_GLSL, RUB_GLSL, SCUFF_CM, scuffs, YEARS_GLSL } from './years.js';
 
 // Day on a flat open page gives the paper exactly the tone it has always had in Folio.
 const EXPO = 'vec3(1.081, 1.061, 1.056)';

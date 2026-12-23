@@ -2,9 +2,9 @@
 // (like the strips on a library's shelves) or a whole shelf of the bookcase.
 
 import * as THREE from 'three';
-import { FONTS } from './textures.js';
 import { makeSkin } from './binding.js';
 import { pictureFrom } from './bookmats.js';
+import { FONTS } from './textures.js';
 
 export const PLANK_STYLES = [
   { key: 'none', label: 'None' },

@@ -1,10 +1,11 @@
 // An open book's own panel: a search through its words, its contents, small pictures of its pages, and your notes in it.
 // And two small things over the page: the finds to step through, and what can be done with words picked up.
-import { ICON, nameIt } from './icons.js';
+
 import { clamp } from './anim.ts';
-import { MARKER_COLORS, TOOL_KIND, drawStroke, inkSettings } from './ink.js';
-import * as store from './store.ts';
+import { ICON, nameIt } from './icons.js';
+import { drawStroke, inkSettings, MARKER_COLORS, TOOL_KIND } from './ink.js';
 import { firstInside, pageOf } from './leaves.ts';
+import * as store from './store.ts';
 import { $, esc, field, typing } from './ui-common.ts';
 import { wordsUnder } from './words.js';
 

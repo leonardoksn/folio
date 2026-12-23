@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { clamp, lerp, smoothDamp, smoothstep } from './anim.ts';
-import { SHELF_Z } from './shelf.js';
 import { roomLight } from './roomlight.js';
+import { SHELF_Z } from './shelf.js';
 
 const FACES = '"Folio Display", "Folio Serif", Georgia, serif';
 const STYLES = ['normal', 'italic'];
@@ -304,7 +304,7 @@ export class Titles {
     }
     const step = (a, b) => a.long / 2 + b.long / 2 + look.gap * em * (a.size + b.size) * 0.5;
     const next = list[Math.min(n - 1, i0 + 1)];
-    let u = i0 < n - 1 ? -step(list[i0], next) * (at - i0) : 0;
+    const u = i0 < n - 1 ? -step(list[i0], next) * (at - i0) : 0;
     const spots = new Map([[i0, u]]);
     for (let i = i0 + 1, x = u; i <= to; i++) spots.set(i, (x += step(list[i - 1], list[i])));
     for (let i = i0 - 1, x = u; i >= from; i--) spots.set(i, (x -= step(list[i], list[i + 1])));

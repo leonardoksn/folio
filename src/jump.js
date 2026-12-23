@@ -6,11 +6,11 @@
 // leaves slide past each other as they must to stay as far apart as they are thick: so it is always exactly the leaves
 // it holds, it opens at the spine as a real one does, and nothing jumps as it leaves or lands.
 
-import { NARC, STATIONS, layer, layerOf } from './block.js';
 import { LV, NN, NR } from './airleaf.js';
+import { clamp, easeInOutSine, lerp, smoothstep } from './anim.ts';
+import { layer, layerOf, NARC, STATIONS } from './block.js';
 import { clearLight } from './lightfield.js';
 import { Piece } from './openbook.js';
-import { clamp, easeInOutSine, lerp, smoothstep } from './anim.ts';
 
 const NC = NARC + 1;
 const Q = 6; // layers drawn through its thickness
@@ -90,24 +90,17 @@ export class Jump {
     const e = (this.e = easeInOutSine(clamp(tau, 0, 1)));
     const t = dir > 0 ? e : 1 - e; // (0 on the right, 1 on the left)
     const stiff = 1 / (1 + this.n / 24);
-    const bend = dir * 0.4 * stiff * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * e);
+    const bend = dir * 0.4 * stiff * flex ** 0.8 * Math.sin(2 * Math.PI * e);
     const swap = Math.min(1, Math.abs(t - 0.5) / FOLD.swap);
     const curl =
-      2.2 *
-      Math.pow(flex, 0.7) *
-      stiff *
-      Math.pow(Math.sin(Math.PI * e), 0.8) *
-      swap *
-      swap *
-      (3 - 2 * swap) *
-      (t < 0.5 ? 1 : -1);
+      2.2 * flex ** 0.7 * stiff * Math.sin(Math.PI * e) ** 0.8 * swap * swap * (3 - 2 * swap) * (t < 0.5 ? 1 : -1);
     const dx = Math.cos(FOLD.angle) * Wp;
     for (let row = 0; row < 3; row++) {
       const dy = ((row - 1) / 2) * Hp * Math.sin(FOLD.angle);
       // how far it is turned, s of the way out along a leaf
       const more = (s) => {
         const xi = (s - FOLD.at) * dx + dy;
-        return bend * Math.pow(s, 1.6) + (xi > 0 ? curl * Math.pow(xi / FOLD.span, FOLD.power) : 0);
+        return bend * s ** 1.6 + (xi > 0 ? curl * (xi / FOLD.span) ** FOLD.power : 0);
       };
       for (let q = 0; q <= Q; q++) {
         const S = src[q];

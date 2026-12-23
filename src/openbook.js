@@ -8,14 +8,14 @@
 //
 // Book frame: x across, gutter at 0; y up the page, centred; z off the table, the boards' inner faces at 0.
 
-import { knocked } from './years.js';
 import * as THREE from 'three';
-import { BlockShape, NARC, NLAY, STATIONS } from './block.js';
-import { SpineMesh, boardGeometry } from './book3d.js';
-import { Bulk, LightField, cone, daylight, lightPoints } from './lightfield.js';
 import { LeafLight, LeafShade, Rest } from './airleaf.js';
-import { lightUniforms } from './bookmats.js';
 import { clamp, lerp, smoothstep } from './anim.ts';
+import { BlockShape, NARC, NLAY, STATIONS } from './block.js';
+import { boardGeometry, SpineMesh } from './book3d.js';
+import { lightUniforms } from './bookmats.js';
+import { Bulk, cone, daylight, LightField, lightPoints } from './lightfield.js';
+import { knocked } from './years.js';
 
 const NS = NARC + 1;
 const FORE = 12; // rows up a fore-edge
@@ -831,5 +831,5 @@ function tableAt(t, w) {
   if (t < 0.24) return -w * 0.6;
   if (t > 1) return 25 + 800 * (t - 1);
   const u = (t - 0.25) / 0.75;
-  return -0.08 + 24 * Math.pow(u, 3) + 1.2 * u;
+  return -0.08 + 24 * u ** 3 + 1.2 * u;
 }

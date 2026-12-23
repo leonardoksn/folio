@@ -2,10 +2,11 @@
 // over from the spine as one page (bend.js); a hand that takes it by its edge peels it up from where it holds it, a tap
 // turns it, a touch catches it in the air, and landing, its free edge whips over. A jump over many leaves turns them as
 // one block (jump.js). Mixed into Reader (reader.js).
+
+import { NN } from './airleaf.js';
 import { clamp, easeInOutSine, lerp, smoothDamp, smoothstep } from './anim.ts';
 import { bendLeaf, uncurled } from './bend.js';
-import { BlockShape, NARC, NLAY, layer, layerOf } from './block.js';
-import { NN } from './airleaf.js';
+import { BlockShape, layer, layerOf, NARC, NLAY } from './block.js';
 import { Jump, jumpTime } from './jump.js';
 import { Leaf } from './leaf.js';
 
@@ -79,7 +80,7 @@ function peelCurl(out, d, gu, gv, angle, lift, spanMul) {
   out.angle = angle;
   out.pivotU = px / d.Wp;
   out.pivotV = py / d.Hp + 0.5;
-  out.amount = lift * Math.pow(span / far, 0.86);
+  out.amount = lift * (span / far) ** 0.86;
   out.cone = PEEL.cone * Math.min(1, Math.abs(angle) / PEEL.tilt);
   return out;
 }
@@ -422,8 +423,8 @@ export class Turning {
         const tau = clamp(fl.age / fl.dur, 0, 1);
         const e = easeInOutSine(tau);
         fl.t = fl.dir > 0 ? e : 1 - e;
-        fl.bend = fl.dir * 0.5 * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * tau) * (1 - tau * 0.3);
-        fl.curl.amount = 2.0 * flex * Math.pow(Math.sin(Math.PI * Math.min(1, tau * 1.4)), 0.8) * (1 - tau);
+        fl.bend = fl.dir * 0.5 * flex ** 0.8 * Math.sin(2 * Math.PI * tau) * (1 - tau * 0.3);
+        fl.curl.amount = 2.0 * flex * Math.sin(Math.PI * Math.min(1, tau * 1.4)) ** 0.8 * (1 - tau);
         fl.done = tau >= 1;
         continue;
       }
@@ -433,9 +434,8 @@ export class Turning {
         const e = easeInOutSine(tau);
         fl.t = fl.dir > 0 ? e : 1 - e;
         // the hand lifts the corner first (the edge leads), then the leaf falls and the edge trails
-        fl.bend = fl.dir * 0.6 * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * tau) * (1 - 0.4 * tau);
-        fl.curl.amount =
-          2.4 * flex * Math.pow(Math.sin(Math.PI * Math.min(1, tau * 1.5)), 0.85) * Math.pow(1 - tau, 0.7);
+        fl.bend = fl.dir * 0.6 * flex ** 0.8 * Math.sin(2 * Math.PI * tau) * (1 - 0.4 * tau);
+        fl.curl.amount = 2.4 * flex * Math.sin(Math.PI * Math.min(1, tau * 1.5)) ** 0.85 * (1 - tau) ** 0.7;
         fl.done = tau >= 1;
         if (fl.from) this.peelHandoff(fl, tau);
         if (tau < TIP.release) held = fl.bend;
@@ -444,7 +444,7 @@ export class Turning {
         if (fl.peel) this.peelFlight(fl, dt);
         else {
           const reach = Math.max(fl.reachMin || 0, smoothstep(0, this.d.Wp * 0.3, fl.dragDist));
-          fl.curl.amount = 6.2 * Math.pow(flex, 0.7) * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
+          fl.curl.amount = 6.2 * flex ** 0.7 * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
         }
         fl.bend = fl.dir * 0.35 * Math.sin(Math.PI * fl.t);
         if (fl.caught) {
@@ -458,7 +458,7 @@ export class Turning {
         held = fl.bend;
         fl.done = false;
       } else {
-        fl.t = smoothDamp(fl.t, fl.goal, fl.tv, 0.14 * clamp(Math.pow(phys.airy, 0.25), 0.8, 1.25), d);
+        fl.t = smoothDamp(fl.t, fl.goal, fl.tv, 0.14 * clamp(phys.airy ** 0.25, 0.8, 1.25), d);
         fl.curl.amount *= Math.exp(-d * 7);
         fl.bend = clamp(-fl.tv.v * 0.25, -0.9, 0.9) * Math.sin(Math.PI * fl.t);
         fl.done = Math.abs(fl.t - fl.goal) < 0.0015 && fl.curl.amount < 0.02;
@@ -508,9 +508,8 @@ export class Turning {
     // lags it; its lightness gives the air a hold on it, and moving fast it flutters
     const { sag, airy, ring } = this.phys;
     const w0 = TIP.w0 * ring;
-    const most = TIP.most * clamp(Math.pow(sag, 0.5), 0.6, 1.7);
-    const push =
-      most * Math.tanh((TIP.inertia * Math.pow(sag, 0.5) * T.al + TIP.drag * Math.pow(airy, 0.6) * w) / most);
+    const most = TIP.most * clamp(sag ** 0.5, 0.6, 1.7);
+    const push = most * Math.tanh((TIP.inertia * sag ** 0.5 * T.al + TIP.drag * airy ** 0.6 * w) / most);
     const droop = TIP.grav * sag;
     const tt = this.app.clock;
     // (a quiver far above the edge's own spring: it goes straight onto the edge, not through the spring)
@@ -669,7 +668,7 @@ export class Turning {
     const angle = clamp(grabTilt(P.gv) + PEEL.turn * P.ang * smoothstep(0.5, 3, L), -PEEL.tiltMax, PEEL.tiltMax);
     const reach = smoothstep(0, this.d.Wp * 0.3, fl.dragDist);
     const c = peelCurl(_peel, this.d, P.gu, P.gv, angle, PEEL.lift * P.press, spineSoft(P.gu));
-    const drag = 6.2 * Math.pow(this.flex, 0.7) * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
+    const drag = 6.2 * this.flex ** 0.7 * reach * (0.35 + 0.65 * (1 - Math.abs(2 * fl.t - 1)));
     Object.assign(fl.curl, c);
     fl.curl.amount = lerp(c.amount, drag, reach);
     fl.curl.pivotU = lerp(c.pivotU, 0.74, reach);

@@ -21,7 +21,7 @@ const DEG = Math.PI / 180;
 export const STATIONS = new Float32Array(NARC + 1);
 for (let i = 0; i <= NARC; i++) {
   const t = i / NARC;
-  STATIONS[i] = 0.24 * t + 0.76 * Math.pow(t, 1.9);
+  STATIONS[i] = 0.24 * t + 0.76 * t ** 1.9;
 }
 
 // A leaf's bend, as three shapes over q (arc length ÷ the bend's own length), tabulated once:
@@ -35,7 +35,7 @@ for (let i = 0; i <= QN + 1; i++) {
   const q = (i / QN) * QMAX;
   TE[i] = (1 + q + 0.35 * q * q) * Math.exp(-q);
   TB[i] = q * q * Math.exp(1.6 - q) * 0.5;
-  TD[i] = Math.exp(-Math.pow((q - 5.2) / 2.6, 2));
+  TD[i] = Math.exp(-(((q - 5.2) / 2.6) ** 2));
 }
 const QS = QN / QMAX;
 
@@ -198,7 +198,7 @@ export class BlockShape {
       let z = zg;
       const starts = [];
       const dv = top / NLAY;
-      const angAt = (v) => aLow + (Math.max(aTop, thick ? 20 * DEG : 8 * DEG) - aLow) * Math.pow(v, 0.62);
+      const angAt = (v) => aLow + (Math.max(aTop, thick ? 20 * DEG : 8 * DEG) - aLow) * v ** 0.62;
       starts[NLAY] = [x, z];
       for (let l = NLAY - 1; l >= 0; l--) {
         const a = angAt((l + 0.5) / NLAY);

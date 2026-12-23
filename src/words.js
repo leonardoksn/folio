@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { LV, NR } from './airleaf.js';
 import { clamp } from './anim.ts';
 import { NARC, STATIONS } from './block.js';
-import { TOOL_KIND, inkSettings, makeStroke } from './ink.js';
+import { inkSettings, makeStroke, TOOL_KIND } from './ink.js';
 import { firstInside } from './leaves.ts';
-import { pdfNames, plain, printedNumbers, BookText, Numbers, boxes, letterAt, wordAt } from './text.js';
 import * as store from './store.ts';
+import { BookText, boxes, letterAt, Numbers, pdfNames, plain, printedNumbers, wordAt } from './text.js';
 
 const HOLD = 420; // ms: held this long on a word, a finger picks it up
 const STILL = 9; // px it may wander meanwhile

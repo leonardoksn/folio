@@ -249,7 +249,7 @@ export function fullSettings(p) {
  * `log`: interpolate the value logarithmically (for strengths, which feel even in ratios).
  */
 function anchored(v, preset, lo, mid, hi, log = false) {
-  const f = (a, b, t) => (log ? a * Math.pow(b / a, t) : a + (b - a) * t);
+  const f = (a, b, t) => (log ? a * (b / a) ** t : a + (b - a) * t);
   if (v === preset) return mid;
   if (v < preset) return f(lo, mid, preset > 0 ? v / preset : 1);
   return f(mid, hi, preset < 1 ? (v - preset) / (1 - preset) : 0);
@@ -269,7 +269,7 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
 
   // thickness, opacity
   const caliper = s.gsm * T.bulk; // µm
-  const opacity = clamp(1 - (1 - T.opacity) * Math.pow(T.gsm / s.gsm, 0.9), 0.5, 0.995);
+  const opacity = clamp(1 - (1 - T.opacity) * (T.gsm / s.gsm) ** 0.9, 0.5, 0.995);
   const thin = (1 - opacity) / 0.05; // 1 for book wove
   const wear = Math.max(s.wear, lived);
   const m = reliefOf(s.type);
@@ -280,14 +280,14 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
   //   airy: lightness: how much the air holds it (it floats down slower, trails further, flutters);
   //   ring: stiffness over weight: how quickly its edge springs back.
   // So Bible paper floats and droops, coated paper falls heavy and fast, a card turns stiffly.
-  const stiff = T.E * Math.pow(caliper / BASE.caliper, 3);
+  const stiff = T.E * (caliper / BASE.caliper) ** 3;
   const mass = (T.m * s.gsm) / T.gsm;
   const soft = stiff / (1 + 0.6 * wear);
-  const flex = clamp(Math.pow(stiff, -0.18), 0.5, 2.0) * (1 + 0.35 * wear);
+  const flex = clamp(stiff ** -0.18, 0.5, 2.0) * (1 + 0.35 * wear);
   const phys = {
-    sag: clamp(Math.pow(mass / soft, 1 / 3), 0.4, 3),
+    sag: clamp((mass / soft) ** (1 / 3), 0.4, 3),
     airy: clamp(1 / mass, 0.3, 2.5),
-    ring: clamp(Math.pow(soft / mass, 0.15), 0.5, 1.6),
+    ring: clamp((soft / mass) ** 0.15, 0.5, 1.6),
   };
 
   // colour: the type's tint, moved toward white or ivory by the shade setting
@@ -300,7 +300,7 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
   if (scan) tint.lerp(new THREE.Color('#f1f1ef'), 0.85);
   // age: groundwood tones early, rag late; every paper is fully browned at the slider's end
   const old = scan ? 1 - 0.6 * scan.k : 1;
-  const tone = Math.pow(s.age, 1 + 0.9 * (1 - T.lignin)) * old;
+  const tone = s.age ** (1 + 0.9 * (1 - T.lignin)) * old;
   // (the whole sheet a little; what comes in from its edges is worked out for every leaf: years.js)
   const toned = tint
     .clone()
@@ -320,8 +320,8 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
     phys,
     // the leaves' shader
     tint: toned,
-    showThrough: Math.min(0.85, BASE.showThrough * Math.pow(thin, 0.6)),
-    transmit: Math.min(0.85, BASE.transmit * Math.pow(thin, 0.4)),
+    showThrough: Math.min(0.85, BASE.showThrough * thin ** 0.6),
+    transmit: Math.min(0.85, BASE.transmit * thin ** 0.4),
     // surface: from all but glass to four times Folio's own relief, through the type's own
     relief: RELIEF * tooth,
     swell: 0.9 * RELIEF * tooth * Math.sqrt(m.slopeFar / m.slopeNear), // the broader relief (rougher papers have more of it)
@@ -333,9 +333,9 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
     cockleK: T.cockle * (1 + 2.0 * wear + 0.4 * s.age), // handled pages go wavy
     roughness: anchored(s.sheen, T.sheen, 0.98, T.roughness, 0.15), // sheen: bone-dry matte … gloss
     ageTone: tone, // how far it has browned (years.js)
-    foxK: Math.pow(s.age, 1.2 + 0.6 * (1 - T.lignin)) * old, // spots: damp and impurities, sooner in cheap pulp
+    foxK: s.age ** (1.2 + 0.6 * (1 - T.lignin)) * old, // spots: damp and impurities, sooner in cheap pulp
     wear,
-    worn: Math.pow(wear, 0.45), // its binding (which shows it sooner than the leaves)
+    worn: wear ** 0.45, // its binding (which shows it sooner than the leaves)
     laidK: T.laid || 0,
     deckle: T.deckle || 0,
     // the page block (stacks, and its edges on the shelf): its own grey-beige, carried along with the colour the

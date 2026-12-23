@@ -1,42 +1,42 @@
 // Folio — the app: renderer, scene, camera framing, the frame loop, and what the shelf and the reader share.
 
 import * as THREE from 'three';
-import { Shelf, SHELF_Z } from './shelf.js';
-import { Reader } from './reader.js';
-import { Lighting } from './lighting.js';
-import { Palette, WALLS } from './palette.js';
-import { Stage } from './stage.js';
-import { LampShow } from './lampshow.js';
-import { Titles } from './titles.js';
-import { edgesPicture } from './bookmats.js';
+import { clamp, lerp } from './anim.ts';
+import {
+  layout as arrangeLayout,
+  GROUPS,
+  loadShelves,
+  ORDERS,
+  orderBetween,
+  reconcileShelves,
+  saveShelves,
+  seedManualOrder,
+  sortBooks,
+} from './arrange.ts';
 import { loadBindings, setDefaultBinding } from './binding.js';
 import { restyleBookMaterials } from './book3d.js';
-import { UI } from './ui.js';
-import { Input } from './input.ts';
-import { Importer } from './importer.ts';
 import { Bookcase } from './bookcase.ts';
-import { Wear, livedWear } from './wear.ts';
-import { pref, setPref } from './prefs.ts';
-import { Loupe } from './loupe.js';
-import * as store from './store.ts';
+import { edgesPicture } from './bookmats.js';
+import { Importer } from './importer.ts';
+import { Input } from './input.ts';
+import { LampShow } from './lampshow.js';
 import { fromFor, fromOf, relay } from './leaves.ts';
-import { openPdf, samplePages, TONE_V } from './pdfdoc.js';
-import { coverCut } from './text.js';
-import {
-  GROUPS,
-  ORDERS,
-  layout as arrangeLayout,
-  sortBooks,
-  loadShelves,
-  saveShelves,
-  reconcileShelves,
-  seedManualOrder,
-  orderBetween,
-} from './arrange.ts';
-import { luminance } from './textures.js';
+import { Lighting } from './lighting.js';
+import { Loupe } from './loupe.js';
+import { Palette, WALLS } from './palette.js';
+import { loadLibraryPaper, loadLivingWear, reliefOf, resolvePaper, saveLibraryPaper, saveLivingWear } from './paper.js';
 import { PaperMaps } from './papermaps.js';
-import { reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear } from './paper.js';
-import { clamp, lerp } from './anim.ts';
+import { openPdf, samplePages, TONE_V } from './pdfdoc.js';
+import { pref, setPref } from './prefs.ts';
+import { Reader } from './reader.js';
+import { SHELF_Z, Shelf } from './shelf.js';
+import { Stage } from './stage.js';
+import * as store from './store.ts';
+import { coverCut } from './text.js';
+import { luminance } from './textures.js';
+import { Titles } from './titles.js';
+import { UI } from './ui.js';
+import { livedWear, Wear } from './wear.ts';
 
 const DEG = Math.PI / 180;
 const FOV = 18;

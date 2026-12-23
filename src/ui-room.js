@@ -1,8 +1,8 @@
 // The room: what light you read by, the wall, the board the books stand on.
 import { ICON, nameIt } from './icons.js';
 import { DIM, LIGHTS } from './lighting.js';
-import { PLANK_STYLES } from './shelfdeco.js';
 import { WALLS } from './palette.js';
+import { PLANK_STYLES } from './shelfdeco.js';
 import { themePalette } from './textures.js';
 import { $, choose, fill, slider } from './ui-common.ts';
 import { BOARD_TILES, LIGHT_TILES, tile } from './ui-pictures.js';
@@ -17,9 +17,9 @@ const DAYLONG = 'linear-gradient(90deg,#f3a77c,#ffe9c4 22%,#fffdf4 46%,#ffe6ae 7
 /** A black body's colour at T kelvin, roughly (for the warmth slider's track). */
 function glow(T) {
   const t = T / 100;
-  const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755);
+  const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755;
   const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
-  const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332);
+  const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332;
   return `rgb(${[r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v)))).join(',')})`;
 }
 

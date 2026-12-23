@@ -10,8 +10,8 @@ export const smoothstep = (a: number, b: number, x: number): number => {
 
 export type Ease = (t: number) => number;
 
-export const easeInOutCubic: Ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-export const easeOutCubic: Ease = (t) => 1 - Math.pow(1 - t, 3);
+export const easeInOutCubic: Ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+export const easeOutCubic: Ease = (t) => 1 - (1 - t) ** 3;
 export const easeInOutSine: Ease = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 /** Window of a timeline: returns eased 0..1 progress of `time` inside [start, start+dur]. */

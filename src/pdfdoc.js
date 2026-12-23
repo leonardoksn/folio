@@ -422,7 +422,7 @@ export function analyseCover(canvas) {
   let inked = 0;
   let satSum = 0;
   const buckets = new Map();
-  let edge = [0, 0, 0, 0];
+  const edge = [0, 0, 0, 0];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;

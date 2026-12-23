@@ -6,11 +6,11 @@
 // (lights.js), blue at its foot, with a soft glow round it; when it goes out the wick glows on a moment and smokes.
 
 import * as THREE from 'three';
-import { COMMON } from './bookmats.js';
-import { DAY, roomLight } from './roomlight.js';
-import { CANDLE, kelvinColor } from './lights.js';
-import { LIGHTS } from './lighting.js';
 import { smoothstep } from './anim.ts';
+import { COMMON } from './bookmats.js';
+import { LIGHTS } from './lighting.js';
+import { CANDLE, kelvinColor } from './lights.js';
+import { DAY, roomLight } from './roomlight.js';
 
 // ------------------------------------------------------------------ how the pictures were taken (lamps.py)
 // In the lamp's own space: x to the right, y away from you (or up the page), z up; centimetres, its foot at 0.
@@ -389,7 +389,7 @@ class Card {
     u.day.value.copy(_day);
     // its own light against how it was taken: its strength, and how much warmer or cooler
     kelvinColor(LIGHTS[this.id].warmth[2], _c);
-    const k = Math.pow(l.shine, 0.85);
+    const k = l.shine ** 0.85;
     u.own.value.set((l.color.r / _c.r) * k, (l.color.g / _c.g) * k, (l.color.b / _c.b) * k);
     if (this.shaft)
       this.base.material.uniforms.own.value
@@ -416,7 +416,7 @@ class Card {
     f.at.value.set(this.id === 'candle' ? 0.05 : 0, 0, z);
     f.toLamp.value.copy(m).invert();
     f.fire.value = Math.max(0, l.fire) * l.flame.tall;
-    f.glow.value = l.flame.glow * Math.pow(l.s.brightness, 0.6);
+    f.glow.value = l.flame.glow * l.s.brightness ** 0.6;
     f.lean.value = l.flame.lean * l.side;
     f.ember.value = l.smoke >= 0 ? Math.exp(-l.smoke * 1.4) * 0.9 : 0;
     f.color.value.set(1, 0.75 + 0.5 * (l.color.g - 0.5), 0.62 * l.color.b + 0.32);

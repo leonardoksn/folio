@@ -6,6 +6,8 @@
 // hold) and carried along its row to a new place.
 
 import * as THREE from 'three';
+import { clamp, smoothDamp, smoothstep } from './anim.ts';
+import { makeSkin, setBindingArt } from './binding.js';
 import {
   ageBookMaterials,
   BookModel,
@@ -14,18 +16,15 @@ import {
   restyleBookMaterials,
   SHELF_SCALE,
 } from './book3d.js';
-import { makeSkin, setBindingArt } from './binding.js';
-import { GATES } from './roomlight.js';
 import { PAGE_EDGE } from './bookmats.js';
-import { seedOf } from './years.js';
-import { coverPicture, printedTexture } from './textures.js';
-import { coverArt, spineArt } from './stamping.js';
-import { makeLabel, makePlank, labelText, PLANK_T } from './shelfdeco.js';
 import { fromOf, leavesOf } from './leaves.ts';
-import { flagsOf, shelfFlagMesh, flagScreenBox, pickBox } from './markers.js';
-
-import { clamp, smoothDamp, smoothstep } from './anim.ts';
+import { flagScreenBox, flagsOf, pickBox, shelfFlagMesh } from './markers.js';
+import { GATES } from './roomlight.js';
+import { labelText, makeLabel, makePlank, PLANK_T } from './shelfdeco.js';
+import { coverArt, spineArt } from './stamping.js';
 import * as store from './store.ts';
+import { coverPicture, printedTexture } from './textures.js';
+import { seedOf } from './years.js';
 
 export const SHELF_Z = -36; // spine plane
 const FACE_PULL = 5; // face-out book comes forward this much

@@ -1,8 +1,10 @@
 // The pages' images: rendered by pdf.js finer than the screen shows them (finer still when zoomed in), put on the leaves,
 // a few spreads kept either side of your place. A scan whose pages take long to unpack gets a second worker, the pages
 // ahead are got ready while you read, and what is done is kept (pagestore.js). Mixed into Reader (reader.js).
-import { canvasTexture } from './textures.js';
+
 import { clamp } from './anim.ts';
+import { firstInside, onRight } from './leaves.ts';
+import * as pagestore from './pagestore.ts';
 import {
   canvasToBlob,
   innerMargin,
@@ -14,9 +16,8 @@ import {
   TONE_V,
   toneOf,
 } from './pdfdoc.js';
-import { firstInside, onRight } from './leaves.ts';
-import * as pagestore from './pagestore.ts';
 import * as store from './store.ts';
+import { canvasTexture } from './textures.js';
 
 const HEAVY = 330; // a page that takes longer than this (ms) is worth keeping
 const FINER = 1.6; // a page's image against its size on the screen

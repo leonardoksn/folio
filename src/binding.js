@@ -9,9 +9,9 @@
 
 import * as THREE from 'three';
 import { COMMON } from './bookmats.js';
-import { RUB_GLSL, scuffs, SCUFF_CM, YEARS_GLSL } from './years.js';
-import { roomUniforms, ROOM_GLSL } from './room.js';
-import { roomLight, ROOM_LIGHT_GLSL, OPEN } from './roomlight.js';
+import { ROOM_GLSL, roomUniforms } from './room.js';
+import { OPEN, ROOM_LIGHT_GLSL, roomLight } from './roomlight.js';
+import { RUB_GLSL, SCUFF_CM, scuffs, YEARS_GLSL } from './years.js';
 
 export const BINDINGS = {
   // tile, height: as bindings.py printed them (cm); relief, how much of its slope shows; tone, of its own colour;

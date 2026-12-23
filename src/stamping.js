@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { clamp, hash01 } from './anim.ts';
-import { luminance, hexToRgb, FONTS } from './textures.js';
+import { FONTS, hexToRgb, luminance } from './textures.js';
 
 const TAU = Math.PI * 2;
 const FOIL = '#f00';
@@ -172,13 +172,13 @@ function waves(x, at, n, w) {
     for (let k = 0; k <= 14; k++) {
       // from the last crest's foot up the back of this one …
       const t = k / 14;
-      pts.push([-0.52 + 0.6 * t + 0.02 * Math.sin(t * Math.PI), 0.04 + 0.5 * Math.pow(t, 2.1)]);
+      pts.push([-0.52 + 0.6 * t + 0.02 * Math.sin(t * Math.PI), 0.04 + 0.5 * t ** 2.1]);
     }
     for (let k = 1; k <= 40; k++) {
       // … and round into its curl
       const t = k / 40;
       const a = Math.PI * (1 - t * 2.9);
-      const r = 0.42 * (1 - 0.82 * Math.pow(t, 0.8));
+      const r = 0.42 * (1 - 0.82 * t ** 0.8);
       pts.push([0.08 + 0.42 * 0.86 + r * Math.cos(a) * 0.86, 0.54 + r * Math.sin(a)]);
     }
     ribbon(
@@ -259,7 +259,7 @@ const swirl = (cx, cy, r, from, turns, dir, end = 0.12, n = 46) => {
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const a = from + dir * t * turns * TAU;
-    const k = r * (1 - (1 - end) * Math.pow(t, 0.75));
+    const k = r * (1 - (1 - end) * t ** 0.75);
     pts.push([cx + k * Math.cos(a), cy + k * Math.sin(a)]);
   }
   return pts;
@@ -347,7 +347,7 @@ function wave(x, r, fine) {
     // a scroll curling over at both ends
     const half = swirl(r * 0.5, -r * 0.02, r * 0.46, Math.PI * 0.86, 1.45, 1, 0.14, 40).reverse();
     const all = [...half, [0, 0], ...half.map(([a, b]) => [-a, -b]).reverse()];
-    ribbon(x, all, (t) => r * (0.09 + 0.17 * Math.pow(Math.sin(Math.PI * t), 1.5)));
+    ribbon(x, all, (t) => r * (0.09 + 0.17 * Math.sin(Math.PI * t) ** 1.5));
     for (const m of [-1, 1]) dot(x, m * r * 0.5, -m * r * 0.02, r * 0.1);
     return;
   }
@@ -374,7 +374,7 @@ function palmette(x, r, fine) {
   const half = (scale, n, w, spread) => {
     for (let i = -n; i <= n; i++) {
       const k = Math.abs(i) / n;
-      const L = scale * (1 - 0.46 * Math.pow(k, 1.7));
+      const L = scale * (1 - 0.46 * k ** 1.7);
       const pts = [];
       for (let j = 0; j <= 22; j++) {
         const t = j / 22;
@@ -386,11 +386,7 @@ function palmette(x, r, fine) {
       ribbon(
         x,
         pts,
-        (t) =>
-          w *
-          scale *
-          (0.28 + 0.72 * Math.pow(t, 0.9)) *
-          Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.86) / 0.14), 2))),
+        (t) => w * scale * (0.28 + 0.72 * t ** 0.9) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.86) / 0.14) ** 2)),
       );
     }
   };
@@ -421,7 +417,7 @@ function palmette(x, r, fine) {
     for (let i = 0; i <= 60; i++) {
       const t = i / 60;
       const a = Math.PI * (0.93 - 0.93 * t);
-      const k = r * (0.99 + 0.2 * Math.pow(t, 3)) * (1 - 0.3 * Math.pow(1 - t, 2));
+      const k = r * (0.99 + 0.2 * t ** 3) * (1 - 0.3 * (1 - t) ** 2);
       pts.push([s * k * Math.sin(a) * 0.93, -k * Math.cos(a)]);
     }
     ribbon(x, pts, (t) => r * (0.03 - 0.014 * t));
@@ -479,7 +475,7 @@ function sun(x, r, fine) {
         const b = a + ((0.05 * Math.sin(t * TAU * 1.35)) / (0.6 + t)) * Math.min(1, t * 3);
         pts.push([d * Math.cos(b), d * Math.sin(b)]);
       }
-      ribbon(x, pts, (t) => r * 0.062 * Math.pow(1 - t, 0.8) + 0.001);
+      ribbon(x, pts, (t) => r * 0.062 * (1 - t) ** 0.8 + 0.001);
     }
   }
   circle(x, r * 0.35, w * 1.7);

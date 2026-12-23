@@ -1,12 +1,12 @@
 // Import PDFs into the library and export them back out with annotations flattened in.
 
-import { openPdf, readMeta, readOutline, renderPageToCanvas, analyseCover, canvasToBlob } from './pdfdoc.js';
-import { chooseLook } from './textures.js';
 import { bookDims } from './book3d.js';
-import { strokePolygons, strokeLook } from './ink.js';
+import { strokeLook, strokePolygons } from './ink.js';
 import { fromFor } from './leaves.ts';
+import { analyseCover, canvasToBlob, openPdf, readMeta, readOutline, renderPageToCanvas } from './pdfdoc.js';
 import * as store from './store.ts';
 import { coverCut } from './text.js';
+import { chooseLook } from './textures.js';
 
 function newId() {
   return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

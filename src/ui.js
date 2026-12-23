@@ -2,15 +2,15 @@
 // panel with every book, one book, a shelf or the settings (ui-panel.js), an open book's search, contents and notes
 // (ui-book.js). Its pictures: ui-pictures.js.
 
-import { ICON, setIcon, nameIt } from './icons.js';
 import { clamp } from './anim.ts';
+import { ICON, nameIt, setIcon } from './icons.js';
 import { pageOf } from './leaves.ts';
+import { BookUI } from './ui-book.js';
 import { $, esc, fill, typing } from './ui-common.ts';
-import { RoomUI } from './ui-room.js';
-import { ShelfUI } from './ui-shelf.js';
 import { InkUI } from './ui-ink.js';
 import { PanelUI } from './ui-panel.js';
-import { BookUI } from './ui-book.js';
+import { RoomUI } from './ui-room.js';
+import { ShelfUI } from './ui-shelf.js';
 
 // what opens from a button, and that button
 const POPS = {

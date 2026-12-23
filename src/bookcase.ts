@@ -2,8 +2,9 @@
 // shelves is kept in localStorage (arrange.ts); every book carries its shelf's id and name, so it always finds it again.
 //
 // What it needs of the app is spelled out below (BookcaseHost).
-import * as store from './store.ts';
+
 import { newShelfId, saveShelves } from './arrange.ts';
+import * as store from './store.ts';
 import type { BookMeta, ShelfRecord } from './types.ts';
 
 interface BookcaseHost {
