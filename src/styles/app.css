@@ -89,6 +89,7 @@ body {
   -webkit-touch-callout: none;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden must win over component display rules */
   display: none !important;
 }
 button,
@@ -1689,7 +1690,9 @@ body[data-mode="reading"] #empty {
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every component */
     transition-duration: 0.01s !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every component */
     animation-duration: 0.01s !important;
   }
 }

@@ -59,7 +59,7 @@ export async function get(book: string, page: number, h: number): Promise<Blob |
 export async function put(book: string, page: number, h: number, blob: Blob): Promise<boolean> {
   try {
     const s = await pages('readwrite');
-    s.delete(of(book, page + '|'));
+    s.delete(of(book, `${page}|`));
     await done(s.put({ key: `${book}|${page}|${h}`, at: Date.now(), size: blob.size, blob }));
     return true;
   } catch {

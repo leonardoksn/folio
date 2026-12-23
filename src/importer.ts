@@ -129,7 +129,7 @@ export class Importer {
         ui.toast(count ? `Exported with ${count} mark${count === 1 ? '' : 's'}` : 'Exported');
     } catch (err) {
       console.error(err);
-      ui.toast('Export failed: ' + message(err));
+      ui.toast(`Export failed: ${message(err)}`);
     }
   }
 
@@ -148,7 +148,7 @@ export class Importer {
         app.ui.toast(`${app.metas.length} ${app.metas.length === 1 ? 'book' : 'books'} saved`, 3000);
     } catch (err) {
       console.error('backup', err);
-      app.ui.toast('The backup failed: ' + message(err), 7000);
+      app.ui.toast(`The backup failed: ${message(err)}`, 7000);
     } finally {
       this.backing = false;
     }
@@ -196,7 +196,7 @@ export class Importer {
       .then(job)
       .catch((err) => {
         console.error('import', err);
-        this.app.ui.toast('Import failed: ' + message(err), 6000);
+        this.app.ui.toast(`Import failed: ${message(err)}`, 6000);
       })
       .finally(() => this.importing--);
     return this.imports;
@@ -304,7 +304,7 @@ export class Importer {
         const secs = new Set(
           app.metas
             .filter((m) => report.shelves.some((x) => x.id === m.shelf) && m.section)
-            .map((m) => m.shelf + '|' + m.section),
+            .map((m) => `${m.shelf}|${m.section}`),
         ).size;
         said.push(`${n} added to ${shelfNames}${secs ? ` in ${secs} section${secs === 1 ? '' : 's'}` : ''}`);
       } else said.push(`Nothing new for ${shelfNames}`);
@@ -332,7 +332,7 @@ export class Importer {
       if (app.reader.isOpen || app.shelf.lift) return;
       const cur = app.currentMeta();
       const r = app.shelf.r;
-      app.arrange(app.shelf.entries.length ? cur && cur.id : id, { animate: true });
+      app.arrange(app.shelf.entries.length ? cur?.id : id, { animate: true });
       if (app.shelf.r !== r && r < app.shelf.rows.length) app.shelf.goToRow(r);
       app.ui.setCount(app.metas.length);
     }, 1800);

@@ -221,7 +221,7 @@ export class PanelUI {
       return;
     }
     const secs = sectionsOf(app.metas, s.id);
-    const nameOf = (id) => (app.shelves.find((x) => x.id === id) || {}).name || '';
+    const nameOf = (id) => app.shelves.find((x) => x.id === id)?.name || '';
     const body = this.openPanel(
       'shelf',
       s.name,
@@ -298,10 +298,7 @@ export class PanelUI {
       choose(bind, 'material', b.dataset.material);
     });
     const { storage } = navigator;
-    Promise.all([
-      storage && storage.estimate ? storage.estimate() : null,
-      storage && storage.persisted ? storage.persisted() : null,
-    ])
+    Promise.all([storage?.estimate ? storage.estimate() : null, storage?.persisted ? storage.persisted() : null])
       .then(([est, kept]) => {
         if (est && est.usage != null) {
           body.querySelector('#st-storage').textContent = est.quota

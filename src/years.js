@@ -17,7 +17,7 @@ import * as THREE from 'three';
 /** A book's own number, 0 … 1: which spots it has, and where it was read. */
 export function seedOf(meta) {
   let h = 2166136261;
-  for (const c of String((meta && meta.id) || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  for (const c of String(meta?.id || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h ^= h >>> 13;
   h = Math.imul(h, 0x5bd1e995);
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;

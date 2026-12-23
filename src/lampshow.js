@@ -47,7 +47,7 @@ const FILES = {
   'oil-table': ['oil-table'],
   'desk-front': ['desk-front'],
 };
-const TOP = CANDLE.socket + CANDLE.full; // the candle's rim, as it was taken
+const _TOP = CANDLE.socket + CANDLE.full; // the candle's rim, as it was taken
 
 // the flames: where they begin (over the candle's rim; over the oil lamp's foot), how tall, half as wide and deep, how
 // their outline fills (toward the foot, toward the tip)
@@ -318,7 +318,7 @@ class Card {
     };
     const rows = this.rows(CANDLE.full);
     // (its axis leans away from the middle of the screen, seen from above)
-    const x = (z) => 0;
+    const x = (_z) => 0;
     const pos = rows.flatMap(([y, z]) => [x(z) - w, y, z, x(z) + w, y, z]);
     const idx = rows.slice(1).flatMap((_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3]);
     this.shaft = this.add(this.parts[1], pos, idx, 21);
@@ -427,8 +427,8 @@ class Card {
   }
 
   dispose() {
-    if (this.map && this.map.dispose) this.map.dispose();
-    this.group.traverse((o) => o.geometry && o.geometry.dispose());
+    if (this.map?.dispose) this.map.dispose();
+    this.group.traverse((o) => o.geometry?.dispose());
   }
 }
 

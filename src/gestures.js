@@ -85,12 +85,7 @@ export class Gestures {
     const ts = e.timeStamp || performance.now();
     // palm rejection: while the Pencil writes (and a moment after), a resting hand is not a gesture
     const hand = e.pointerType === 'touch' && !!this.tool && this.app.penSeen;
-    if (
-      hand &&
-      ((this.drawing && this.drawing.pen) ||
-        ts - this.penUpAt < 600 ||
-        Math.max(e.width || 0, e.height || 0) > HAND.palm)
-    )
+    if (hand && (this.drawing?.pen || ts - this.penUpAt < 600 || Math.max(e.width || 0, e.height || 0) > HAND.palm))
       return;
     if (e.pointerType === 'pen' && this.tool && this.phase === 'reading') {
       // the hand came down first: forget it rather than read hand + pencil as a pinch
@@ -252,7 +247,7 @@ export class Gestures {
     if (this.drawing) {
       if (e.pointerId !== this.drawing.id) return;
       // the Pencil reports at 240 Hz; take every sample the browser coalesced into this event
-      const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+      const evs = e.getCoalescedEvents?.() || [];
       for (const ev of evs.length ? evs : [e]) {
         const hit = this.hitPage(ev.clientX, ev.clientY);
         if (!hit || hit.leaf !== this.drawing.leaf || hit.front !== this.drawing.front) continue;

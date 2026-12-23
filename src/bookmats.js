@@ -869,7 +869,7 @@ export function pictureFrom(url, plain, onLoad) {
     map.dispose(); // (another size: the texture on the graphics chip is made anew)
     map.image = img;
     map.needsUpdate = true;
-    onLoad && onLoad();
+    onLoad?.();
   });
   return map;
 }

@@ -54,7 +54,7 @@ export class UI {
       if (this.app.reader.isOpen) this.openBook();
       else this.openShelfPanel(this.app.shelf.rows[this.app.shelf.r]);
     });
-    on('flag-tip', () => this.flagTipGo && this.flagTipGo());
+    on('flag-tip', () => this.flagTipGo?.());
 
     // to a page: slide, or type its number
     const range = $('goto-range');
@@ -297,7 +297,7 @@ export class UI {
     fill($('goto-range'));
     $('goto-of').textContent = `/ ${name(s.pages)}`;
     if (document.activeElement !== $('goto-own')) $('goto-own').value = /^\(/.test(name(at)) ? '' : name(at);
-    const flags = (this.app.reader.meta && this.app.reader.meta.bookmarks) || [];
+    const flags = this.app.reader.meta?.bookmarks || [];
     const { from } = this.app.reader.d;
     $('goto-flags').innerHTML = flags
       .map(
@@ -336,7 +336,7 @@ export class UI {
   /** A few words at the foot of the screen; `done` (0 … 1): how far along something is. */
   toast(msg, ms = 2200, done = null) {
     const t = $('toast');
-    this.taken && this.taken(false);
+    this.taken?.(false);
     t.firstElementChild.textContent = msg;
     t.style.setProperty('--p', done == null ? 0 : clamp(done, 0, 1).toFixed(3));
     t.classList.add('on');
@@ -346,7 +346,7 @@ export class UI {
 
   hideToast() {
     clearTimeout(this.toastT);
-    this.taken && this.taken(false);
+    this.taken?.(false);
     $('toast').classList.remove('on');
   }
 
@@ -368,7 +368,7 @@ export class UI {
         done(yes);
         if (yes) this.hideToast();
       };
-      b.addEventListener('click', () => this.taken && this.taken(true));
+      b.addEventListener('click', () => this.taken?.(true));
     });
   }
 

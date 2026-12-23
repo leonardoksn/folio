@@ -116,7 +116,7 @@ export class Pages {
 
   pageTexture(n) {
     const rec = this.pages.get(n);
-    if (rec && rec.tex) return rec.tex;
+    if (rec?.tex) return rec.tex;
     this.requestPage(n, 3);
     return this.placeholder;
   }
@@ -124,7 +124,7 @@ export class Pages {
   /** Have page n's image ready, at least this high; one kept from another time comes at once. */
   requestPage(n, priority = 2, height = this.texH) {
     if (n < firstInside(this.d.from) || n > this.d.pages) return;
-    const kept = this.kept && this.kept.get(n);
+    const kept = this.kept?.get(n);
     if (!this.doc && !kept) return;
     let rec = this.pages.get(n);
     if (!rec) {
@@ -220,7 +220,7 @@ export class Pages {
       c.width = img.width;
       c.height = img.height;
       c.getContext('2d').drawImage(img, 0, 0);
-      img.close && img.close();
+      img.close?.();
       return c;
     } catch {
       return null;

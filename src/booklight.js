@@ -27,7 +27,7 @@ export class BookLight {
     _inv.copy(frame.matrix).invert();
     const s = _v.setFromMatrixScale(frame.matrix).x;
     const slots = (this.app.lighting.slots || [null, null]).map((l) => {
-      if (!l || !l.placed) return null;
+      if (!l?.placed) return null;
       const pos = l.pos.clone().applyMatrix4(_inv);
       return { id: l.id, l, pos, soft: Math.min(0.5, (l.far ? l.size : l.size / pos.length()) * 1.1) };
     });
@@ -62,7 +62,7 @@ export class BookLight {
     });
     // a shade and a window's pattern are flame 1's
     const one = this.lit[1];
-    if (one && one.cone) {
+    if (one?.cone) {
       U.lampDir.value.fromArray(one.cone.dir);
       U.lampCone.value.set(one.cone.out, one.cone.in);
     } else U.lampCone.value.set(-3, -2);

@@ -160,7 +160,7 @@ export class Titles {
         return (pen.measureText(s).width * em) / 100;
       };
       while (text.length > 12 && wide('normal', text) * 0.5 > most)
-        text = text.slice(0, Math.floor(text.length * 0.92)).replace(/[\s,;:.–—-]+$/, '') + '…';
+        text = `${text.slice(0, Math.floor(text.length * 0.92)).replace(/[\s,;:.–—-]+$/, '')}…`;
       t.set = text;
       t.w = [wide('normal', text), wide('italic', text)];
       t.at = null; // where each letter begins: measured when it is drawn
@@ -252,7 +252,7 @@ export class Titles {
       t.mesh.material.dispose();
       t.mesh = null;
     }
-    t.tex.forEach((x) => x && x.dispose());
+    t.tex.forEach((x) => x?.dispose());
     t.tex = [null, null];
   }
 

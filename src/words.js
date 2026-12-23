@@ -101,7 +101,7 @@ export class Words {
     const labels = await pdfNames(this.doc);
     if (this.visit !== visit) return;
     const runs = labels ? null : printedNumbers(text.pages);
-    meta.nums = { v: NUMS, ...(labels ? { labels } : runs && runs.length ? { runs } : {}) };
+    meta.nums = { v: NUMS, ...(labels ? { labels } : runs?.length ? { runs } : {}) };
     store.putBook(meta).catch(() => {});
     this.syncFlags();
     this.updateBar();
@@ -131,7 +131,7 @@ export class Words {
   /** A spot of a page (u, v) as the screen shows it: [x, y], or null while its leaf isn't lying there. */
   pagePx(page, u, v) {
     const leaf = this.leafOf.get(this.leafWith(page));
-    if (!leaf || !leaf.resting) return null;
+    if (!leaf?.resting) return null;
     const x = clamp(this.sideWith(page) ? u : 1 - u, 0, 1);
     const y = clamp(1 - v, 0, 1);
     let i = 0;
@@ -190,13 +190,13 @@ export class Words {
     const { hits } = this.search;
     const page = this.pageHere();
     const i = hits.findIndex((h) => h.n >= page);
-    return i < 0 ? 0 : i;
+    return Math.max(i, 0);
   }
 
   /** Go to find i; it's marked more strongly than the others. */
   goToFind(i) {
     const f = this.search;
-    if (!f || !f.hits.length || !this.canTurn()) return;
+    if (!f?.hits.length || !this.canTurn()) return;
     f.at = ((i % f.hits.length) + f.hits.length) % f.hits.length;
     const { n } = f.hits[f.at];
     for (const x of [n, this.sideWith(n) ? n - 1 : n + 1]) this.text.words(x, () => this.markFinds()); // (before the pages' pictures are asked for: those take longer)
@@ -208,14 +208,14 @@ export class Words {
 
   nextFind(by) {
     const f = this.search;
-    if (!f || !f.hits.length) return;
+    if (!f?.hits.length) return;
     this.goToFind(f.at < 0 ? this.findHere() : f.at + by);
   }
 
   /** Zoomed in: the find comes to the middle. */
   showFind() {
     const f = this.search;
-    const hit = f && f.hits[f.at];
+    const hit = f?.hits[f.at];
     if (!hit) return;
     const see = (t) => {
       const box = boxes(t, hit.a, hit.b)[0];
@@ -399,7 +399,7 @@ export class Words {
   /** Set down on a line of text, it follows the text; anywhere else it draws as you move. */
   followFrom(hit) {
     if (TOOL_KIND[this.tool] !== 'marker' || inkSettings.get(this.tool).lines === false) return false;
-    const t = this.text && this.text.words(hit.page);
+    const t = this.text?.words(hit.page);
     const at = letterAt(t, hit.u, hit.v, 0.3);
     if (!at) return false;
     this.follow = { page: hit.page, t, i: at.i, word: wordAt(t, at.i) || [at.i, at.i + 1], line: at.line, x: hit.u };

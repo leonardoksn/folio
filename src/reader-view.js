@@ -183,7 +183,7 @@ export class View {
       // (from the text's own left edge, where that is known)
       const n = this.spreadPages(s)[side ? 'right' : 'left'];
       const t = this.text && n && this.text.words(n);
-      const from = t && t.lines.length ? clamp(Math.min(...t.lines.map((l) => l.x0)) - 0.02, 0, 0.25) : 0.05;
+      const from = t?.lines.length ? clamp(Math.min(...t.lines.map((l) => l.x0)) - 0.02, 0, 0.25) : 0.05;
       x += (Math.min(from * p.w, p.w - W) - (p.w - W) / 2) * u;
     }
     if (p.h > H) y += (dir < 0 ? -1 : 1) * ((p.h - H) / 2) * u;

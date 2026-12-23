@@ -31,7 +31,7 @@ export function flagsOf(meta) {
     const k = s < leaves ? s : leaves - 1;
     const page = pageOf(from, pages, s);
     out.push({
-      key: 'b' + s,
+      key: `b${s}`,
       kind: 'bookmark',
       k,
       page,

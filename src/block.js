@@ -93,7 +93,7 @@ function leafCurve(X, Z, A, o, W, x0, z0, a0, z1, len, droop) {
       a0 * (TE[j] + (TE[j + 1] - TE[j]) * w) +
       k * (TB[j] + (TB[j + 1] - TB[j]) * w) -
       droop * (TD[j] + (TD[j + 1] - TD[j]) * w);
-    return a > 1.5 ? 1.5 : a < -1.5 ? -1.5 : a;
+    return a > 1.5 ? 1.5 : Math.max(a, -1.5);
   };
   let x = x0;
   let z = z0;
@@ -175,7 +175,7 @@ export class BlockShape {
     // The opening's height. Even: the arch carries it to a good half of the stacks' height. Lopsided: the thick
     // side stands almost like a shut block and the opening is up near its top edge.
     const hi = Math.max(hL, hR);
-    const lo = Math.min(hL, hR);
+    const _lo = Math.min(hL, hR);
     const lop = smoothstep(0.25, 1, Math.abs(q));
     const depth = Math.min(0.95, lerp(0.42 * hi + 0.1, 0.3 * hi + 0.12, lop)) * (this.d.dive ?? 1); // how far the page dives into the gutter
     const zg = Math.max(0.02, hi - depth + 0.02);

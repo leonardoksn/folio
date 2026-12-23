@@ -116,7 +116,7 @@ export class Lighting {
       // a sitting keeps time while the app is in the background
       const c = this.sources.candle;
       if (document.hidden) this.hiddenAt = performance.now();
-      else if (this.hiddenAt && c && c.isBurning) c.elapsed += (performance.now() - this.hiddenAt) / 1000;
+      else if (this.hiddenAt && c?.isBurning) c.elapsed += (performance.now() - this.hiddenAt) / 1000;
     });
   }
 
@@ -129,7 +129,7 @@ export class Lighting {
         if (LIGHTS[saved.room] && !LIGHTS[saved.room].timer) d.room = saved.room;
         if (saved.day >= DIM[0] && saved.day <= DIM[1]) d.day = saved.day;
         d.dark = !!saved.dark;
-        for (const id in d.settings) Object.assign(d.settings[id], (saved.settings || {})[id] || {});
+        for (const id in d.settings) Object.assign(d.settings[id], saved.settings?.[id] || {});
       }
     } catch {
       /* defaults */
@@ -227,7 +227,7 @@ export class Lighting {
   /** The candle, while it burns. */
   get candleLit() {
     const c = this.sources.candle;
-    return c && c.isBurning ? c : null;
+    return c?.isBurning ? c : null;
   }
   /** Every light that is on, or still coming on or going out. */
   get active() {
@@ -293,7 +293,7 @@ export class Lighting {
   /** … and the one it stands on. */
   sideOf(id) {
     const s = this.sources[id];
-    return s && s.active && s.stood ? s.stood : this.setSide(id);
+    return s?.active && s.stood ? s.stood : this.setSide(id);
   }
 
   // ---------------------------------------------------------------- frame
@@ -329,8 +329,8 @@ export class Lighting {
 
   /** Just before a frame is drawn. */
   beforeRender(renderer) {
-    const one = this.slots && this.slots[1];
-    if (one && one.beam) this.beams.render(renderer, one);
+    const one = this.slots?.[1];
+    if (one?.beam) this.beams.render(renderer, one);
   }
 
   /** Stand every light where it belongs. */
@@ -469,7 +469,7 @@ export class Lighting {
     slots.forEach((s, i) => {
       const C = R.flameC.value[i];
       const foot = R.feet.value[i];
-      if (!s || !s.placed) {
+      if (!s?.placed) {
         C.set(0, 0, 0);
         foot.set(0, 0, 0, 0);
         return;
@@ -495,15 +495,15 @@ export class Lighting {
     }
     if (moved && this.app.stage) this.app.stage.stale = true;
     const one = slots[1];
-    if (one && one.cone) {
+    if (one?.cone) {
       R.shadeDir.value.copy(one.cone.dir);
       R.shadeCone.value.set(one.cone.out, one.cone.in);
     } else R.shadeCone.value.set(-3, -2);
-    R.beamOn.value = one && one.beam ? 1 : 0;
-    if (one && one.beam) R.beamM.value.copy(one.beamM);
+    R.beamOn.value = one?.beam ? 1 : 0;
+    if (one?.beam) R.beamM.value.copy(one.beamM);
 
     // what the lamps light up round them, for whatever mirrors it (room.js)
     const glow = roomUniforms.roomGlow.value.set(0, 0, 0);
-    slots.forEach((s, i) => s && s.placed && !s.beam && glow.addScaledVector(R.flameC.value[i], 1 / 3000));
+    slots.forEach((s, i) => s?.placed && !s.beam && glow.addScaledVector(R.flameC.value[i], 1 / 3000));
   }
 }

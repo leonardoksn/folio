@@ -46,7 +46,7 @@ export function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 export function rgbToHex([r, g, b]) {
-  return '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  return `#${[r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('')}`;
 }
 export function luminance(hex) {
   const [r, g, b] = hexToRgb(hex).map((v) => {
@@ -91,7 +91,7 @@ export function clothify(hex) {
 export function chooseLook(id, title, analysis) {
   const r = rng(hash01(id + title));
   let cloth;
-  if (analysis && analysis.designed && (analysis.edge || analysis.dominant)) {
+  if (analysis?.designed && (analysis.edge || analysis.dominant)) {
     cloth = clothify(analysis.edge || analysis.dominant);
   } else {
     cloth = CLOTHS[Math.floor(hash01(title || id, 7) * CLOTHS.length)];
@@ -109,7 +109,7 @@ export function chooseLook(id, title, analysis) {
     spineStyle: 'serif', // every book in the same type (see makeSpineCanvas); Details offers mono and sans
     type: 2,
     motif: motifs[Math.floor(r() * motifs.length)],
-    coverMode: analysis && analysis.designed ? 'image' : 'cloth',
+    coverMode: analysis?.designed ? 'image' : 'cloth',
     material: defaultBinding(),
   };
 }

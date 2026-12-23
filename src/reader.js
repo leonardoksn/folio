@@ -10,7 +10,7 @@ import { dressOpenBook, END_TINT, lightUniforms, openBookMaterials } from './boo
 import { Gestures } from './gestures.js';
 import { InkLayer } from './ink.js';
 import { Leaf } from './leaf.js';
-import { firstInside, leavesOf, moved, onRight, pageOf, pagesAt, spreadOf } from './leaves.ts';
+import { firstInside, leavesOf, moved, onRight, pagesAt, spreadOf } from './leaves.ts';
 import { FLAG, flagMatrix, flagScreenBox, flagsOf, makeFlagMesh, pickBox } from './markers.js';
 import { OpenBook } from './openbook.js';
 import { Pages } from './pages.js';
@@ -238,7 +238,7 @@ export class Reader {
         this.requestPage(d.from - 1, 1);
         readOutline(doc).then((o) => {
           this.outline = o;
-          app.ui.onOutline && app.ui.onOutline(o);
+          app.ui.onOutline?.(o);
         });
       })
       .catch((err) => {
@@ -267,7 +267,7 @@ export class Reader {
       this.fan = null;
     }
     if (this.follow) this.followEnd();
-    this.ink && this.ink.cancel();
+    this.ink?.cancel();
     this.closeText();
     this.tool = null;
     this.drawing = this.gesture = null;
@@ -299,9 +299,9 @@ export class Reader {
     app.stage.strength = 1;
     this.placeholder.dispose();
     this.blankPaper.dispose();
-    for (const rec of this.pages.values()) rec.tex && rec.tex.dispose();
+    for (const rec of this.pages.values()) rec.tex?.dispose();
     this.pages.clear();
-    renderQueue.cancelWhere((j) => j.key.startsWith(this.meta.id + ':'));
+    renderQueue.cancelWhere((j) => j.key.startsWith(`${this.meta.id}:`));
     for (const doc of this.docs) doc.destroy();
     this.docs = [];
     this.doc = this.visit = null;
@@ -322,7 +322,7 @@ export class Reader {
     app.camera.zoom = 1;
     app.shelf.syncMarkers(this.entry); // its flags as you left them
     app.shelf.syncPaper(this.entry); // and its page block, a little more read
-    app.onReaderClosed && app.onReaderClosed(this.entry);
+    app.onReaderClosed?.(this.entry);
     this.entry = null;
     app.invalidate();
   }
@@ -358,7 +358,7 @@ export class Reader {
     this.tl += dt;
     let busy = false;
     const P = this.poses;
-    const d = this.d;
+    const _d = this.d;
 
     let open = 1;
     if (this.phase === 'opening') {
@@ -444,7 +444,7 @@ export class Reader {
     this.showShelf(false); // read alone: nothing else to draw
     this.app.stage.strength = 0;
     this.app.ui.pokeChrome();
-    this.app.ui.onOpened && this.app.ui.onOpened();
+    this.app.ui.onOpened?.();
     this.lightStale = true;
     this.side = this.sideOf(this.sTarget, this.side);
     this.home();
@@ -491,8 +491,8 @@ export class Reader {
     palette.under(u);
     const here = smoothstep(0.6, 1, lighting.at);
     u.dish.value.forEach((v, i) => {
-      const l = lighting.slots && lighting.slots[i];
-      if (!l || !l.active || l.far || l.cone || !l.feet || here <= 0) v.set(0, 0, 0, 0);
+      const l = lighting.slots?.[i];
+      if (!l?.active || l.far || l.cone || !l.feet || here <= 0) v.set(0, 0, 0, 0);
       else {
         _v.copy(l.feet[1]).applyMatrix4(_m.copy(this.lightFrame.matrix).invert());
         v.set(_v.x, _v.y, l.foot, here * l.there); // (there as much as you see of it: lampshow.js)
@@ -505,7 +505,7 @@ export class Reader {
     this.flew = true;
     if (this.model) this.model.shade.on = true;
     if (!this.active) return;
-    for (const rec of this.pages.values()) rec.tex && rec.tex.dispose();
+    for (const rec of this.pages.values()) rec.tex?.dispose();
     this.pages.clear();
     this.refreshAllLeafTextures();
     this.prefetchSpread(this.s, 0);
@@ -690,8 +690,8 @@ export class Reader {
 
   /** A flag's place on screen (for its label). */
   flagBox(key) {
-    const m = this.flagMeshes && this.flagMeshes.get(key);
-    if (!m || !m.visible || !m.parent) return null;
+    const m = this.flagMeshes?.get(key);
+    if (!m?.visible || !m.parent) return null;
     m.updateWorldMatrix(true, false);
     return flagScreenBox(m.matrixWorld, this.app.camera, this.app.width, this.app.height);
   }

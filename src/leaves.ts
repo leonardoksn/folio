@@ -54,7 +54,7 @@ export const readTo = (meta: Pick<BookMeta, 'from' | 'pages' | 'spread'>): numbe
 
 /** What `from` should be, by the cover it has. */
 export function fromFor(meta: Pick<BookMeta, 'look' | 'pages' | 'cut'>): number {
-  if (!meta.look || meta.look.coverMode !== 'image' || !(meta.pages > 1)) return 1;
+  if (meta.look?.coverMode !== 'image' || !(meta.pages > 1)) return 1;
   return Math.min(meta.pages, meta.cut || 3); // (as pages have always faced each other, until more is known)
 }
 

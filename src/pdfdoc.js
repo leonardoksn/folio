@@ -10,9 +10,9 @@ const base = new URL('vendor/pdfjs/', document.baseURI).href;
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
 const DOC_OPTS = {
-  cMapUrl: base + 'cmaps/',
+  cMapUrl: `${base}cmaps/`,
   cMapPacked: true,
-  standardFontDataUrl: base + 'standard_fonts/',
+  standardFontDataUrl: `${base}standard_fonts/`,
   isEvalSupported: false,
   disableAutoFetch: true,
   enableXfa: false,
@@ -30,10 +30,10 @@ export async function readMeta(doc, fileName) {
   let author = '';
   try {
     const md = await doc.getMetadata();
-    const info = md && md.info ? md.info : {};
+    const info = md?.info ? md.info : {};
     title = (info.Title || '').trim();
     author = (info.Author || '').trim();
-    if (md && md.metadata) {
+    if (md?.metadata) {
       title = title || (md.metadata.get('dc:title') || '').trim();
       author = author || (md.metadata.get('dc:creator') || '').toString().trim();
     }
@@ -115,7 +115,7 @@ export async function readOutline(doc) {
           }
         } catch {}
         out.push({ title: (it.title || '').trim(), page, depth });
-        if (it.items && it.items.length && depth < 3) await walk(it.items, depth + 1);
+        if (it.items?.length && depth < 3) await walk(it.items, depth + 1);
       }
     };
     await walk(outline, 0);
@@ -298,7 +298,7 @@ export function toneOf(samples) {
   if (!samples.length) return null;
   const mid = Math.floor(samples.length / 2);
   const m = [0, 1, 2].map((ch) => samples.map((p) => p[ch]).sort((a, b) => a - b)[mid]);
-  return '#' + m.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  return `#${m.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /**
@@ -429,7 +429,7 @@ export function analyseCover(canvas) {
       const r = data[i];
       const g = data[i + 1];
       const b = data[i + 2];
-      const [hh, s, l] = rgbToHsl(r, g, b);
+      const [_hh, s, l] = rgbToHsl(r, g, b);
       satSum += s;
       if (l < 0.86 || s > 0.25) inked++;
       if (x < 4) {
@@ -469,7 +469,7 @@ export function analyseCover(canvas) {
     }
   }
   const edgeColor = edge[3] ? [edge[0] / edge[3], edge[1] / edge[3], edge[2] / edge[3]] : best;
-  const hex = (rgb) => (rgb ? '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : null);
+  const hex = (rgb) => (rgb ? `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : null);
   return { designed, inkFrac, meanSat, dominant: hex(best), edge: hex(edgeColor) };
 }
 

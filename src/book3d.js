@@ -252,7 +252,7 @@ export class SpineMesh {
 
   /** `shift`: how far the two boards' joints stand from where they'd be ([xR, zR, xL, zL], the open book's arch). */
   update(angle, o, shift = null) {
-    const key = angle.toFixed(4) + '|' + o.toFixed(4) + (shift ? '|' + shift.map((v) => v.toFixed(3)).join() : '');
+    const key = `${angle.toFixed(4)}|${o.toFixed(4)}${shift ? `|${shift.map((v) => v.toFixed(3)).join()}` : ''}`;
     if (key === this.key) return;
     this.key = key;
     const { bt, Hc, Hp } = this.d;
@@ -338,7 +338,7 @@ export class SpineMesh {
  *   rolled caps  ≈ 0.10 on their inner side, where they turn under into the hollow
  *   inside       ≈ 0.30 near the head and tail, deepening to ≈ 0.57 behind the middle of the round
  */
-function spineOcclusion(row, sEnd, fromEnd, inside, u) {
+function spineOcclusion(row, sEnd, fromEnd, _inside, u) {
   if (row.kind === 'out') {
     const g = (sEnd - GROOVE.at) / GROOVE.width;
     return 0.09 * Math.exp(-g * g);
@@ -623,7 +623,7 @@ export function makeBookMaterials(look, tex, shared, d, paper) {
 /** A headband's two silks: ivory, and the binding's colour deepened nearly to black. */
 function headbandTexture(cloth) {
   const deep = cloth.clone().multiplyScalar(0.22);
-  return bandPicture('#ebe3cd', '#' + deep.getHexString());
+  return bandPicture('#ebe3cd', `#${deep.getHexString()}`);
 }
 
 /** The page block's edges in a paper (paper.resolvePaper): toned with age, soiled with use, or gilt. */

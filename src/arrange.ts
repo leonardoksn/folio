@@ -192,8 +192,7 @@ function compare(order: string, marks: ReadonlyMap<string, number>): Compare {
       return (a, b) => (b.openedAt || 0) - (a.openedAt || 0) || b.addedAt! - a.addedAt!;
     case 'colour':
       return (a, b) =>
-        hueKey(a.look && a.look.cloth) - hueKey(b.look && b.look.cloth) ||
-        collator.compare(titleKey(a.title), titleKey(b.title));
+        hueKey(a.look?.cloth) - hueKey(b.look?.cloth) || collator.compare(titleKey(a.title), titleKey(b.title));
     case 'size':
       // tall to short, then thick to thin: a tidy shelf
       return (a, b) => (a.aspect || 0.7) - (b.aspect || 0.7) || (b.pages || 0) - (a.pages || 0);
@@ -228,9 +227,7 @@ const SHELVES_KEY = 'folio.shelves';
 export function loadShelves(): ShelfRecord[] {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(SHELVES_KEY) || '[]');
-    return Array.isArray(v)
-      ? (v as (ShelfRecord | null)[]).filter((s): s is ShelfRecord => !!(s && s.id && s.name))
-      : [];
+    return Array.isArray(v) ? (v as (ShelfRecord | null)[]).filter((s): s is ShelfRecord => !!(s?.id && s.name)) : [];
   } catch {
     return [];
   }
@@ -255,7 +252,7 @@ export function reconcileShelves(shelves: ShelfRecord[], metas: readonly BookMet
   return changed;
 }
 export function newShelfId(): string {
-  return 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return `s-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 // ------------------------------------------------------------------ the layout
@@ -292,7 +289,7 @@ export function layout(
   const groups = new Map<string, { label: string; sortKey: string; metas: BookMeta[] }>();
   const add = (key: string, label: string, sortKey: string, m: BookMeta): void => {
     if (!groups.has(key)) groups.set(key, { label, sortKey, metas: [] });
-    groups.get(key)!.metas.push(m);
+    groups.get(key)?.metas.push(m);
   };
   if (group === 'status') {
     for (const m of metas) {
@@ -313,7 +310,7 @@ export function layout(
       // the same person written two ways ("G. W. F. Hegel", "Georg Wilhelm Friedrich Hegel"): surname + initial
       const k = n ? `${n.surname.toLowerCase()}|${n.full.charAt(0).toLowerCase()}` : '';
       if (!byAuthor.has(k)) byAuthor.set(k, { n, metas: [] });
-      byAuthor.get(k)!.metas.push(m);
+      byAuthor.get(k)?.metas.push(m);
     }
     for (const { n, metas: ms } of byAuthor.values()) {
       if (!n) {
@@ -353,7 +350,7 @@ function shelfRow(s: ShelfRecord, list: readonly BookMeta[], sort: Sort): Row {
   for (const m of list) {
     const k = (m.section || '').trim();
     if (!bySec.has(k)) bySec.set(k, []);
-    bySec.get(k)!.push(m);
+    bySec.get(k)?.push(m);
   }
   const names = [...bySec.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : collator.compare(a, b)));
   const metas: BookMeta[] = [];

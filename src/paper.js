@@ -228,19 +228,19 @@ const WAS = { wove: 2.05, antique: 2.6 };
 
 /** A paper's settings with every value filled in from its type. */
 export function fullSettings(p) {
-  const T = PAPER_TYPES[p && p.type] || PAPER_TYPES.wove;
-  const type = PAPER_TYPES[p && p.type] ? p.type : 'wove';
-  let gsm = num(p && p.gsm, T.gsm);
-  if (p && p.gsm && !p.v && WAS[type]) gsm = Math.round((gsm * WAS[type]) / T.bulk);
+  const T = PAPER_TYPES[p?.type] || PAPER_TYPES.wove;
+  const type = PAPER_TYPES[p?.type] ? p.type : 'wove';
+  let gsm = num(p?.gsm, T.gsm);
+  if (p?.gsm && !p.v && WAS[type]) gsm = Math.round((gsm * WAS[type]) / T.bulk);
   return {
     v: 2,
     type,
     gsm: clamp(gsm, GSM_RANGE[0], GSM_RANGE[1]),
-    surface: clamp(num(p && p.surface, T.surface), 0, 1),
-    sheen: clamp(num(p && p.sheen, T.sheen), 0, 1),
-    shade: clamp(num(p && p.shade, T.shade), 0, 1),
-    age: clamp(num(p && p.age, 0), 0, 1),
-    wear: clamp(num(p && p.wear, 0), 0, 1),
+    surface: clamp(num(p?.surface, T.surface), 0, 1),
+    sheen: clamp(num(p?.sheen, T.sheen), 0, 1),
+    shade: clamp(num(p?.shade, T.shade), 0, 1),
+    age: clamp(num(p?.age, 0), 0, 1),
+    wear: clamp(num(p?.wear, 0), 0, 1),
   };
 }
 

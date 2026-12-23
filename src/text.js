@@ -208,7 +208,7 @@ const LETTER = /[\p{L}\p{M}\p{N}\p{Sk}'’ʼ]/u;
 
 /** The letter at a spot of the page: { line, i } (i between a line's a and b), or null further from any line than `slack` line heights. */
 export function letterAt(t, u, v, slack = Infinity, keep = null) {
-  if (!t || !t.lines.length) return null;
+  if (!t?.lines.length) return null;
   let best = null;
   let far = Infinity;
   for (const l of t.lines) {
@@ -344,7 +344,7 @@ export class BookText {
   }
 
   folded(n) {
-    const s = this.pages && this.pages[n - 1];
+    const s = this.pages?.[n - 1];
     if (s == null) return null;
     return (this.folds[n - 1] ||= fold(s));
   }
@@ -489,13 +489,13 @@ export class Numbers {
     for (const [from, x] of own || []) if (from <= n) o = x;
     if (o !== undefined) return o;
     o = 0;
-    for (const [from, x] of (nums && nums.runs) || []) if (from <= n) o = x;
+    for (const [from, x] of nums?.runs || []) if (from <= n) o = x;
     return o;
   }
   /** What page n is called. One without a number of its own: the PDF's, in brackets. */
   name(n) {
     const { own, nums } = this.meta;
-    if (nums && nums.labels && !(own && own.some(([from]) => from <= n))) return nums.labels[n - 1] || `(${n})`;
+    if (nums?.labels && !own?.some(([from]) => from <= n)) return nums.labels[n - 1] || `(${n})`;
     const o = this.off(n);
     return o == null || n - o < 1 ? `(${n})` : String(n - o);
   }
@@ -573,7 +573,7 @@ async function isPicture(doc, n) {
     else if (op === OPS.transform) m = Util.transform(m, a);
     else if (op === OPS.paintFormXObjectBegin) {
       saved.push(m);
-      if (a && a[0]) m = Util.transform(m, a[0]);
+      if (a?.[0]) m = Util.transform(m, a[0]);
     } else if (op === OPS.paintImageXObject || op === OPS.paintImageMaskXObject || op === OPS.paintInlineImageXObject) {
       if (Math.abs(m[0] * m[3] - m[1] * m[2]) > 0.6 * (x1 - x0) * (y1 - y0)) return true;
     }

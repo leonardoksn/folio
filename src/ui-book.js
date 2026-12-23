@@ -102,7 +102,7 @@ export class BookUI {
       clearTimeout(wait);
       this.runSearch();
       const s = r.search;
-      if (!s || !s.hits.length) return;
+      if (!s?.hits.length) return;
       this.closePanel();
       r.goToFind(s.at < 0 ? r.findHere() : s.at + 1);
     });
@@ -197,7 +197,7 @@ export class BookUI {
         list.insertAdjacentHTML('afterbegin', rows(0, from));
         this.panelBody.scrollTop += list.scrollHeight - h;
       });
-    this.findsMore && this.findsMore.disconnect();
+    this.findsMore?.disconnect();
     this.findsMore = new IntersectionObserver(
       (all) => {
         if (!all.some((x) => x.isIntersecting) || to >= s.hits.length) return;
@@ -299,7 +299,7 @@ export class BookUI {
       <ul class="rows notes">${rows
         .map((x, i) =>
           x.flag != null
-            ? `<li class="flag"><i></i><input data-flag="${x.flag}" value="${esc((meta.flagNames || {})[x.flag] || '')}" placeholder="${esc(chapter(x.page) || 'Bookmark')}" aria-label="The bookmark's name" autocomplete="off" enterkeyhint="done"><button type="button" class="n" data-page="${x.page}" aria-label="Go to page ${esc(r.pageName(x.page))}">${esc(r.pageName(x.page))}</button></li>`
+            ? `<li class="flag"><i></i><input data-flag="${x.flag}" value="${esc(meta.flagNames?.[x.flag] || '')}" placeholder="${esc(chapter(x.page) || 'Bookmark')}" aria-label="The bookmark's name" autocomplete="off" enterkeyhint="done"><button type="button" class="n" data-page="${x.page}" aria-label="Go to page ${esc(r.pageName(x.page))}">${esc(r.pageName(x.page))}</button></li>`
             : `<li><button type="button" data-page="${x.page}" data-note="${i}"${x.color ? ` style="--c:rgb(${x.color.join(',')})"` : ''}>${x.color ? '<span class="w lit"></span>' : '<canvas></canvas>'}<span class="n">${esc(r.pageName(x.page))}</span></button></li>`,
         )
         .join('')}</ul>`;

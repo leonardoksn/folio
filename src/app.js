@@ -1,7 +1,6 @@
 // Folio — the app: renderer, scene, camera framing, the frame loop, and what the shelf and the reader share.
 
 import * as THREE from 'three';
-import { clamp, lerp } from './anim.ts';
 import {
   layout as arrangeLayout,
   GROUPS,
@@ -232,8 +231,7 @@ class App {
     this.camera.position.copy(this.cameraBase);
     this.camera.updateProjectionMatrix();
     if (this.stage) this.stage.stale = true;
-    this.magnifier &&
-      this.magnifier.setSize(w, h, this.renderer.getPixelRatio(), this.renderer.capabilities.maxTextureSize);
+    this.magnifier?.setSize(w, h, this.renderer.getPixelRatio(), this.renderer.capabilities.maxTextureSize);
     this.titles.layout();
     if (this.reader) this.reader.resize();
     if (this.ui) this.ui.placePop();
@@ -469,7 +467,7 @@ class App {
       }
       if (patch.order === 'marked') this.marks = await store.countMarks().catch(() => this.marks);
       const cur = this.currentMeta();
-      this.arrange(cur && cur.id, { animate: true });
+      this.arrange(cur?.id, { animate: true });
     }
     this.invalidate();
   }
@@ -522,7 +520,7 @@ class App {
       return;
     }
     const cur = this.currentMeta();
-    this.arrange(cur && cur.id);
+    this.arrange(cur?.id);
     this.invalidate();
   }
 
@@ -563,14 +561,14 @@ class App {
       return;
     }
     const cur = this.currentMeta();
-    this.arrange(selectId || (cur && cur.id), { animate: true });
+    this.arrange(selectId || cur?.id, { animate: true });
     if (toNewShelf && this.group === 'shelves') this.shelf.goToRow(this.shelves.length - 1);
     this.invalidate();
   }
 
   onRowChange(row) {
     this.titles.set(row.entries.map((e) => e.meta));
-    this.ui.setShelfName && this.ui.setShelfName(this.shelf.mode === 'case' ? row.label : null);
+    this.ui.setShelfName?.(this.shelf.mode === 'case' ? row.label : null);
   }
 
   sortedMetas() {
@@ -605,7 +603,7 @@ class App {
     this.theme = theme;
     setPref('theme', theme);
     const e = this.shelf.entries[this.shelf.selected];
-    this.setTheme(this.reader.isOpen ? this.reader.entry.look : e && e.look);
+    this.setTheme(this.reader.isOpen ? this.reader.entry.look : e?.look);
     this.shelf.setPlank(this.plank, this.theme === 'dark');
   }
 
@@ -649,13 +647,13 @@ class App {
     if (this.magnifier.enabled) this.toggleMagnifier();
     if (this.theme === 'color') this.setTheme(this.shelf.entries[this.shelf.selected]?.look);
     if (await this.lay(entry.meta)) await store.putBook(entry.meta).catch(() => {});
-    if (this.pending && this.pending.remove) {
+    if (this.pending?.remove) {
       const meta = this.pending.remove;
       this.pending = null;
       this.removeBook(meta);
       return;
     }
-    if (this.pending && this.pending.removeMany) {
+    if (this.pending?.removeMany) {
       const metas = this.pending.removeMany;
       this.pending = null;
       this.removeBooks(metas);
@@ -664,9 +662,9 @@ class App {
     if (this.libraryDirty) {
       // books were added or the order changed while reading
       this.libraryDirty = false;
-      await this.loadLibrary(entry && entry.meta.id);
+      await this.loadLibrary(entry?.meta.id);
     }
-    if (this.pending && this.pending.id) {
+    if (this.pending?.id) {
       const { id, page } = this.pending;
       this.pending = null;
       this.openBookById(id, page);
@@ -787,7 +785,7 @@ class App {
       setPref('reverse', '0');
       this.ui.setSortLabel(this.arrangeLabel());
     } else {
-      res.entry.meta.order = orderBetween(res.prev && res.prev.meta, res.next && res.next.meta);
+      res.entry.meta.order = orderBetween(res.prev?.meta, res.next?.meta);
       changed = [res.entry.meta];
     }
     if (newSection && !changed.includes(meta)) changed.push(meta);
@@ -850,7 +848,7 @@ class App {
     }
 
     // pending open once the shelf has settled
-    if (this.pending && this.pending.id && !this.pending.page && !this.reader.isOpen) {
+    if (this.pending?.id && !this.pending.page && !this.reader.isOpen) {
       const e = this.shelf.entries[this.shelf.selected];
       if (
         e &&

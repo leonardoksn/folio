@@ -1,6 +1,6 @@
 // Small math / easing / damping helpers shared by the shelf and the reader.
 
-export const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+export const clamp = (v: number, a: number, b: number): number => (v < a ? a : Math.min(v, b));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const invLerp = (a: number, b: number, v: number): number => clamp((v - a) / (b - a), 0, 1);
 export const smoothstep = (a: number, b: number, x: number): number => {

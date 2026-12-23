@@ -172,7 +172,7 @@ export class ReaderFit {
       stand: new THREE.Vector3(0, 0, 1),
       center: new THREE.Vector3(),
       at: new THREE.Vector3(),
-      aim: (l, side, v) => v.set(-5 * side, -0.8 * (this.d.Hp / 2 + 3), -34).normalize(),
+      aim: (_l, side, v) => v.set(-5 * side, -0.8 * (this.d.Hp / 2 + 3), -34).normalize(),
     });
     const fit = this.readFit();
     F.M = this.lightFrame.matrix;

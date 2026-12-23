@@ -207,8 +207,7 @@ export class Input {
       const files = [...(e.dataTransfer?.files || [])];
       const items = e.dataTransfer?.items;
       // a dropped folder becomes a shelf (the entries must be taken while the event lasts)
-      const walk =
-        items && items.length && typeof items[0].webkitGetAsEntry === 'function' ? filesFromDrop(items) : null;
+      const walk = items?.length && typeof items[0].webkitGetAsEntry === 'function' ? filesFromDrop(items) : null;
       if (walk)
         walk
           .then(({ pairs, hasFolder }: { pairs: [File, string][]; hasFolder: boolean }) => {
@@ -289,7 +288,7 @@ export class Input {
     this.liftTimer = setTimeout(() => {
       if (this.shelfPointer !== sp || sp.moved || reader.isOpen) return;
       const hit = app.shelf.pick(this.ndc(sp.x0, sp.y0));
-      if (!hit || !hit.entry || hit.entry.row !== app.shelf.r) return;
+      if (!hit?.entry || hit.entry.row !== app.shelf.r) return;
       if (app.shelf.liftStart(hit.entry, sp.x0)) {
         sp.lift = true;
         navigator.vibrate?.(8);

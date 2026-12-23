@@ -245,7 +245,7 @@ export class InkLayer {
   texture(page) {
     const strokes = this.marks.get(page);
     const live = this.live && this.live.page === page;
-    if ((!strokes || !strokes.length) && !live && !this.finds.has(page) && !(this.over && this.over.page === page)) {
+    if (!strokes?.length && !live && !this.finds.has(page) && !(this.over && this.over.page === page)) {
       const l = this.layers.get(page);
       if (l) {
         l.tex.dispose();
@@ -274,7 +274,7 @@ export class InkLayer {
         rect: null,
       };
       this.layers.set(page, l);
-      this.onDirty && this.onDirty(page);
+      this.onDirty?.(page);
     }
     return l.tex;
   }
@@ -291,7 +291,7 @@ export class InkLayer {
       this.dropBase(l);
       l.tex.dispose(); // (its size on the graphics chip changes)
       l.dirty = l.full = l.baseDirty = true;
-      this.onDirty && this.onDirty(page);
+      this.onDirty?.(page);
     }
   }
 
@@ -347,7 +347,7 @@ export class InkLayer {
         const r = { x, y, w: Math.min(W, Math.ceil(l.rect.x1)) - x, h: Math.min(H, Math.ceil(l.rect.y1)) - y };
         if (r.w > 0 && r.h > 0) {
           this.redrawRect(page, l, r);
-          if (!upload || !upload(l.tex, l.canvas, r)) l.tex.needsUpdate = true;
+          if (!upload?.(l.tex, l.canvas, r)) l.tex.needsUpdate = true;
         }
       }
       l.dirty = false;
@@ -374,7 +374,7 @@ export class InkLayer {
   /** The stroke being written, with the points the Pencil is predicted to reach next drawn on (not kept). */
   liveForDrawing() {
     const L = this.live;
-    if (!L.pred || !L.pred.length) return L.stroke;
+    if (!L.pred?.length) return L.stroke;
     const { wf, gf } = L.stroke;
     const more = (a) => a.concat(L.pred.filter((_, i) => i % 2 === 0).map(() => a[a.length - 1] ?? 1));
     return { ...L.stroke, pts: L.stroke.pts.concat(L.pred), wf: more(wf), gf: gf ? more(gf) : gf };
@@ -411,11 +411,11 @@ export class InkLayer {
     if (!l) return this.invalidate(L.page, false);
     let r = this.liveRect(from);
     if (L.predRect) r = r ? unionRect(r, L.predRect) : L.predRect;
-    L.predRect = L.pred && L.pred.length ? this.liveRect(L.stroke.pts.length - 2) : null;
+    L.predRect = L.pred?.length ? this.liveRect(L.stroke.pts.length - 2) : null;
     if (!r) return;
     l.rect = l.rect ? unionRect(l.rect, r) : r;
     l.dirty = true;
-    this.onDirty && this.onDirty(L.page);
+    this.onDirty?.(L.page);
   }
 
   /** Where the Pencil is predicted to be next ([u, v, …]; empty when the browser doesn't say). */
@@ -461,8 +461,8 @@ export class InkLayer {
       l.full = true;
       if (strokes) l.baseDirty = true;
     }
-    if (strokes || !l) this.onTexture && this.onTexture(page);
-    else this.onDirty && this.onDirty(page);
+    if (strokes || !l) this.onTexture?.(page);
+    else this.onDirty?.(page);
   }
 
   // -------------------------------------------------------------- words found, picked up, highlighted (words.js)
@@ -487,7 +487,7 @@ export class InkLayer {
     }
     if (!over) return;
     const l = this.layers.get(over.page);
-    if (!l || !l.base) {
+    if (!l?.base) {
       if (l) l.baseDirty = true;
       this.invalidate(over.page, !l);
       return;
@@ -499,7 +499,7 @@ export class InkLayer {
     if (was && was.page === over.page) r = unionRect(r, px(was.box));
     l.rect = l.rect ? unionRect(l.rect, r) : r;
     l.dirty = true;
-    this.onDirty && this.onDirty(over.page);
+    this.onDirty?.(over.page);
   }
 
   drawOver(page, ctx, W, H) {
@@ -620,11 +620,11 @@ export class InkLayer {
     // at each stroke grows slow with a well-pencilled page); undo and the eraser still rebuild
     const l = this.layers.get(page);
     this.last = { page, at: performance.now() };
-    if (l && l.base && !l.baseDirty) {
+    if (l?.base && !l.baseDirty) {
       drawStroke(l.bctx, stroke, l.base.width, l.base.height);
       l.dirty = true;
       l.full = true;
-      this.onTexture && this.onTexture(page);
+      this.onTexture?.(page);
     } else this.invalidate(page);
     this.save(page);
   }
@@ -639,7 +639,7 @@ export class InkLayer {
   /** Remove every stroke touched by an eraser at (u, v). Returns the number removed. */
   eraseAt(page, u, v, radius = 0.018 * inkSettings.get('eraser').size) {
     const list = this.marks.get(page);
-    if (!list || !list.length) return 0;
+    if (!list?.length) return 0;
     const a = this.aspect;
     const keep = [];
     const gone = [];
@@ -660,7 +660,7 @@ export class InkLayer {
 
   clearPage(page) {
     const list = this.marks.get(page);
-    if (!list || !list.length) return;
+    if (!list?.length) return;
     this.did({ type: 'remove', page, strokes: list });
     this.marks.set(page, []);
     this.invalidate(page);
@@ -785,7 +785,7 @@ function unionRect(a, b) {
   return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
 }
 function maxOf(a) {
-  if (!a || !a.length) return 1;
+  if (!a?.length) return 1;
   let m = 0;
   for (const x of a) if (x > m) m = x;
   return m;
@@ -800,7 +800,7 @@ export function strokeLook(s) {
     alpha: s.a ?? legacy.alpha,
     tip: s.tip || 'round',
     kind: TOOL_KIND[s.tool] || 'marker',
-    cover: s.gf && s.gf.length ? s.gf.reduce((a, b) => a + b, 0) / s.gf.length : 1, // a pencil's average grain, for flat fills
+    cover: s.gf?.length ? s.gf.reduce((a, b) => a + b, 0) / s.gf.length : 1, // a pencil's average grain, for flat fills
   };
 }
 
@@ -1126,7 +1126,7 @@ function hitStroke(s, u, vy, r, aspect) {
     const vy2 = by - ay;
     const L = vx * vx + vy2 * vy2 || 1e-9;
     let t = ((u - ax) * vx + (vy - ay) * vy2) / L;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    t = t < 0 ? 0 : Math.min(t, 1);
     const dx = u - (ax + vx * t);
     const dy = vy - (ay + vy2 * t);
     if (dx * dx + dy * dy <= r2) return true;

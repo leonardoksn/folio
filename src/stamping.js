@@ -545,7 +545,7 @@ function names(author) {
           .pop(),
   );
   const out = [people.join(' · ')];
-  for (const s of [family.length < 3 ? family.join(' · ') : family[0] + ' et al.', family[0]])
+  for (const s of [family.length < 3 ? family.join(' · ') : `${family[0]} et al.`, family[0]])
     if (s.length < out.at(-1).length) out.push(s);
   return out;
 }
@@ -589,8 +589,8 @@ function write(x, text, face, size, px, py, align = 0) {
 function cut(x, text, face, size, room) {
   if (width(x, text, face, size) <= room) return text;
   let t = Array.from(text);
-  while (t.length > 1 && width(x, t.join('') + '…', face, size) > room) t = t.slice(0, -1);
-  return t.join('').replace(/[\s,.:;·–—-]+$/, '') + '…';
+  while (t.length > 1 && width(x, `${t.join('')}…`, face, size) > room) t = t.slice(0, -1);
+  return `${t.join('').replace(/[\s,.:;·–—-]+$/, '')}…`;
 }
 /** Break a text into n lines as even as they can be. */
 function evenly(x, text, face, n) {

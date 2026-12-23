@@ -158,7 +158,7 @@ export async function openBackup(file: Blob): Promise<Backup | null> {
     const json = parts.get('library.json');
     if (!json) return null;
     const lib = JSON.parse(await json.text()) as BackupLibrary | null;
-    if (!(lib && lib.folio && Array.isArray(lib.books))) return null;
+    if (!(lib?.folio && Array.isArray(lib.books))) return null;
     // (the records stay as they are: where each one's PDF is, `file`, is not part of a book's record)
     return { parts, lib: { ...lib, books: lib.books.filter((b) => sanitizeBookRecord(b)) } };
   } catch {

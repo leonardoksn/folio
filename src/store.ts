@@ -124,7 +124,7 @@ const reqP = <T>(req: IDBRequest<T>): Promise<T> =>
 
 export async function persist(): Promise<boolean> {
   try {
-    if (navigator.storage && navigator.storage.persist) return await navigator.storage.persist();
+    if (navigator.storage?.persist) return await navigator.storage.persist();
   } catch {
     // (only a request: without it the browser may clear the data under pressure, and says so by refusing)
   }
@@ -136,7 +136,7 @@ export function listBooks(): Promise<BookMeta[]> {
 }
 
 // (`commit`: written even if the app is closed the next moment)
-const commit = (t: IDBTransaction) => t.commit && t.commit();
+const commit = (t: IDBTransaction) => t.commit?.();
 
 export function putBook(book: BookMeta): Promise<void> {
   return tx(['books'], 'readwrite', (t) => {
@@ -164,13 +164,13 @@ export function addBook(book: BookMeta, fileBlob: Blob, coverBlob?: Blob | null)
 
 export function getFile(id: string): Promise<Blob | undefined> {
   return tx(['files'], 'readonly', (t) => reqP<{ blob: Blob } | undefined>(t.objectStore('files').get(id))).then(
-    (r) => r && r.blob,
+    (r) => r?.blob,
   );
 }
 
 export function getCover(id: string): Promise<Blob | undefined> {
   return tx(['covers'], 'readonly', (t) => reqP<{ blob: Blob } | undefined>(t.objectStore('covers').get(id))).then(
-    (r) => r && r.blob,
+    (r) => r?.blob,
   );
 }
 
@@ -194,7 +194,7 @@ export async function getMarks(bookId: string): Promise<Map<number, Stroke[]>> {
     reqP<MarksRecord[]>(t.objectStore('marks').index('bookId').getAll(IDBKeyRange.only(bookId))),
   );
   const map = new Map<number, Stroke[]>();
-  for (const r of rows) if (r.strokes && r.strokes.length) map.set(r.page, r.strokes);
+  for (const r of rows) if (r.strokes?.length) map.set(r.page, r.strokes);
   return map;
 }
 
@@ -202,7 +202,7 @@ export function putMarks(bookId: string, page: number, strokes: readonly Stroke[
   const key = `${bookId}|${page}`;
   return tx(['marks'], 'readwrite', (t) => {
     const s = t.objectStore('marks');
-    if (!strokes || !strokes.length) s.delete(key);
+    if (!strokes?.length) s.delete(key);
     else s.put({ key, bookId, page, strokes: [...strokes] } satisfies MarksRecord);
     commit(t);
   });

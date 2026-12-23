@@ -84,7 +84,7 @@ describe('sanitizeBookRecord', () => {
       outline: [{ title: 'ok', page: null }],
       own: [[1, 2]],
     });
-    expect(out!.flagNames).toEqual({ '1': 'ok' });
+    expect(out?.flagNames).toEqual({ '1': 'ok' });
   });
 });
 
@@ -94,7 +94,7 @@ describe('openBackup', () => {
 
   it('keeps only the records that are books', async () => {
     const out = await openBackup(await archive({ folio: 1, books: [valid, { id: 'x' }, null] }));
-    expect(out!.lib.books).toEqual([valid]);
+    expect(out?.lib.books).toEqual([valid]);
   });
   it.each([{ books: [] }, { folio: 1 }, null, 'not json'])('is null for %o', async (lib) => {
     expect(await openBackup(await archive(lib))).toBeNull();
@@ -144,7 +144,7 @@ describe('backup round trip', () => {
     const restored = await restoreBackup(backup, []);
     expect(restored).toMatchObject({ joined: 0, lost: [], settings: true });
     expect(restored.added.map((m) => m.id)).toEqual(['one', 'two']);
-    expect(await (await store.getFile('one'))!.text()).toBe('pdf');
+    expect(await (await store.getFile('one'))?.text()).toBe('pdf');
     expect(await store.getMarks('one')).toEqual(new Map([[2, strokes]]));
     expect(settings.get('folio.theme')).toBe('dark');
     expect(settings.has('folio.hint.seen')).toBe(false);

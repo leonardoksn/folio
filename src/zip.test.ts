@@ -34,8 +34,8 @@ describe('zip / unzip', () => {
     expect(archive.type).toBe('application/zip');
     const out = await unzip(archive);
     expect([...out.keys()]).toEqual(['library.json', 'empty', 'PDFs/Ἰλιάς – é.bin']);
-    expect(await out.get('library.json')!.text()).toBe('{"a":1}');
-    expect(out.get('empty')!.size).toBe(0);
+    expect(await out.get('library.json')?.text()).toBe('{"a":1}');
+    expect(out.get('empty')?.size).toBe(0);
     expect(await bytes(out.get('PDFs/Ἰλιάς – é.bin')!)).toEqual(binary);
   });
 
@@ -78,7 +78,7 @@ describe('zip / unzip', () => {
   it('inflates squeezed entries', async () => {
     const plain = 'folio '.repeat(100);
     const out = await unzip(foreign('a.txt', deflateRawSync(plain), 8));
-    expect(await out.get('a.txt')!.text()).toBe(plain);
+    expect(await out.get('a.txt')?.text()).toBe(plain);
   });
 
   it('skips directories and methods it does not know', async () => {

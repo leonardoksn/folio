@@ -444,5 +444,5 @@ export function setBindingKind(m, kind) {
 /** Set (or clear) the artwork of a material. */
 export function setBindingArt(m, tex) {
   m.uniforms.art.value = tex || BLANK;
-  if (tex && tex.image) m.uniforms.artPx.value.set(1 / tex.image.width, 1 / tex.image.height);
+  if (tex?.image) m.uniforms.artPx.value.set(1 / tex.image.width, 1 / tex.image.height);
 }

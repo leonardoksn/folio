@@ -9,7 +9,7 @@ import { coverCut } from './text.js';
 import { chooseLook } from './textures.js';
 
 function newId() {
-  return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /**
@@ -46,12 +46,12 @@ export async function importFiles(
       skipped.push(file.name);
       continue;
     }
-    onProgress && onProgress(i, list.length, file.name);
+    onProgress?.(i, list.length, file.name);
     let doc = null;
     try {
       const buf = await file.arrayBuffer();
       doc = await openPdf(buf);
-      const fp = `${(doc.fingerprints && doc.fingerprints[0]) || ''}:${file.size}`;
+      const fp = `${doc.fingerprints?.[0] || ''}:${file.size}`;
       if (known.has(fp)) {
         skipped.push(file.name);
         if (byPrint.has(fp)) already.push({ meta: byPrint.get(fp), file });
@@ -85,7 +85,7 @@ export async function importFiles(
         look,
         shelf,
         shelfName,
-        section: (shelf && sectionFor && sectionFor(file)) || null,
+        section: (shelf && sectionFor?.(file)) || null,
         ...(order != null ? { order: order + i } : {}),
       };
       if (look.coverMode === 'image') meta.cut = await coverCut(doc).catch(() => undefined);
@@ -93,7 +93,7 @@ export async function importFiles(
       await store.addBook(meta, new Blob([buf], { type: 'application/pdf' }), coverBlob);
       known.add(fp);
       added.push(meta);
-      onAdded && onAdded(meta);
+      onAdded?.(meta);
     } catch (err) {
       console.error('import failed', file.name, err);
       failed.push(file.name);
