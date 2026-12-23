@@ -242,10 +242,22 @@ export class Words {
       const s = this.fan ? this.fan.s1 : this.s;
       const lo = 2 * s + this.d.from - 4;
       const hi = lo + 7;
+      // A page whose words aren't read yet is waited on once, not once per find on it: each wait marks again, and
+      // asking anew from there piled the waits up past counting.
+      const waiting = (f.waiting ??= new Set());
       f.hits.forEach((h, i) => {
         if (h.n < lo || h.n > hi) return;
-        const t = this.text.words(h.n, () => this.markFinds());
-        if (!t) return;
+        const t = this.text.words(h.n);
+        if (!t) {
+          if (!waiting.has(h.n)) {
+            waiting.add(h.n);
+            this.text.words(h.n, () => {
+              waiting.delete(h.n);
+              this.markFinds();
+            });
+          }
+          return;
+        }
         if (!out.has(h.n)) out.set(h.n, []);
         for (const b of boxes(t, h.a, h.b))
           out.get(h.n).push({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, on: i === f.at });
