@@ -6,10 +6,10 @@
 // leaves slide past each other as they must to stay as far apart as they are thick: so it is always exactly the leaves
 // it holds, it opens at the spine as a real one does, and nothing jumps as it leaves or lands.
 
-import { LV, NN, NR } from './airleaf.js';
+import { LV, NN, NR } from './airleaf.ts';
 import { clamp, easeInOutSine, lerp, smoothstep } from './anim.ts';
-import { layer, layerOf, NARC, STATIONS } from './block.js';
-import { clearLight } from './lightfield.js';
+import { layer, layerOf, NARC, STATIONS } from './block.ts';
+import { clearLight } from './lightfield.ts';
 import { Piece } from './openbook.js';
 
 const NC = NARC + 1;

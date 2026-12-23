@@ -1,5 +1,5 @@
 // Small things every part of the interface uses.
-import { ICON } from './icons.js';
+import { ICON } from './icons.ts';
 
 // (looked up by a name that may also be markup of its own, or nothing)
 const icons: Record<string, string | undefined> = ICON;

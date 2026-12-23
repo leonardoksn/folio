@@ -14,9 +14,9 @@ import { clamp } from './anim.ts';
 import { bindingKind, makeSkin, setBindingArt, setBindingKind } from './binding.js';
 import { PAGE_EDGE } from './bookmats.js';
 import { leavesOf } from './leaves.ts';
-import { makeGates } from './roomlight.js';
+import { makeGates } from './roomlight.ts';
 import { bandPicture } from './textures.js';
-import { knocked } from './years.js';
+import { knocked } from './years.ts';
 
 export const SHELF_SCALE = 0.8;
 

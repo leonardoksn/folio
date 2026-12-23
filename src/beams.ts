@@ -1,9 +1,10 @@
+// @ts-nocheck -- typed in the next commit
 // The patch of light a window throws, as it is this moment: leaves moving in front of the sun, rain running down the
 // glass. The layers are worked out ahead (tools/textures/light.py), each blurred as the sun's own disc blurs a thing at
 // its distance; here the graphics chip moves them and puts them together, a small picture a few times a second.
 
 import * as THREE from 'three';
-import { roomLight } from './roomlight.js';
+import { roomLight } from './roomlight.ts';
 
 const VERT = 'varying vec2 u;\nvoid main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const NOISE =

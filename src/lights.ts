@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // The six reading lights as light: where each stands or shines from, its colour and strength, how large it is, how it
 // lives (a flame leaning in a draught, a wick starving, a fire's slow swell, sun through moving leaves), and how dark it
 // leaves the room. The manager (lighting.js) places them and hands them on (roomlight.js); lampshow.js draws the

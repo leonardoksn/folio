@@ -11,11 +11,11 @@
 
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from './anim.ts';
-import { Beams } from './beams.js';
+import { Beams } from './beams.ts';
 import { lightUniforms } from './bookmats.js';
-import { makeLight } from './lights.js';
-import { roomUniforms } from './room.js';
-import { DAY, roomLight } from './roomlight.js';
+import { makeLight } from './lights.ts';
+import { roomUniforms } from './room.ts';
+import { DAY, roomLight } from './roomlight.ts';
 
 // ------------------------------------------------------------------ the lights on offer
 // settings: [min, max, default]. Only the candle has a timer; the rest switch on and off.

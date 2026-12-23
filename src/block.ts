@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // The shape of a bound block of leaves, open, shut or anywhere between: its cross-section, from which every part
 // of the book is built (openbook.js).
 //

@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { COMMON } from './bookmats.js';
-import { DAY, OPEN, PAST_RIMS_GLSL, ROOM_LIGHT_GLSL, roomLight, SOLE_GLSL } from './roomlight.js';
+import { DAY, OPEN, PAST_RIMS_GLSL, ROOM_LIGHT_GLSL, roomLight, SOLE_GLSL } from './roomlight.ts';
 
 const MAX = 24; // boxes at once
 const FLOORS = 3;

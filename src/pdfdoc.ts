@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // pdf.js wrapper: open documents, render pages to canvases through a single serial queue
 // (keeps memory flat on iPad), read metadata/outline, analyse cover colours.
 

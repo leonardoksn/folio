@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // Shared by the reader's modules: angles, the reading pitch, and scratch vectors (one frame's use).
 import * as THREE from 'three';
 

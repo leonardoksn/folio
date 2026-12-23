@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // What years and hands leave on a book: its age and its wear, as one history that every part of it shares.
 //
 //  - Air and light brown paper from its edges inward, unevenly, the leaves next to the boards most. Rust and mould make

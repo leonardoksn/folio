@@ -3,10 +3,10 @@
 // turns it, a touch catches it in the air, and landing, its free edge whips over. A jump over many leaves turns them as
 // one block (jump.js). Mixed into Reader (reader.js).
 
-import { NN } from './airleaf.js';
+import { NN } from './airleaf.ts';
 import { clamp, easeInOutSine, lerp, smoothDamp, smoothstep } from './anim.ts';
 import { bendLeaf, uncurled } from './bend.js';
-import { BlockShape, layer, layerOf, NARC, NLAY } from './block.js';
+import { BlockShape, layer, layerOf, NARC, NLAY } from './block.ts';
 import { Jump, jumpTime } from './jump.js';
 import { Leaf } from './leaf.js';
 

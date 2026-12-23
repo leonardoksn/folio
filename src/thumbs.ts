@@ -1,7 +1,8 @@
+// @ts-nocheck -- typed in the next commit
 // Small pictures of a book's pages, to find one by its looks (a scan often has no contents, but you know the page when you
 // see it). Every page that is read leaves one behind; the others are made when they come into view, and all of them are
 // kept (textstore.js). Mixed into Reader (reader.js).
-import { canvasToBlob, renderPageToCanvas, renderQueue } from './pdfdoc.js';
+import { canvasToBlob, renderPageToCanvas, renderQueue } from './pdfdoc.ts';
 import { getThumbs, putThumb } from './textstore.ts';
 
 const HIGH = 300; // px

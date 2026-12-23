@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // The words of a book: read once, page by page, from the PDF (a scan has them if it was put through text recognition),
 // kept, and searched the way a reader of old books looks for a word: Greek without its accents and breathings, ς as σ, v
 // as u and j as i, a word broken at the line's end as the whole word. For the pages you can see, also where every letter

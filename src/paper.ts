@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // Paper: what a book is printed on, and the state it is in.
 //
 // A paper is a type (book wove, bright offset, antique, laid, Bible, newsprint, coated): its own sheet, made fibre by

@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // A leaf in the air on screen: its points (bend.js puts them where they go), and what it does to the light.
 //
 // Light: between one sheet and the next (page, leaf, …, page) there is a pocket that is open at the head, the tail and
@@ -10,8 +11,8 @@
 
 import * as THREE from 'three';
 import { clamp, smoothstep } from './anim.ts';
-import { NARC, NLAY, STATIONS } from './block.js';
-import { ROWS, rowCoord } from './lightfield.js';
+import { NARC, NLAY, STATIONS } from './block.ts';
+import { ROWS, rowCoord } from './lightfield.ts';
 
 export const MAXL = 5; // leaves in the air at once that light and shade each other
 // the grid the light and the shadow see a leaf by: cells across it, small near the gutter, and up the page

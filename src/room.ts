@@ -1,10 +1,11 @@
+// @ts-nocheck -- typed in the next commit
 // What glossy things mirror: gold lettering, leather, brass, varnished wood, coated paper. A room worked out from the
 // same light that falls on everything (roomlight.js), so the two always agree: a pale ceiling and walls, a dark floor,
 // a window with its bars up to the left where the daylight comes from, and what a lamp lights up round its foot. (The
 // flames themselves are added where they stand, as highlights.) A rough surface sees all of it blurred.
 
 import * as THREE from 'three';
-import { roomLight } from './roomlight.js';
+import { roomLight } from './roomlight.ts';
 
 export const roomUniforms = {
   roomDome: roomLight.dome,

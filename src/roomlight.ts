@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // The light in the room, one state for everything that's drawn, in the room's own space (x right, y up, z toward
 // you): what's left of the day in the room, the window up to the left, and up to two lamps or flames. The lighting
 // manager sets it every frame. The books on the shelf (binding.js) and what they stand on (stage.js) read it as it
@@ -5,7 +6,7 @@
 // upright box, and what an upright box hides can be written down.
 
 import * as THREE from 'three';
-import { READ_PITCH } from './reader-common.js';
+import { READ_PITCH } from './reader-common.ts';
 
 const vec = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
 

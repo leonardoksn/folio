@@ -13,7 +13,7 @@ const {
   tiltShade,
   pointFactors,
   RANGES,
-} = await import('./ink.js');
+} = await import('./ink.ts');
 
 beforeEach(() => {
   for (const tool of ['pen', 'pencil', 'pink', 'yellow', 'eraser']) inkSettings.reset(tool);

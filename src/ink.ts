@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // Annotations: freehand highlighters (multiplied like real ink), a pen and a pencil, stored in page-relative
 // coordinates (u across, v down from the top), rendered into per-page overlay textures.
 //

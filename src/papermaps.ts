@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // The paper itself: each type's sheet as the mill made it, fibre by fibre (tools/textures/paper.py), kept as one grey
 // picture of heights. The graphics chip turns that into the maps the pages read (bookmats.js), once, when a type is
 // first wanted:
@@ -7,7 +8,7 @@
 // What age and hands do to it is in years.js.
 
 import * as THREE from 'three';
-import { Years } from './years.js';
+import { Years } from './years.ts';
 
 export const NEAR_CM = 6.4;
 export const FAR_CM = 20.5;

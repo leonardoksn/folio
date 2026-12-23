@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed in the next commit
 // The interface's icons: 24 × 24, drawn in currentColor with one round-ended line, at the weight iPad's own symbols have
 // beside text of this size. They stand only where the sign is one everybody knows; anything else is a picture of the
 // thing itself (ui-pictures.js) or a word. Every button keeps its name for VoiceOver, and a mouse's tooltip.
