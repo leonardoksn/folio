@@ -133,7 +133,11 @@ export class Input {
     window.addEventListener('resize', () => app.resize());
     // moved to another screen: the same size, but other pixels
     const watch = (): void =>
-      matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => (app.resize(), watch()), { once: true });
+      matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+        'change',
+        () => (app.resize(), watch()),
+        { once: true },
+      );
     watch();
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
@@ -146,7 +150,8 @@ export class Input {
     window.addEventListener('pointercancel', (e) => this.onPointerUp(e));
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     window.addEventListener('keydown', (e) => this.onKey(e));
-    for (const type of ['keydown', 'keyup'] as const) window.addEventListener(type, (e) => (this.ctrlDown = e.ctrlKey || e.metaKey), true);
+    for (const type of ['keydown', 'keyup'] as const)
+      window.addEventListener(type, (e) => (this.ctrlDown = e.ctrlKey || e.metaKey), true);
     window.addEventListener('blur', () => (this.ctrlDown = false));
     window.addEventListener('pagehide', () => app.saveNow());
     document.addEventListener('visibilitychange', () => {
@@ -202,7 +207,8 @@ export class Input {
       const files = [...(e.dataTransfer?.files || [])];
       const items = e.dataTransfer?.items;
       // a dropped folder becomes a shelf (the entries must be taken while the event lasts)
-      const walk = items && items.length && typeof items[0].webkitGetAsEntry === 'function' ? filesFromDrop(items) : null;
+      const walk =
+        items && items.length && typeof items[0].webkitGetAsEntry === 'function' ? filesFromDrop(items) : null;
       if (walk)
         walk
           .then(({ pairs, hasFolder }: { pairs: [File, string][]; hasFolder: boolean }) => {
@@ -226,7 +232,12 @@ export class Input {
   private onPointerDown(e: PointerEvent): void {
     const { app } = this;
     const { reader, ui, magnifier } = app;
-    if (reader.isOpen && ui.chromeHidden && (e.clientY < 70 || e.clientY > app.height - 90) && !reader.hitBook(e.clientX, e.clientY)) {
+    if (
+      reader.isOpen &&
+      ui.chromeHidden &&
+      (e.clientY < 70 || e.clientY > app.height - 90) &&
+      !reader.hitBook(e.clientX, e.clientY)
+    ) {
       ui.pokeChrome(); // a touch at the top or bottom edge brings the bars back (but a page's corner is there to be taken hold of)
       return;
     }
@@ -243,7 +254,11 @@ export class Input {
     if (magnifier.enabled && reader.isOpen && e.pointerType === 'touch' && !reader.tool) {
       // take hold of it where the finger is; anywhere else, it comes to the finger
       const on = magnifier.holds(e.clientX, e.clientY);
-      this.lens = { id: e.pointerId, dx: on ? magnifier.target.x - e.clientX : 0, dy: on ? magnifier.target.y - e.clientY : -70 };
+      this.lens = {
+        id: e.pointerId,
+        dx: on ? magnifier.target.x - e.clientX : 0,
+        dy: on ? magnifier.target.y - e.clientY : -70,
+      };
       magnifier.point(e.clientX + this.lens.dx, e.clientY + this.lens.dy);
       app.invalidate();
       return;
@@ -253,7 +268,21 @@ export class Input {
       return;
     }
     const now = performance.now();
-    const sp: ShelfPointer = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, moved: false, lx: e.clientX, ly: e.clientY, lt: now, vx: 0, vy: 0, type: e.pointerType, axis: null, lift: false };
+    const sp: ShelfPointer = {
+      id: e.pointerId,
+      x0: e.clientX,
+      y0: e.clientY,
+      t0: now,
+      moved: false,
+      lx: e.clientX,
+      ly: e.clientY,
+      lt: now,
+      vx: 0,
+      vy: 0,
+      type: e.pointerType,
+      axis: null,
+      lift: false,
+    };
     this.shelfPointer = sp;
     // press and hold a book to lift it and carry it to a new place
     clearTimeout(this.liftTimer);
@@ -271,7 +300,8 @@ export class Input {
   private onPointerMove(e: PointerEvent): void {
     const { app } = this;
     const { reader, magnifier, shelf } = app;
-    if (reader.isOpen && e.pointerType === 'mouse' && !e.buttons && (e.clientY < 80 || e.clientY > app.height - 110)) app.ui.pokeChrome();
+    if (reader.isOpen && e.pointerType === 'mouse' && !e.buttons && (e.clientY < 80 || e.clientY > app.height - 110))
+      app.ui.pokeChrome();
     if (magnifier.enabled && reader.isOpen) {
       if (this.lens && this.lens.id === e.pointerId) {
         magnifier.point(e.clientX + this.lens.dx, e.clientY + this.lens.dy);

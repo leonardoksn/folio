@@ -22,18 +22,24 @@ import * as store from './store.ts';
 import { fromFor, fromOf, relay } from './leaves.ts';
 import { openPdf, samplePages, TONE_V } from './pdfdoc.js';
 import { coverCut } from './text.js';
-import { GROUPS, ORDERS, layout as arrangeLayout, sortBooks, loadShelves, saveShelves, reconcileShelves, seedManualOrder, orderBetween } from './arrange.ts';
 import {
-  luminance,
-} from './textures.js';
+  GROUPS,
+  ORDERS,
+  layout as arrangeLayout,
+  sortBooks,
+  loadShelves,
+  saveShelves,
+  reconcileShelves,
+  seedManualOrder,
+  orderBetween,
+} from './arrange.ts';
+import { luminance } from './textures.js';
 import { PaperMaps } from './papermaps.js';
 import { reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear } from './paper.js';
 import { clamp, lerp } from './anim.ts';
 
 const DEG = Math.PI / 180;
 const FOV = 18;
-
-
 
 /**
  * A font face that failed to load (a hiccup while the offline cache was filling, say) stays failed for the
@@ -53,7 +59,11 @@ async function retryFailedFonts() {
     }
     for (const r of list) if (r.type === CSSRule.FONT_FACE_RULE) rules.push(r);
   }
-  const norm = (v) => String(v || '').replace(/['"]/g, '').trim().toLowerCase();
+  const norm = (v) =>
+    String(v || '')
+      .replace(/['"]/g, '')
+      .trim()
+      .toLowerCase();
   const jobs = [];
   for (const f of failed) {
     for (const r of rules) {
@@ -65,7 +75,11 @@ async function retryFailedFonts() {
       if (!m) continue;
       const url = new URL(m[2], r.parentStyleSheet.href || location.href).href;
       const range = st.getPropertyValue('unicode-range');
-      const face = new FontFace(f.family, `url(${url})`, { weight: f.weight, style: f.style, ...(range ? { unicodeRange: range } : {}) });
+      const face = new FontFace(f.family, `url(${url})`, {
+        weight: f.weight,
+        style: f.style,
+        ...(range ? { unicodeRange: range } : {}),
+      });
       document.fonts.add(face);
       jobs.push(face.load().catch(() => {}));
     }
@@ -136,7 +150,12 @@ class App {
 
   // ================================================================= renderer & scene
   initRenderer() {
-    const r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const r = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.setClearColor(0x000000, 0);
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -213,7 +232,8 @@ class App {
     this.camera.position.copy(this.cameraBase);
     this.camera.updateProjectionMatrix();
     if (this.stage) this.stage.stale = true;
-    this.magnifier && this.magnifier.setSize(w, h, this.renderer.getPixelRatio(), this.renderer.capabilities.maxTextureSize);
+    this.magnifier &&
+      this.magnifier.setSize(w, h, this.renderer.getPixelRatio(), this.renderer.capabilities.maxTextureSize);
     this.titles.layout();
     if (this.reader) this.reader.resize();
     if (this.ui) this.ui.placePop();
@@ -311,7 +331,8 @@ class App {
           const r = this.reader;
           if (cut) {
             cur.cut ??= cut;
-            if (r.isOpen && r.meta.id === cur.id) r.meta.cut = cur.cut; // (its pages stay where they are while you read)
+            if (r.isOpen && r.meta.id === cur.id)
+              r.meta.cut = cur.cut; // (its pages stay where they are while you read)
             else await this.lay(cur);
           }
           cur.inner ??= inner;
@@ -397,7 +418,13 @@ class App {
 
   /** Stand the books on the shelf as the current grouping and order say. */
   arrange(selectId = null, { animate = false } = {}) {
-    const L = arrangeLayout(this.metas, { group: this.group, order: this.sort, reverse: this.reverse, shelves: this.shelves, marks: this.marks });
+    const L = arrangeLayout(this.metas, {
+      group: this.group,
+      order: this.sort,
+      reverse: this.reverse,
+      shelves: this.shelves,
+      marks: this.marks,
+    });
     this.shelf.setLayout(L, selectId, { animate });
     this.titles.set(this.shelf.entries.map((e) => e.meta));
     this.ui.setSortLabel(this.arrangeLabel());
@@ -423,7 +450,9 @@ class App {
     if (patch.order) {
       if (patch.order === 'manual' && this.sort !== 'manual' && !this.metas.some((m) => m.order != null)) {
         // "My order" starts from the order the shelf shows now
-        store.putBooks(seedManualOrder(sortBooks(this.metas, this.sort, this.reverse, this.marks))).catch((e) => console.warn('save order', e));
+        store
+          .putBooks(seedManualOrder(sortBooks(this.metas, this.sort, this.reverse, this.marks)))
+          .catch((e) => console.warn('save order', e));
       }
       this.sort = patch.order;
       setPref('sort', this.sort);
@@ -823,7 +852,12 @@ class App {
     // pending open once the shelf has settled
     if (this.pending && this.pending.id && !this.pending.page && !this.reader.isOpen) {
       const e = this.shelf.entries[this.shelf.selected];
-      if (e && e.meta.id === this.pending.id && Math.abs(this.shelf.p - this.shelf.selected) < 0.02 && Math.abs(e.yaw) < 0.04) {
+      if (
+        e &&
+        e.meta.id === this.pending.id &&
+        Math.abs(this.shelf.p - this.shelf.selected) < 0.02 &&
+        Math.abs(e.yaw) < 0.04
+      ) {
         const at = this.pending.at ?? null;
         this.pending = null;
         this.reader.open(e, { at });
@@ -864,7 +898,14 @@ class App {
       this.renderer.setClearColor(this.palette.bg, 1);
       this.renderer.render(this.scene, cam);
       this.renderer.setClearColor(0x000000, 0);
-      if (this.magnifier.enabled && this.reader.isOpen) this.magnifier.render(this.renderer, this.scene, cam, this.stage.uniforms.under.value, this.reader.model.group.position.z);
+      if (this.magnifier.enabled && this.reader.isOpen)
+        this.magnifier.render(
+          this.renderer,
+          this.scene,
+          cam,
+          this.stage.uniforms.under.value,
+          this.reader.model.group.position.z,
+        );
     }
   }
 }
@@ -873,7 +914,10 @@ const app = new App();
 window.folio = app;
 app.init().catch((err) => {
   console.error(err);
-  document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;left:16px;bottom:60px;font:12px monospace">Could not start: ${String(err.message || err)}</p>`);
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<p style="position:fixed;left:16px;bottom:60px;font:12px monospace">Could not start: ${String(err.message || err)}</p>`,
+  );
 });
 
 // Offline support. Service workers need a secure context (https:// or localhost), and a build: `vite` serves the sources
@@ -881,8 +925,8 @@ app.init().catch((err) => {
 if ('serviceWorker' in navigator && window.isSecureContext) {
   if (import.meta.env.PROD && !new URLSearchParams(location.search).has('dev'))
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('service worker', err));
+  // ?dev: let go of a worker registered on an earlier visit, so its cache can't serve old files
   else
-    // ?dev: let go of a worker registered on an earlier visit, so its cache can't serve old files
     navigator.serviceWorker
       .getRegistrations()
       .then((regs) => regs.forEach((r) => r.unregister()))

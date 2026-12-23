@@ -159,7 +159,8 @@ export class Titles {
         pen.font = `${style} 400 100px ${FACES}`;
         return (pen.measureText(s).width * em) / 100;
       };
-      while (text.length > 12 && wide('normal', text) * 0.5 > most) text = text.slice(0, Math.floor(text.length * 0.92)).replace(/[\s,;:.–—-]+$/, '') + '…';
+      while (text.length > 12 && wide('normal', text) * 0.5 > most)
+        text = text.slice(0, Math.floor(text.length * 0.92)).replace(/[\s,;:.–—-]+$/, '') + '…';
       t.set = text;
       t.w = [wide('normal', text), wide('italic', text)];
       t.at = null; // where each letter begins: measured when it is drawn
@@ -226,7 +227,17 @@ export class Titles {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: { ...this.shared, run: v(), fold: v(), cardR: v(), cardI: v(), roman: { value: null }, italic: { value: null }, chosen: { value: 0 }, show: { value: 0 } },
+      uniforms: {
+        ...this.shared,
+        run: v(),
+        fold: v(),
+        cardR: v(),
+        cardI: v(),
+        roman: { value: null },
+        italic: { value: null },
+        chosen: { value: 0 },
+        show: { value: 0 },
+      },
     });
     t.mesh = new THREE.Mesh(g, mat);
     t.mesh.frustumCulled = false;
@@ -252,7 +263,8 @@ export class Titles {
     let busy = false;
     const was = this.away;
     if (this.away !== (reading ? 1 : 0)) {
-      this.away = dt > 0 ? smoothDamp(this.away, reading ? 1 : 0, this.awayV, reading ? 0.2 : 0.26, dt) : reading ? 1 : 0;
+      this.away =
+        dt > 0 ? smoothDamp(this.away, reading ? 1 : 0, this.awayV, reading ? 0.2 : 0.26, dt) : reading ? 1 : 0;
       if (Math.abs(this.away - (reading ? 1 : 0)) < 0.002) this.away = reading ? 1 : 0;
     }
     if (this.fresh > 0) {
@@ -339,12 +351,18 @@ export class Titles {
       const side = Math.sign(c) * (1 - t.f);
       const g = this.away;
       const size = t.size * (1 - 0.5 * g * t.f);
-      q.run.value.set(c - (t.long * size) / t.size / 2 + side * g * app.width * 0.35, size, g * t.f * em * 0.9 + this.fresh * -0.12 * em, deep);
+      q.run.value.set(
+        c - (t.long * size) / t.size / 2 + side * g * app.width * 0.35,
+        size,
+        g * t.f * em * 0.9 + this.fresh * -0.12 * em,
+        deep,
+      );
       q.show.value = lerp(pale, 1, t.f) * (1 - this.fresh) * (1 - smoothstep(0.1, t.f > 0.5 ? 0.95 : 0.7, g));
       q.chosen.value = t.f;
       t.mesh.visible = q.show.value > 0.004;
     }
-    for (let i = 0; i < n; i++) if ((i < from || i > to) && (list[i].mesh || list[i].tex[0] || list[i].tex[1])) this.drop(list[i]);
+    for (let i = 0; i < n; i++)
+      if ((i < from || i > to) && (list[i].mesh || list[i].tex[0] || list[i].tex[1])) this.drop(list[i]);
     return busy || made > 0 || this.waiting || was !== this.away;
   }
 

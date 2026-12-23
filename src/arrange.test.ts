@@ -26,7 +26,14 @@ beforeEach(() => {
   });
 });
 
-const book = (id: string, extra: Partial<BookMeta> = {}): BookMeta => ({ id, title: id, pages: 100, aspect: 0.7, addedAt: 0, ...extra });
+const book = (id: string, extra: Partial<BookMeta> = {}): BookMeta => ({
+  id,
+  title: id,
+  pages: 100,
+  aspect: 0.7,
+  addedAt: 0,
+  ...extra,
+});
 const ids = (list: readonly { id: string }[]) => list.map((m) => m.id);
 
 describe('titleKey', () => {
@@ -40,7 +47,8 @@ describe('titleKey', () => {
   ])('%s files under %s', (title, key) => expect(titleKey(title)).toBe(key));
 
   it("drops an elided l' article", () => expect(titleKey("L'Étranger")).toBe('Étranger'));
-  it('drops an elided article written with a typographic apostrophe', () => expect(titleKey('L’Étranger')).toBe('Étranger'));
+  it('drops an elided article written with a typographic apostrophe', () =>
+    expect(titleKey('L’Étranger')).toBe('Étranger'));
   it('keeps a word that only begins like an article', () => expect(titleKey('Lolita')).toBe('Lolita'));
 });
 
@@ -72,8 +80,24 @@ describe('status', () => {
 });
 
 describe('sortBooks', () => {
-  const a = book('a', { title: 'The Zebra', author: 'Ann Young', addedAt: 1, openedAt: 5, aspect: 0.8, pages: 50, order: 3 });
-  const b = book('b', { title: 'Apple 10', author: 'Bob Abel', addedAt: 2, openedAt: 9, aspect: 0.6, pages: 100, order: 1 });
+  const a = book('a', {
+    title: 'The Zebra',
+    author: 'Ann Young',
+    addedAt: 1,
+    openedAt: 5,
+    aspect: 0.8,
+    pages: 50,
+    order: 3,
+  });
+  const b = book('b', {
+    title: 'Apple 10',
+    author: 'Bob Abel',
+    addedAt: 2,
+    openedAt: 9,
+    aspect: 0.6,
+    pages: 100,
+    order: 1,
+  });
   const c = book('c', { title: 'Apple 9', author: 'Cid Abel', addedAt: 3, aspect: 0.6, pages: 300, order: 2 });
   const all = [a, b, c];
 
@@ -92,7 +116,13 @@ describe('sortBooks', () => {
   });
   it('puts colours around the wheel and neutrals last, light to dark', () => {
     const tint = (id: string, cloth: string) => book(id, { look: { cloth } });
-    const list = [tint('black', '#000'), tint('blue', '#0000ff'), tint('white', '#ffffff'), tint('green', '#00ff00'), tint('red', '#ff0000')];
+    const list = [
+      tint('black', '#000'),
+      tint('blue', '#0000ff'),
+      tint('white', '#ffffff'),
+      tint('green', '#00ff00'),
+      tint('red', '#ff0000'),
+    ];
     expect(ids(sortBooks(list, 'colour'))).toEqual(['red', 'green', 'blue', 'white', 'black']);
   });
   it('orders progress: reading (furthest first), unread, finished', () => {
@@ -153,7 +183,12 @@ describe('shelves', () => {
   });
   it('brings back shelves named only on books, once', () => {
     const shelves: ShelfRecord[] = [{ id: 'a', name: 'A' }];
-    const metas = [book('1', { shelf: 'a' }), book('2', { shelf: 'b', shelfName: 'B' }), book('3', { shelf: 'b' }), book('4', { shelf: 'c' })];
+    const metas = [
+      book('1', { shelf: 'a' }),
+      book('2', { shelf: 'b', shelfName: 'B' }),
+      book('3', { shelf: 'b' }),
+      book('4', { shelf: 'c' }),
+    ];
     expect(reconcileShelves(shelves, metas)).toBe(true);
     expect(shelves).toEqual([
       { id: 'a', name: 'A' },
@@ -166,7 +201,7 @@ describe('shelves', () => {
     expect(newShelfId()).toMatch(/^s-[0-9a-z]+$/);
     expect(newShelfId()).not.toBe(newShelfId());
   });
-  it('lists a shelf\'s sections in number order', () => {
+  it("lists a shelf's sections in number order", () => {
     const metas = [
       book('1', { shelf: 's', section: '10 Late' }),
       book('2', { shelf: 's', section: '2 Early' }),
@@ -181,7 +216,10 @@ describe('shelves', () => {
 describe('layout', () => {
   const sectionsBy = (metas: BookMeta[], group: string) => {
     const row = layout(metas, { group, order: 'title' }).rows[0];
-    return (row.sections ?? []).map((s: { label: string; from: number; to: number }) => [s.label, ids(row.metas.slice(s.from, s.to))]);
+    return (row.sections ?? []).map((s: { label: string; from: number; to: number }) => [
+      s.label,
+      ids(row.metas.slice(s.from, s.to)),
+    ]);
   };
 
   it('offers each group and order once', () => {
@@ -196,7 +234,12 @@ describe('layout', () => {
     expect(out.rows[0].sections).toBeNull();
   });
   it('groups by first letter without accents or articles, the rest under #', () => {
-    const metas = [book('1', { title: 'Émile' }), book('2', { title: 'The Europeans' }), book('3', { title: '1984' }), book('4', { title: 'Anna' })];
+    const metas = [
+      book('1', { title: 'Émile' }),
+      book('2', { title: 'The Europeans' }),
+      book('3', { title: '1984' }),
+      book('4', { title: 'Anna' }),
+    ];
     expect(sectionsBy(metas, 'letter')).toEqual([
       ['A', ['4']],
       ['E', ['1', '2']],
@@ -229,7 +272,12 @@ describe('layout', () => {
   });
   it('stacks your shelves, with loose and orphaned books at the end', () => {
     const shelves = [{ id: 's', name: 'Mine' }];
-    const metas = [book('a', { shelf: 's', section: 'Two' }), book('b', { shelf: 's', section: ' ' }), book('c'), book('d', { shelf: 'gone' })];
+    const metas = [
+      book('a', { shelf: 's', section: 'Two' }),
+      book('b', { shelf: 's', section: ' ' }),
+      book('c'),
+      book('d', { shelf: 'gone' }),
+    ];
     const out = layout(metas, { group: 'shelves', shelves });
     expect(out.mode).toBe('case');
     expect(out.rows.map((r: { label: string; metas: BookMeta[] }) => [r.label, ids(r.metas)])).toEqual([
@@ -254,7 +302,13 @@ describe('layout', () => {
 
 describe('colour order with a look from elsewhere', () => {
   it('sorts a cloth that is not a colour as grey instead of failing', () => {
-    const odd = (id: string, cloth: unknown): BookMeta => ({ id, title: id, pages: 1, aspect: 0.7, look: { cloth } as unknown as BookMeta['look'] });
+    const odd = (id: string, cloth: unknown): BookMeta => ({
+      id,
+      title: id,
+      pages: 1,
+      aspect: 0.7,
+      look: { cloth } as unknown as BookMeta['look'],
+    });
     const list = [odd('a', 42), odd('b', { r: 1 }), odd('c', '#ff0000'), odd('d', 'red')];
     expect(() => sortBooks(list, 'colour')).not.toThrow();
     expect(sortBooks(list, 'colour')).toHaveLength(4);

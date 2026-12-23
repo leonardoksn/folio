@@ -1,7 +1,18 @@
 // The tools in the tray, and what can be set about the one in hand: shown on a scrap of printed paper, in its own ink.
 import { ICON } from './icons.js';
 import { clamp } from './anim.ts';
-import { inkSettings, PEN_COLORS, MARKER_COLORS, PENCIL_COLORS, PENCIL_GRADES, RANGES, TOOL_KIND, makeStroke, drawStroke, pointFactors } from './ink.js';
+import {
+  inkSettings,
+  PEN_COLORS,
+  MARKER_COLORS,
+  PENCIL_COLORS,
+  PENCIL_GRADES,
+  RANGES,
+  TOOL_KIND,
+  makeStroke,
+  drawStroke,
+  pointFactors,
+} from './ink.js';
 import { $, choose, fill, slider } from './ui-common.ts';
 import { drawTool } from './ui-pictures.js';
 
@@ -27,7 +38,8 @@ export class InkUI {
           this.toolSettings(tool);
         }, HOLD);
       });
-      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => clearTimeout(timer));
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel'])
+        b.addEventListener(ev, () => clearTimeout(timer));
       b.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         clearTimeout(timer);
@@ -156,7 +168,8 @@ export class InkUI {
     const st = inkSettings.get(tool);
     const rng = RANGES[kind];
     const lead = inkSettings.pencilGrade();
-    const colours = kind === 'pen' ? PEN_COLORS : kind === 'pencil' ? PENCIL_COLORS : kind === 'marker' ? MARKER_COLORS : [];
+    const colours =
+      kind === 'pen' ? PEN_COLORS : kind === 'pencil' ? PENCIL_COLORS : kind === 'marker' ? MARKER_COLORS : [];
     const rgb = this.inkRgb(tool);
     const pop = $('ink-pop');
     pop.setAttribute('aria-label', NAMES[kind]);
@@ -165,16 +178,49 @@ export class InkUI {
       '<canvas id="ip-preview" aria-hidden="true"></canvas>',
       colours.length
         ? `<div class="inks" role="radiogroup" aria-label="Colour">${colours
-            .map((c) => `<button type="button" class="dot" role="radio" data-color="${c.id}" aria-checked="${c.id === st.color}" aria-label="${c.name}" title="${c.name}" style="background:${c.ui && kind === 'marker' ? c.ui : css(c.rgb || lead.rgb.map((v) => Math.round(v + (255 - v) * 0.18)))}"></button>`)
+            .map(
+              (c) =>
+                `<button type="button" class="dot" role="radio" data-color="${c.id}" aria-checked="${c.id === st.color}" aria-label="${c.name}" title="${c.name}" style="background:${c.ui && kind === 'marker' ? c.ui : css(c.rgb || lead.rgb.map((v) => Math.round(v + (255 - v) * 0.18)))}"></button>`,
+            )
             .join('')}${reset}</div>`
         : '',
       kind === 'pencil'
         ? `<div class="leads" role="radiogroup" aria-label="Lead">${PENCIL_GRADES.map((g) => `<button type="button" role="radio" data-grade="${g.id}" aria-checked="${g.id === st.grade}" aria-label="${g.name}" title="${g.name}"><canvas></canvas>${g.id}</button>`).join('')}</div>`
         : '',
-      slider({ k: 'size', min: rng.size[0], max: rng.size[1], step: 0.05, value: st.size, name: 'Thickness', cls: 'wedge' }).replace(/<\/div>$/, kind === 'eraser' ? `${reset}</div>` : '</div>'),
-      rng.opacity ? slider({ k: 'opacity', min: rng.opacity[0], max: rng.opacity[1], step: 0.05, value: st.opacity, name: 'Strength', style: `--tr:linear-gradient(90deg,${css(rgb, 0.25)},${css(rgb)})` }) : '',
-      kind !== 'eraser' ? slider({ k: 'pressure', min: 0, max: 1, step: 0.05, value: st.pressure, name: 'How much it follows your pressure', from: 'press' }) : '',
-      kind !== 'eraser' ? slider({ k: 'smooth', min: 0, max: 1, step: 0.05, value: st.smooth, name: 'Steadiness', from: 'steady' }) : '',
+      slider({
+        k: 'size',
+        min: rng.size[0],
+        max: rng.size[1],
+        step: 0.05,
+        value: st.size,
+        name: 'Thickness',
+        cls: 'wedge',
+      }).replace(/<\/div>$/, kind === 'eraser' ? `${reset}</div>` : '</div>'),
+      rng.opacity
+        ? slider({
+            k: 'opacity',
+            min: rng.opacity[0],
+            max: rng.opacity[1],
+            step: 0.05,
+            value: st.opacity,
+            name: 'Strength',
+            style: `--tr:linear-gradient(90deg,${css(rgb, 0.25)},${css(rgb)})`,
+          })
+        : '',
+      kind !== 'eraser'
+        ? slider({
+            k: 'pressure',
+            min: 0,
+            max: 1,
+            step: 0.05,
+            value: st.pressure,
+            name: 'How much it follows your pressure',
+            from: 'press',
+          })
+        : '',
+      kind !== 'eraser'
+        ? slider({ k: 'smooth', min: 0, max: 1, step: 0.05, value: st.smooth, name: 'Steadiness', from: 'steady' })
+        : '',
       kind === 'marker'
         ? `<div class="line"><div class="seg" role="radiogroup" aria-label="Tip" style="width:112px"><button type="button" role="radio" data-tip="chisel" aria-label="Chisel tip" title="Chisel tip">${ICON.chisel}</button><button type="button" role="radio" data-tip="round" aria-label="Round tip" title="Round tip">${ICON.round}</button></div><button type="button" class="ib toggle" data-lines="1" aria-pressed="${st.lines !== false}" aria-label="Keep to the lines of text" title="Keep to the lines of text">${ICON.lines}</button></div>`
         : '',
@@ -213,7 +259,11 @@ export class InkUI {
       x.font = `${(0.0225 * page).toFixed(1)}px "Folio Serif", Georgia, serif`;
       x.fillStyle = 'rgba(38,34,30,0.82)';
       x.textBaseline = 'middle';
-      const LINES = ['μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος', 'οὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,', 'πολλὰς δ’ ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν'];
+      const LINES = [
+        'μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος',
+        'οὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,',
+        'πολλὰς δ’ ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν',
+      ];
       LINES.forEach((t, i) => x.fillText(t, W * 0.045, H / 2 + (i - 1) * lh * 1.7));
     }
     if (kind === 'eraser') {
@@ -232,7 +282,8 @@ export class InkUI {
     for (let i = 0; i <= 110; i++) {
       const t = i / 110;
       const px = W * (0.07 + 0.86 * t);
-      const py = kind === 'marker' ? H / 2 + Math.sin(t * 7) * lh * 0.05 : H * (0.5 + 0.25 * Math.sin(t * Math.PI * turns));
+      const py =
+        kind === 'marker' ? H / 2 + Math.sin(t * 7) * lh * 0.05 : H * (0.5 + 0.25 * Math.sin(t * Math.PI * turns));
       // as a Pencil writes: light in, firm through the middle, lifting off
       const f = pointFactors(tool, 0.06 + 0.5 * Math.sin(Math.PI * clamp(t * 1.15, 0, 1)), sens);
       s.pts.push(px / page, py / page);

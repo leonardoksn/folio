@@ -32,7 +32,10 @@ export function alongLine(t, box, tool) {
   const lean = 0.05 * Math.sin(seed * 2.3);
   for (let i = 0; i <= n; i++) {
     const k = i / n;
-    s.pts.push(+(box.x0 + (box.x1 - box.x0) * k).toFixed(4), +(mid + line.h * (lean * (k - 0.5) + 0.022 * Math.sin(seed + i * 1.9))).toFixed(5));
+    s.pts.push(
+      +(box.x0 + (box.x1 - box.x0) * k).toFixed(4),
+      +(mid + line.h * (lean * (k - 0.5) + 0.022 * Math.sin(seed + i * 1.9))).toFixed(5),
+    );
     s.wf.push(+(1 + 0.02 * Math.sin(seed * 1.3 + i * 2.6)).toFixed(3));
   }
   s.t = plain(t.str.slice(box.a, box.b));
@@ -140,7 +143,13 @@ export class Words {
     const { P } = leaf;
     const at = (jj, ii, out) => out.fromArray(P, 3 * (jj * (NARC + 1) + ii));
     _a.set(0, 0, 0);
-    for (const [jj, ii, w] of [[j, i, (1 - fx) * (1 - fy)], [j, i + 1, fx * (1 - fy)], [j + 1, i, (1 - fx) * fy], [j + 1, i + 1, fx * fy]]) _a.addScaledVector(at(jj, ii, _b), w);
+    for (const [jj, ii, w] of [
+      [j, i, (1 - fx) * (1 - fy)],
+      [j, i + 1, fx * (1 - fy)],
+      [j + 1, i, (1 - fx) * fy],
+      [j + 1, i + 1, fx * fy],
+    ])
+      _a.addScaledVector(at(jj, ii, _b), w);
     leaf.mesh.updateWorldMatrix(true, false);
     this.app.camera.updateMatrixWorld(); // (as the next frame will show it, not the last one)
     _a.applyMatrix4(leaf.mesh.matrixWorld).project(this.app.camera);
@@ -210,7 +219,8 @@ export class Words {
     if (!hit) return;
     const see = (t) => {
       const box = boxes(t, hit.a, hit.b)[0];
-      if (box && this.search === f && f.hits[f.at] === hit) this.lookAt(hit.n, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
+      if (box && this.search === f && f.hits[f.at] === hit)
+        this.lookAt(hit.n, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
     };
     const t = this.text.words(hit.n, see);
     if (t) see(t);
@@ -237,7 +247,8 @@ export class Words {
         const t = this.text.words(h.n, () => this.markFinds());
         if (!t) return;
         if (!out.has(h.n)) out.set(h.n, []);
-        for (const b of boxes(t, h.a, h.b)) out.get(h.n).push({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, on: i === f.at });
+        for (const b of boxes(t, h.a, h.b))
+          out.get(h.n).push({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, on: i === f.at });
       });
     }
     this.ink.setFinds(out);
@@ -251,7 +262,14 @@ export class Words {
     if (!hit || this.tool || this.fan || !this.text) return;
     this.text.words(hit.page); // (have its words ready by then)
     this.holdT = setTimeout(() => {
-      if (!this.active || this.phase !== 'reading' || this.pointers.size !== 1 || !this.pointers.has(p.id) || Math.hypot(p.x - p.x0, p.y - p.y0) > STILL) return;
+      if (
+        !this.active ||
+        this.phase !== 'reading' ||
+        this.pointers.size !== 1 ||
+        !this.pointers.has(p.id) ||
+        Math.hypot(p.x - p.x0, p.y - p.y0) > STILL
+      )
+        return;
       const t = this.text.words(hit.page);
       const at = letterAt(t, hit.u, hit.v, 0.5);
       const w = at && wordAt(t, at.i);
@@ -273,7 +291,14 @@ export class Words {
     if (!wash.length) return this.dropPicked();
     const last = wash[wash.length - 1];
     this.picked.wash = wash;
-    this.ink.setOver({ page, wash, ends: [{ x: wash[0].x0, y0: wash[0].y0, y1: wash[0].y1 }, { x: last.x1, y0: last.y0, y1: last.y1 }] });
+    this.ink.setOver({
+      page,
+      wash,
+      ends: [
+        { x: wash[0].x0, y0: wash[0].y0, y1: wash[0].y1 },
+        { x: last.x1, y0: last.y0, y1: last.y1 },
+      ],
+    });
     this.app.ui.hidePicked();
     this.app.invalidate();
   }
@@ -302,7 +327,10 @@ export class Words {
     const last = wash[wash.length - 1];
     let best = null;
     let far = GRIP;
-    [[wash[0].x0, wash[0].y0], [last.x1, last.y1]].forEach(([u, v], k) => {
+    [
+      [wash[0].x0, wash[0].y0],
+      [last.x1, last.y1],
+    ].forEach(([u, v], k) => {
       const q = this.pagePx(P.page, u, v);
       const d = q ? Math.hypot(q[0] - x, q[1] - y) : Infinity;
       if (d >= far) return;
@@ -326,7 +354,12 @@ export class Words {
     if (!P) return null;
     const out = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
     for (const w of P.wash)
-      for (const [u, v] of [[w.x0, w.y0], [w.x1, w.y0], [w.x0, w.y1], [w.x1, w.y1]]) {
+      for (const [u, v] of [
+        [w.x0, w.y0],
+        [w.x1, w.y0],
+        [w.x0, w.y1],
+        [w.x1, w.y1],
+      ]) {
         const q = this.pagePx(P.page, u, v);
         if (!q) return null;
         out.l = Math.min(out.l, q[0]);
@@ -346,7 +379,10 @@ export class Words {
   markPicked(tool) {
     const P = this.picked;
     if (!P) return;
-    this.ink.addStrokes(P.page, boxes(P.t, P.a, P.b).map((b) => alongLine(P.t, b, tool)));
+    this.ink.addStrokes(
+      P.page,
+      boxes(P.t, P.a, P.b).map((b) => alongLine(P.t, b, tool)),
+    );
     this.dropPicked();
     this.updateBar();
   }

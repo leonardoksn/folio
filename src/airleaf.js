@@ -366,7 +366,11 @@ export class LeafLight {
       const l = rig.points.filter((p) => (p.group || 0) === g);
       if (!l.length) return null;
       const p = l.reduce((t, q) => t + q.power, 0);
-      return { pos: [0, 1, 2].map((k) => l.reduce((t, q) => t + q.pos[k] * q.power, 0) / p), power: p, soft: l[0].soft || 0.05 };
+      return {
+        pos: [0, 1, 2].map((k) => l.reduce((t, q) => t + q.pos[k] * q.power, 0) / p),
+        power: p,
+        soft: l[0].soft || 0.05,
+      };
     });
   }
 
@@ -564,7 +568,8 @@ export class LeafLight {
           } else [dx, dy, dz] = key.dir;
           v = 1;
           if (dx * nx + dy * ny + dz * nz > -0.3) {
-            if (page) v = smoothstep(0.2, 0.8, f[q]); // (only for its shine: the shadow on it is drawn, LeafShade)
+            if (page)
+              v = smoothstep(0.2, 0.8, f[q]); // (only for its shine: the shadow on it is drawn, LeafShade)
             else {
               v = this.past(px, py, pz, dx, dy, dz, soft);
               // a leaf standing on the light's side of this one
@@ -749,7 +754,13 @@ export class LeafShade {
   constructor(halfW = 24, halfH = 17) {
     this.half = new THREE.Vector2(halfW, halfH);
     this.at = new THREE.Vector4(halfW, halfH, 0, 0); // … and how far shadows slide per cm further down
-    this.target = new THREE.WebGLRenderTarget(384, 272, { samples: 4, depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.target = new THREE.WebGLRenderTarget(384, 272, {
+      samples: 4,
+      depthBuffer: true,
+      generateMipmaps: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+    });
     const g = new THREE.InstancedBufferGeometry();
     this.pos = new Float32Array(MAXL * NN * 3);
     this.off = new Float32Array(MAXL * NN); // how much a point counts: what lies on its stack shades no more than the stack does
@@ -763,7 +774,13 @@ export class LeafShade {
           idx.push(a, a + 1, a + N1 + 1, a, a + N1 + 1, a + N1);
         }
     g.setIndex(idx);
-    g.setAttribute('pass', new THREE.InstancedBufferAttribute(new Float32Array(PASSES).map((_, i) => i), 1));
+    g.setAttribute(
+      'pass',
+      new THREE.InstancedBufferAttribute(
+        new Float32Array(PASSES).map((_, i) => i),
+        1,
+      ),
+    );
     this.lights = Array.from({ length: PASSES }, () => new THREE.Vector4());
     this.geometry = g;
     this.material = new THREE.ShaderMaterial({
@@ -831,13 +848,30 @@ void main() {
         const p = place ? l.pos : l.dir;
         // (more lights than the rig lists: scattered round each of its own)
         const t = i * 2.399963;
-        const r = Math.sqrt((((i / list.length) | 0) + 0.5) / Math.ceil(n / list.length)) * (place ? l.size || 0.5 : (l.soft || 0.1) * 0.8);
-        v.set(p[0] + Math.cos(t) * r, p[1] + Math.sin(t) * r, p[2] + (place ? Math.sin(t * 1.7) * r : 0), place ? 1 : 0);
+        const r =
+          Math.sqrt((((i / list.length) | 0) + 0.5) / Math.ceil(n / list.length)) *
+          (place ? l.size || 0.5 : (l.soft || 0.1) * 0.8);
+        v.set(
+          p[0] + Math.cos(t) * r,
+          p[1] + Math.sin(t) * r,
+          p[2] + (place ? Math.sin(t * 1.7) * r : 0),
+          place ? 1 : 0,
+        );
       }
     };
     put(0, KEYS, rig.key, false);
-    put(KEYS, FLAMES, rig.points.filter((l) => !l.group), true);
-    put(KEYS + FLAMES, FLAMES, rig.points.filter((l) => l.group), true);
+    put(
+      KEYS,
+      FLAMES,
+      rig.points.filter((l) => !l.group),
+      true,
+    );
+    put(
+      KEYS + FLAMES,
+      FLAMES,
+      rig.points.filter((l) => l.group),
+      true,
+    );
     let x = 0;
     let y = 0;
     let z = 0;
@@ -862,7 +896,13 @@ void main() {
         for (let i = 0; i <= NU; i++) {
           const a = j * N1 + i;
           const C = rest.col[p[a * 3] < 0 ? 1 : 0];
-          this.off[l * NN + a] = (sheets[l].shade ?? 1) * smoothstep(0.16, 0.5, Math.hypot(p[a * 3] - C[i * 2], p[a * 3 + 2] - C[i * 2 + 1], p[a * 3 + 1] - (j / NV - 0.5) * sheets[l].H));
+          this.off[l * NN + a] =
+            (sheets[l].shade ?? 1) *
+            smoothstep(
+              0.16,
+              0.5,
+              Math.hypot(p[a * 3] - C[i * 2], p[a * 3 + 2] - C[i * 2 + 1], p[a * 3 + 1] - (j / NV - 0.5) * sheets[l].H),
+            );
         }
     }
     this.geometry.attributes.position.needsUpdate = true;

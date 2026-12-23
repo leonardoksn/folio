@@ -3,7 +3,17 @@
 // ahead are got ready while you read, and what is done is kept (pagestore.js). Mixed into Reader (reader.js).
 import { canvasTexture } from './textures.js';
 import { clamp } from './anim.ts';
-import { canvasToBlob, innerMargin, innerOf, marginTone, openPdf, renderPageToCanvas, renderQueue, TONE_V, toneOf } from './pdfdoc.js';
+import {
+  canvasToBlob,
+  innerMargin,
+  innerOf,
+  marginTone,
+  openPdf,
+  renderPageToCanvas,
+  renderQueue,
+  TONE_V,
+  toneOf,
+} from './pdfdoc.js';
 import { firstInside, onRight } from './leaves.ts';
 import * as pagestore from './pagestore.ts';
 import * as store from './store.ts';
@@ -21,11 +31,16 @@ export class Pages {
     this.ageLeaf(leaf);
   }
 
-
   /** What a page says about its book, if that isn't known yet (samplePages, in the background, usually saw to it). */
   samplePage(canvas, n) {
     this.sampleScanTone(canvas, n);
-    if (this.meta.inner != null || !this.innerSamples || n < Math.min(9, this.d.pages / 8) || this.innerSamples.some(([p]) => p === n)) return;
+    if (
+      this.meta.inner != null ||
+      !this.innerSamples ||
+      n < Math.min(9, this.d.pages / 8) ||
+      this.innerSamples.some(([p]) => p === n)
+    )
+      return;
     try {
       this.innerSamples.push([n, innerMargin(canvas, onRight(this.d.from, n))]);
     } catch {
@@ -38,13 +53,18 @@ export class Pages {
     this.app.invalidate(); // (its fold eases to that: Reader.dive)
   }
 
-
   /**
    * A scan shows its own paper: measure it on the first few pages (the margins' colour, not the ink or a dark
    * scanner border) so the paper isn't tinted and toned twice. Stored with the book; white pages count too.
    */
   sampleScanTone(canvas, n) {
-    if ((this.meta.pageTone && this.meta.toneV >= TONE_V) || n < Math.min(9, this.d.pages / 8) || !this.scanSamples || this.scanSamples.length >= 3) return;
+    if (
+      (this.meta.pageTone && this.meta.toneV >= TONE_V) ||
+      n < Math.min(9, this.d.pages / 8) ||
+      !this.scanSamples ||
+      this.scanSamples.length >= 3
+    )
+      return;
     try {
       const t = marginTone(canvas);
       if (t) this.scanSamples.push(t);
@@ -58,12 +78,10 @@ export class Pages {
     this.applyPaper();
   }
 
-
   refreshLeafTexturesFor(page) {
     const leaf = this.leafOf.get(this.leafWith(page));
     if (leaf) this.assignLeafTextures(leaf);
   }
-
 
   refreshAllLeafTextures() {
     if (!this.active) return;
@@ -71,12 +89,10 @@ export class Pages {
     this.app.invalidate();
   }
 
-
   onInkChanged(page) {
     this.refreshLeafTexturesFor(page);
     this.app.invalidate();
   }
-
 
   // =============================================================== page textures
   computeTexHeight() {
@@ -86,12 +102,16 @@ export class Pages {
     // how high a page stands on the screen, in its pixels; an image made just that size would be blurred once more as it
     // is laid on the tilted page, so it is made finer
     const fit = this.readFit();
-    const onScreen = ((this.d.Hp * fit.scale) / (2 * Math.tan((app.camera.fov * Math.PI) / 360) * fit.dist)) * app.height * app.renderer.getPixelRatio();
+    const onScreen =
+      ((this.d.Hp * fit.scale) / (2 * Math.tan((app.camera.fov * Math.PI) / 360) * fit.dist)) *
+      app.height *
+      app.renderer.getPixelRatio();
     // (a page alone fills the screen: finer than this it needn't be, and the images are large)
-    this.texH = Math.round(clamp(this.alone ? Math.max(onScreen * FINER, onScreen * this.alone * 1.25) : onScreen * FINER, 1600, max));
+    this.texH = Math.round(
+      clamp(this.alone ? Math.max(onScreen * FINER, onScreen * this.alone * 1.25) : onScreen * FINER, 1600, max),
+    );
     this.texMax = max;
   }
-
 
   pageTexture(n) {
     const rec = this.pages.get(n);
@@ -99,7 +119,6 @@ export class Pages {
     this.requestPage(n, 3);
     return this.placeholder;
   }
-
 
   /** Have page n's image ready, at least this high; one kept from another time comes at once. */
   requestPage(n, priority = 2, height = this.texH) {
@@ -182,7 +201,9 @@ export class Pages {
           this.heavy = true;
           this.moreHands();
           const blob = canvasToBlob(canvas, 'image/jpeg', 0.93); // (as the canvas is now: it may be let go of right after)
-          blob.then((b) => b && pagestore.put(meta.id, n, height, b)).then((ok) => ok && this.visit === visit && this.kept.set(n, height));
+          blob
+            .then((b) => b && pagestore.put(meta.id, n, height, b))
+            .then((ok) => ok && this.visit === visit && this.kept.set(n, height));
         }
         return canvas;
       },
@@ -210,7 +231,8 @@ export class Pages {
    * needs the file in memory once more, so not for the very large ones.
    */
   async moreHands() {
-    if (this.docs.length > 1 || this.hiring || this.meta.size > 150e6 || (navigator.hardwareConcurrency || 4) < 4) return;
+    if (this.docs.length > 1 || this.hiring || this.meta.size > 150e6 || (navigator.hardwareConcurrency || 4) < 4)
+      return;
     this.hiring = true;
     const { visit } = this;
     try {
@@ -247,7 +269,6 @@ export class Pages {
     });
   }
 
-
   prefetchSpread(s, priority = 1) {
     const l = 2 * s + this.d.from - 1;
     const r = l + 1;
@@ -266,7 +287,6 @@ export class Pages {
     if (this.search) this.markFinds();
     this.readyWords();
   }
-
 
   evictPages() {
     // ink layers (two page-sized canvases each) only for the pages on the leaves in use
@@ -293,7 +313,6 @@ export class Pages {
     }
   }
 
-
   onZoomSettled() {
     if (!this.doc) return;
     const glass = this.app.magnifier.enabled ? 1.9 : 1;
@@ -306,5 +325,4 @@ export class Pages {
       this.requestPage(l + 1, 0, want);
     }
   }
-
 }

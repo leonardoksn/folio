@@ -13,7 +13,13 @@ vi.stubGlobal('localStorage', {
   clear: () => memory.clear(),
 });
 
-const book = (id: string, over: Partial<BookMeta> = {}): BookMeta => ({ id, title: id, pages: 10, aspect: 0.7, ...over });
+const book = (id: string, over: Partial<BookMeta> = {}): BookMeta => ({
+  id,
+  title: id,
+  pages: 10,
+  aspect: 0.7,
+  ...over,
+});
 
 function setup(shelves: ShelfRecord[] = [], metas: BookMeta[] = []) {
   const host = { shelves, metas, relayout: vi.fn() };
@@ -107,7 +113,13 @@ describe('Bookcase', () => {
 
   it('leaves the section behind when the book changes shelves', async () => {
     const a = book('a', { shelf: 's1', shelfName: 'S', section: 'Part' });
-    const { bookcase } = setup([{ id: 's1', name: 'S' }, { id: 's2', name: 'T' }], [a]);
+    const { bookcase } = setup(
+      [
+        { id: 's1', name: 'S' },
+        { id: 's2', name: 'T' },
+      ],
+      [a],
+    );
     await bookcase.setBookShelf(a, 's2');
     expect(a).toMatchObject({ shelf: 's2', section: null });
   });

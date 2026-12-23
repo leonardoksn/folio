@@ -134,7 +134,11 @@ export function pressureFactor(kind, p, sens) {
   const q = Math.pow(Math.min(1, Math.max(0, p)), 0.8);
   // a lead hardly spreads when pressed: the pencil mostly gets darker (see pencilDensity), a little wider
   const f =
-    kind === 'pen' ? Math.min(2.2, 0.15 + 2.0 * q) : kind === 'pencil' ? Math.min(1.5, 0.7 + 0.8 * q) : Math.min(1.45, 0.55 + 0.95 * q);
+    kind === 'pen'
+      ? Math.min(2.2, 0.15 + 2.0 * q)
+      : kind === 'pencil'
+        ? Math.min(1.5, 0.7 + 0.8 * q)
+        : Math.min(1.45, 0.55 + 0.95 * q);
   return 1 + (f - 1) * sens;
 }
 
@@ -175,7 +179,17 @@ export function makeStroke(tool, settings = inkSettings) {
   if (kind === 'pencil') {
     const g = settings.pencilGrade();
     const col = settings.pencilColor();
-    return { tool, g: g.id, c: col.rgb || g.rgb, a: col.a || g.a, w: round5((g.w / 1024) * st.size), tip: 'round', pts: [], wf: [], gf: [] };
+    return {
+      tool,
+      g: g.id,
+      c: col.rgb || g.rgb,
+      a: col.a || g.a,
+      w: round5((g.w / 1024) * st.size),
+      tip: 'round',
+      pts: [],
+      wf: [],
+      gf: [],
+    };
   }
   const col = settings.markerColor(tool);
   return {
@@ -248,7 +262,17 @@ export class InkLayer {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
       // read back in small pieces while writing (see flush): keep it where reading back is cheap
-      l = { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }), base: null, bctx: null, tex, dirty: true, baseDirty: true, full: true, rect: null };
+      l = {
+        canvas,
+        ctx: canvas.getContext('2d', { willReadFrequently: true }),
+        base: null,
+        bctx: null,
+        tex,
+        dirty: true,
+        baseDirty: true,
+        full: true,
+        rect: null,
+      };
       this.layers.set(page, l);
       this.onDirty && this.onDirty(page);
     }
@@ -260,7 +284,8 @@ export class InkLayer {
     this.fine = new Set(pages);
     for (const [page, l] of this.layers) {
       const w = this.fine.has(page) ? FINE : WIDE;
-      if (l.canvas.width === w || (this.live && this.live.page === page) || (this.over && this.over.page === page)) continue;
+      if (l.canvas.width === w || (this.live && this.live.page === page) || (this.over && this.over.page === page))
+        continue;
       l.canvas.width = w;
       l.canvas.height = Math.round(w / this.aspect);
       this.dropBase(l);
@@ -445,7 +470,8 @@ export class InkLayer {
     const was = this.finds;
     const say = (f) => (f ? f.map((b) => `${b.x0.toFixed(4)},${b.y0.toFixed(4)},${b.on ? 1 : 0}`).join('|') : '');
     this.finds = finds;
-    for (const page of new Set([...was.keys(), ...finds.keys()])) if (say(was.get(page)) !== say(finds.get(page))) this.invalidate(page);
+    for (const page of new Set([...was.keys(), ...finds.keys()]))
+      if (say(was.get(page)) !== say(finds.get(page))) this.invalidate(page);
   }
 
   /** What lies over a page's marks for now: { page, wash, ends, strokes }, or null. Only where it changed is redrawn. */
@@ -670,7 +696,10 @@ export class InkLayer {
   /** Saved after a short pause, not between two strokes of a word; at once if the app is already out of sight. */
   save(page) {
     clearTimeout(this.saveTimers.get(page));
-    this.saveTimers.set(page, setTimeout(() => this.put(page), 350));
+    this.saveTimers.set(
+      page,
+      setTimeout(() => this.put(page), 350),
+    );
     if (document.hidden) this.saveNow();
   }
 
@@ -738,7 +767,8 @@ function overBox(o, aspect) {
     add({ x0: b.x0 - h, x1: b.x1 + h, y0: b.y0 - 0.6 * h, y1: b.y1 + 0.6 * h });
   }
   for (const s of o.strokes || [])
-    for (let i = 0; i < s.pts.length; i += 2) add({ x0: s.pts[i] - s.w, x1: s.pts[i] + s.w, y0: s.pts[i + 1] - s.w * aspect, y1: s.pts[i + 1] + s.w * aspect });
+    for (let i = 0; i < s.pts.length; i += 2)
+      add({ x0: s.pts[i] - s.w, x1: s.pts[i] + s.w, y0: s.pts[i + 1] - s.w * aspect, y1: s.pts[i + 1] + s.w * aspect });
   return r || { x0: 0, x1: 0, y0: 0, y1: 0 };
 }
 
@@ -938,7 +968,8 @@ export function strokePolygons(s, W, H) {
   const n = xs.length;
   if (tip === 'chisel') {
     if (n === 1) polys.push(hull(nibCorners(xs[0], ys[0], rs[0])));
-    for (let i = 0; i + 1 < n; i++) polys.push(hull(nibCorners(xs[i], ys[i], rs[i]).concat(nibCorners(xs[i + 1], ys[i + 1], rs[i + 1]))));
+    for (let i = 0; i + 1 < n; i++)
+      polys.push(hull(nibCorners(xs[i], ys[i], rs[i]).concat(nibCorners(xs[i + 1], ys[i + 1], rs[i + 1]))));
   } else {
     if (n === 1) polys.push(circlePoly(xs[0], ys[0], rs[0]));
     for (let i = 0; i + 1 < n; i++) polys.push(capsulePoly(xs[i], ys[i], rs[i], xs[i + 1], ys[i + 1], rs[i + 1]));
@@ -1040,7 +1071,10 @@ function drawGraphite(ctx, s, look, W, H, clip) {
       const m = Math.max(rs[i], rs[i + 1]) * pass.r + 1;
       if (Math.max(xs[i], xs[i + 1]) + m < x0 || Math.min(xs[i], xs[i + 1]) - m > x1) continue;
       if (Math.max(ys[i], ys[i + 1]) + m < y0 || Math.min(ys[i], ys[i + 1]) - m > y1) continue;
-      add(step(((ds[i] + ds[i + 1]) / 2) * pass.d), capsulePoly(xs[i], ys[i], rs[i] * pass.r, xs[i + 1], ys[i + 1], rs[i + 1] * pass.r));
+      add(
+        step(((ds[i] + ds[i + 1]) / 2) * pass.d),
+        capsulePoly(xs[i], ys[i], rs[i] * pass.r, xs[i + 1], ys[i + 1], rs[i + 1] * pass.r),
+      );
     }
     bins.forEach((polys, k) => {
       if (!polys) return;

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { firstInside, fromFor, fromOf, leavesOf, moved, onRight, pageOf, pagesAt, readTo, relay, spreadOf } from './leaves.ts';
+import {
+  firstInside,
+  fromFor,
+  fromOf,
+  leavesOf,
+  moved,
+  onRight,
+  pageOf,
+  pagesAt,
+  readTo,
+  relay,
+  spreadOf,
+} from './leaves.ts';
 
 type Meta = Parameters<typeof relay>[0];
 const book = (extra: Partial<Meta> = {}): Meta => ({ pages: 10, ...extra });

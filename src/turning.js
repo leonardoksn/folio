@@ -169,7 +169,16 @@ export class Turning {
     });
     if (f) {
       // the block's two faces (the one nearer the right-hand side first)
-      const faces = f.dir > 0 ? [[1, f.kMax], [0, f.kMin]] : [[0, f.kMax], [1, f.kMin]];
+      const faces =
+        f.dir > 0
+          ? [
+              [1, f.kMax],
+              [0, f.kMin],
+            ]
+          : [
+              [0, f.kMax],
+              [1, f.kMin],
+            ];
       faces.forEach(([which, k], i) => {
         const leaf = this.leafFor(f.count > 1 ? k : f.kMin);
         leaf.fly(i, i);
@@ -242,7 +251,13 @@ export class Turning {
     const before = this.flights[n - 1];
     const age = before && before.mode === 'auto' ? Math.min(0, before.age - APART) : 0;
     // a light leaf floats down a little longer, a heavy one falls sooner
-    this.flights.push(this.flight(k, dir, 'auto', { age, dur: TURN * clamp(1 + 0.12 * (this.phys.airy - 1), 0.88, 1.2), curl: uncurled(-0.3, 0.6) }));
+    this.flights.push(
+      this.flight(k, dir, 'auto', {
+        age,
+        dur: TURN * clamp(1 + 0.12 * (this.phys.airy - 1), 0.88, 1.2),
+        curl: uncurled(-0.3, 0.6),
+      }),
+    );
     this.turning(this.flights[n]);
     this.app.ui.restChrome(); // reading on: the bars step aside
     this.app.lighting.gust(dir, 0.8);
@@ -256,7 +271,20 @@ export class Turning {
    * a few that flick over quickly, 'drag' it's in a hand, 'settle' it has been let go and falls to `goal`.
    */
   flight(k, dir, mode, more) {
-    return { k, dir, mode, t: dir > 0 ? 0 : 1, tv: { v: 0 }, goal: dir > 0 ? 1 : 0, bend: 0, age: 0, speed: 1, brake: false, done: false, ...more };
+    return {
+      k,
+      dir,
+      mode,
+      t: dir > 0 ? 0 : 1,
+      tv: { v: 0 },
+      goal: dir > 0 ? 1 : 0,
+      bend: 0,
+      age: 0,
+      speed: 1,
+      brake: false,
+      done: false,
+      ...more,
+    };
   }
 
   /** The suppleness of the open book's paper (paper.js; 1: book wove), and how it moves. */
@@ -281,7 +309,13 @@ export class Turning {
       const gap = count > 1 ? 0.055 + 0.06 / (count - 1) : 0;
       for (let i = 0; i < count; i++) {
         const k = dir > 0 ? s0 + i : s0 - 1 - i;
-        this.flights.push(this.flight(k, dir, count > 1 ? 'fan' : 'auto', { age: -i * gap, dur: count > 1 ? 0.52 : TURN, curl: uncurled(count > 1 ? -0.25 : -0.3, 0.6) }));
+        this.flights.push(
+          this.flight(k, dir, count > 1 ? 'fan' : 'auto', {
+            age: -i * gap,
+            dur: count > 1 ? 0.52 : TURN,
+            curl: uncurled(count > 1 ? -0.25 : -0.3, 0.6),
+          }),
+        );
       }
       this.app.invalidate();
       return;
@@ -311,7 +345,14 @@ export class Turning {
       time: 0,
       total: jumpTime(count),
       jump: this.jumpBlock,
-      lit: { d: this.d, side: [0, 1].map(() => ({ X: new Float32Array((NLAY + 1) * (NARC + 1)), Z: new Float32Array((NLAY + 1) * (NARC + 1)), A: new Float32Array((NLAY + 1) * (NARC + 1)) })) },
+      lit: {
+        d: this.d,
+        side: [0, 1].map(() => ({
+          X: new Float32Array((NLAY + 1) * (NARC + 1)),
+          Z: new Float32Array((NLAY + 1) * (NARC + 1)),
+          A: new Float32Array((NLAY + 1) * (NARC + 1)),
+        })),
+      },
     };
     this.moveBlock(0);
     this.app.invalidate();
@@ -393,7 +434,8 @@ export class Turning {
         fl.t = fl.dir > 0 ? e : 1 - e;
         // the hand lifts the corner first (the edge leads), then the leaf falls and the edge trails
         fl.bend = fl.dir * 0.6 * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * tau) * (1 - 0.4 * tau);
-        fl.curl.amount = 2.4 * flex * Math.pow(Math.sin(Math.PI * Math.min(1, tau * 1.5)), 0.85) * Math.pow(1 - tau, 0.7);
+        fl.curl.amount =
+          2.4 * flex * Math.pow(Math.sin(Math.PI * Math.min(1, tau * 1.5)), 0.85) * Math.pow(1 - tau, 0.7);
         fl.done = tau >= 1;
         if (fl.from) this.peelHandoff(fl, tau);
         if (tau < TIP.release) held = fl.bend;
@@ -467,11 +509,16 @@ export class Turning {
     const { sag, airy, ring } = this.phys;
     const w0 = TIP.w0 * ring;
     const most = TIP.most * clamp(Math.pow(sag, 0.5), 0.6, 1.7);
-    const push = most * Math.tanh((TIP.inertia * Math.pow(sag, 0.5) * T.al + TIP.drag * Math.pow(airy, 0.6) * w) / most);
+    const push =
+      most * Math.tanh((TIP.inertia * Math.pow(sag, 0.5) * T.al + TIP.drag * Math.pow(airy, 0.6) * w) / most);
     const droop = TIP.grav * sag;
     const tt = this.app.clock;
     // (a quiver far above the edge's own spring: it goes straight onto the edge, not through the spring)
-    T.fl = FLUTTER * Math.max(0, airy - 0.8) * Math.min(1, Math.abs(w) / 6) * (Math.sin(58.4 * tt + T.ph) + 0.6 * Math.sin(88.6 * tt + 1.7 * T.ph));
+    T.fl =
+      FLUTTER *
+      Math.max(0, airy - 0.8) *
+      Math.min(1, Math.abs(w) / 6) *
+      (Math.sin(58.4 * tt + T.ph) + 0.6 * Math.sin(88.6 * tt + 1.7 * T.ph));
     const K = w0 * w0;
     const C = 2 * TIP.zeta * w0;
     const n = Math.max(1, Math.ceil(dt / (1 / 240)));
@@ -538,7 +585,18 @@ export class Turning {
       offset: fromSwipe ? dir * Wp * 0.95 - bp.x : 0, // (swipes start anywhere: as if the edge had been taken)
       dragDist: 0,
       curl: uncurled(),
-      peel: { gu, gv: clamp(bp.y / Hp, -0.5, 0.5), gx: bp.x, gy: bp.y, dx: 0, dy: 0, ang: 0, press, pv: { v: 0 }, hold: !fromSwipe },
+      peel: {
+        gu,
+        gv: clamp(bp.y / Hp, -0.5, 0.5),
+        gx: bp.x,
+        gy: bp.y,
+        dx: 0,
+        dy: 0,
+        ang: 0,
+        press,
+        pv: { v: 0 },
+        hold: !fromSwipe,
+      },
       // the point you hold stays under your finger
       reachR: (fromSwipe ? 1 : Math.max(0.6, gu)) * Wp * 0.98,
     });
@@ -653,7 +711,10 @@ export class Turning {
     }
     const k = h.side > 0 ? this.s : this.s - 1;
     if (h.amount > 0 && this.canTurn() && !this.flights.length && k >= 0 && k < this.d.leaves) {
-      const l = this.lifted && this.lifted.k === k ? this.lifted : (this.lifted = { k, dir: h.side, t: h.side > 0 ? 0 : 1, bend: 0, curl: uncurled() });
+      const l =
+        this.lifted && this.lifted.k === k
+          ? this.lifted
+          : (this.lifted = { k, dir: h.side, t: h.side > 0 ? 0 : 1, bend: 0, curl: uncurled() });
       peelCurl(l.curl, this.d, h.su, h.sv, grabTilt(h.sv), PEEL.lift * PEEL.hover * h.amount, spineSoft(h.su));
       l.curl.cone = 0;
     } else this.lifted = null;
@@ -684,7 +745,8 @@ export class Turning {
     this.brakeAll(false);
     const { fl } = g;
     const p = this.pointers.get(g.id);
-    const bp = p && this.flights.includes(fl) && !this.flights.some((f) => f.mode === 'drag') ? this.bookPoint(p.x, p.y) : null;
+    const bp =
+      p && this.flights.includes(fl) && !this.flights.some((f) => f.mode === 'drag') ? this.bookPoint(p.x, p.y) : null;
     if (!bp) {
       g.mode = 'none';
       return;

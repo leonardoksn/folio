@@ -24,7 +24,8 @@ const done = <T>(req: IDBRequest<T>): Promise<T> =>
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-const store = async (name: StoreName, mode: IDBTransactionMode): Promise<IDBObjectStore> => (await open()).transaction(name, mode).objectStore(name);
+const store = async (name: StoreName, mode: IDBTransactionMode): Promise<IDBObjectStore> =>
+  (await open()).transaction(name, mode).objectStore(name);
 const of = (book: string): IDBKeyRange => IDBKeyRange.bound(`${book}|`, `${book}|\uffff`);
 
 /** Every page's text, or null. */

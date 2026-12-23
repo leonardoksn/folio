@@ -27,7 +27,12 @@ function newId() {
  * @returns {Promise<{added: import('./types.ts').BookMeta[], skipped: string[], failed: string[],
  *   known: {meta: import('./types.ts').BookMeta, file: File}[]}>}
  */
-export async function importFiles(files, existing, onProgress, { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null } = {}) {
+export async function importFiles(
+  files,
+  existing,
+  onProgress,
+  { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null } = {},
+) {
   const added = [];
   const skipped = [];
   const failed = [];

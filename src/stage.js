@@ -302,7 +302,14 @@ vec3 stageLamps(vec4 s, vec3 p) {
 export class Stage {
   constructor(app) {
     this.app = app;
-    const small = () => new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const small = () =>
+      new THREE.WebGLRenderTarget(4, 4, {
+        count: 2,
+        type: THREE.HalfFloatType,
+        depthBuffer: false,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+      });
     this.fine = small();
     this.coarse = small(); // while the books rush past
     this.rush = false;
@@ -328,7 +335,16 @@ export class Stage {
       under: { value: new THREE.Vector3(1, 1, 1) }, // the page's background as it is now (as the screen has it)
       strength: { value: 1 },
     };
-    const mat = (fragmentShader, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: this.uniforms, vertexShader: QUAD, fragmentShader, depthTest: false, depthWrite: false, ...more });
+    const mat = (fragmentShader, more) =>
+      new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        uniforms: this.uniforms,
+        vertexShader: QUAD,
+        fragmentShader,
+        depthTest: false,
+        depthWrite: false,
+        ...more,
+      });
     const geo = new THREE.PlaneGeometry(2, 2);
     this.pass = new THREE.Mesh(geo, mat(PASS));
     this.pass.frustumCulled = false;
@@ -389,7 +405,12 @@ void main() {
   outColor = vec4(add + step(0.002, dot(add, vec3(1.0))) * dither, veil + step(0.002, veil) * dither) * strength;
 }`,
         // (the first thing drawn, before the books: a veil, though it goes with the solid things)
-        { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
+        {
+          blending: THREE.CustomBlending,
+          blendEquation: THREE.AddEquation,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneMinusSrcAlphaFactor,
+        },
       ),
     );
     this.mesh.frustumCulled = false;
@@ -439,7 +460,10 @@ void main() {
     if (!this.mesh.visible) return;
     const u = this.uniforms;
     this.app.palette.under(u);
-    u.levels.value.copy(roomLight.dome.value).divide(_day.set(...DAY.dome)).divideScalar(roomLight.dome.value.y / DAY.dome[1] || 1);
+    u.levels.value
+      .copy(roomLight.dome.value)
+      .divide(_day.set(...DAY.dome))
+      .divideScalar(roomLight.dome.value.y / DAY.dome[1] || 1);
     if (!this.stale) return;
     this.stale = false;
     const { width, height } = renderer.domElement;
@@ -453,7 +477,8 @@ void main() {
     u.eye.value.copy(camera.position);
     if (u.ground.value.z < 0.5) {
       u.lips.value.forEach((l, i) => {
-        const y = (k) => _day.set(camera.position.x, u.floors.value[i] - k, u.ground.value.y).project(camera).y * 0.5 + 0.5;
+        const y = (k) =>
+          _day.set(camera.position.x, u.floors.value[i] - k, u.ground.value.y).project(camera).y * 0.5 + 0.5;
         l.set(y(0), y(u.ledge.value));
       });
     }

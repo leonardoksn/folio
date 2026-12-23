@@ -447,7 +447,14 @@ export class Years {
     this.sheets = []; // { key, stain, bend, refs, used }
     this.clock = 0;
     this.drawn = 0;
-    this.clouds = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+    this.clouds = new THREE.WebGLRenderTarget(512, 512, {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+    });
     this.fresh = false;
     const u = {
       tCloud: { value: this.clouds.texture },
@@ -459,7 +466,15 @@ export class Years {
       cockle: { value: 0 },
       deckle: { value: 0 },
     };
-    const mat = (fragmentShader) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    const mat = (fragmentShader) =>
+      new THREE.ShaderMaterial({
+        uniforms: u,
+        vertexShader: VERT,
+        fragmentShader,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.NoBlending,
+      });
     this.u = u;
     this.stain = mat(STAIN);
     this.shape = mat(SHAPE);
@@ -468,7 +483,12 @@ export class Years {
   /** The clouds everything here is made from. */
   prepare() {
     if (this.fresh) return;
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: CLOUDS, depthTest: false, depthWrite: false });
+    const m = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: CLOUDS,
+      depthTest: false,
+      depthWrite: false,
+    });
     this.paper.draw(m, this.clouds);
     m.dispose();
     this.fresh = true;
@@ -478,8 +498,23 @@ export class Years {
   scuff() {
     if (scuffs.value !== CLEAN) return;
     this.prepare();
-    this.scuffed ||= new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
-    const m = new THREE.ShaderMaterial({ uniforms: { tCloud: { value: this.clouds.texture } }, vertexShader: VERT, fragmentShader: SCUFF, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    this.scuffed ||= new THREE.WebGLRenderTarget(1024, 1024, {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      anisotropy: 4,
+    });
+    const m = new THREE.ShaderMaterial({
+      uniforms: { tCloud: { value: this.clouds.texture } },
+      vertexShader: VERT,
+      fragmentShader: SCUFF,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending,
+    });
     this.paper.draw(m, this.scuffed);
     m.dispose();
     scuffs.value = this.scuffed.texture;
@@ -501,13 +536,32 @@ export class Years {
    */
   take(k, book, r, wear, quick = false) {
     if (!(r.ageTone > 0.002 || r.foxK > 0.002 || wear > 0.002 || r.deckle > 0)) return null;
-    const v = [k, book.seed, book.leaves, book.W, book.H, r.ageTone, r.foxK, wear, r.cockleK, r.deckle, quick ? TALL / 2 : TALL];
+    const v = [
+      k,
+      book.seed,
+      book.leaves,
+      book.W,
+      book.H,
+      r.ageTone,
+      r.foxK,
+      wear,
+      r.cockleK,
+      r.deckle,
+      quick ? TALL / 2 : TALL,
+    ];
     const key = v.map((x) => +x.toFixed(4)).join();
     let s = this.sheets.find((x) => x.key === key);
     if (!s) {
       s = this.sheets.filter((x) => !x.refs).sort((a, b) => a.used - b.used)[0];
       if (!s || this.sheets.length < KEEP) {
-        const map = () => new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
+        const map = () =>
+          new THREE.WebGLRenderTarget(16, 16, {
+            depthBuffer: false,
+            generateMipmaps: true,
+            minFilter: THREE.LinearMipmapLinearFilter,
+            magFilter: THREE.LinearFilter,
+            anisotropy: 4,
+          });
         s = { stain: map(), bend: map(), refs: 0 };
         this.sheets.push(s);
       }

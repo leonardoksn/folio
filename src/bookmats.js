@@ -653,7 +653,15 @@ void main() {
   }
   gl_FragColor = vec4(folioOut(c), 1.0);
 }`,
-      { ...roomUniforms, map: { value: map }, color: { value: new THREE.Color(color) }, gilt: { value: 0 }, years: { value: new THREE.Vector4() }, bookSeed: { value: 0 }, pageSize: { value: new THREE.Vector2(15, 22.6) } },
+      {
+        ...roomUniforms,
+        map: { value: map },
+        color: { value: new THREE.Color(color) },
+        gilt: { value: 0 },
+        years: { value: new THREE.Vector4() },
+        bookSeed: { value: 0 },
+        pageSize: { value: new THREE.Vector2(15, 22.6) },
+      },
       'attribute vec4 aEdge;\nvarying vec4 vEdge;',
       'vEdge = aEdge;',
     ),
@@ -700,7 +708,15 @@ void main() {
   c = mix(c * lip, ends * mix(1.0, 0.1, dusk) * (0.96 + 0.08 * folioNoise(vCloth.xy * 9.0)), e);
   gl_FragColor = vec4(folioOut(c * litE()), 1.0);
 }`,
-      { color: { value: new THREE.Color(color) }, endColor: { value: new THREE.Color(end) }, skin: { value: dark }, tile: { value: 1 }, years: { value: new THREE.Vector4() }, paperPast: { value: new THREE.Vector2() }, tScuff: scuffs },
+      {
+        color: { value: new THREE.Color(color) },
+        endColor: { value: new THREE.Color(end) },
+        skin: { value: dark },
+        tile: { value: 1 },
+        years: { value: new THREE.Vector4() },
+        paperPast: { value: new THREE.Vector2() },
+        tScuff: scuffs,
+      },
       'attribute vec4 aCloth;\nvarying vec4 vCloth;',
       'vCloth = aCloth;',
     ),
@@ -737,7 +753,9 @@ void main() {
 
 export function makeHollowMaterial(color = '#8d8372') {
   return new THREE.ShaderMaterial({
-    ...lit('uniform vec3 color;\nvoid main() { gl_FragColor = vec4(folioOut(color * litE()), 1.0); }', { color: { value: new THREE.Color(color) } }),
+    ...lit('uniform vec3 color;\nvoid main() { gl_FragColor = vec4(folioOut(color * litE()), 1.0); }', {
+      color: { value: new THREE.Color(color) },
+    }),
     side: THREE.DoubleSide,
   });
 }

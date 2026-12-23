@@ -23,7 +23,13 @@ export function seg(time: number, start: number, dur: number, ease: Ease = (x) =
  * Critically damped smoothing (Game Programming Gems 4, "SmoothDamp").
  * `state` is an object holding the velocity in `state.v`.
  */
-export function smoothDamp(current: number, target: number, state: { v: number }, smoothTime: number, dt: number): number {
+export function smoothDamp(
+  current: number,
+  target: number,
+  state: { v: number },
+  smoothTime: number,
+  dt: number,
+): number {
   smoothTime = Math.max(0.0001, smoothTime);
   if (dt <= 0) return current;
   const omega = 2 / smoothTime;

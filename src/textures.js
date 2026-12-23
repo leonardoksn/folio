@@ -34,7 +34,15 @@ export const CLOTHS = Object.keys(CLOTH_NAMES);
 // ---------------------------------------------------------------- colour helpers
 export function hexToRgb(hex) {
   const h = hex.replace('#', '');
-  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  const n = parseInt(
+    h.length === 3
+      ? h
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : h,
+    16,
+  );
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 export function rgbToHex([r, g, b]) {
@@ -112,7 +120,8 @@ export function themePalette(look) {
   // and the books' shadows show on it. A cloth with hardly any colour of its own gives a warm grey-brown.
   const [h, s] = hexToHsl(look.cloth);
   const depth = (h, s) => {
-    let lo = 0.05, hi = 0.6;
+    let lo = 0.05,
+      hi = 0.6;
     for (let i = 0; i < 12; i++) {
       const l = (lo + hi) / 2;
       if (luminance(hslToHex(h, s, l)) > 0.046) hi = l;
@@ -121,7 +130,11 @@ export function themePalette(look) {
     return new THREE.Color(hslToHex(h, s, lo));
   };
   const own = clamp((s - 0.08) / 0.2, 0, 1);
-  const bg = '#' + depth(h, clamp(s, 0.08, 0.38)).lerp(depth(28 / 360, 0.17), 0.85 * (1 - own)).getHexString();
+  const bg =
+    '#' +
+    depth(h, clamp(s, 0.08, 0.38))
+      .lerp(depth(28 / 360, 0.17), 0.85 * (1 - own))
+      .getHexString();
   const foil = look.accent && luminance(look.accent) > 0.3 ? look.accent : null;
   const fg = foil || hslToHex(h, clamp(s + 0.15, 0.25, 0.6), 0.78);
   return { bg, fg };
@@ -148,7 +161,10 @@ function makeCanvas(w, h) {
 }
 
 // The words of no page in particular, so far out of focus that only their grey is left.
-const WORDS = 'sed haec omnia quae ante oculos sunt fugiunt atque inter se mutantur neque quisquam eorum manet ut fuit nam et is qui spectat alius est quam qui modo spectabat et quod spectatur iam praeteriit itaque nihil tenemus nisi quod transit'.split(' ');
+const WORDS =
+  'sed haec omnia quae ante oculos sunt fugiunt atque inter se mutantur neque quisquam eorum manet ut fuit nam et is qui spectat alius est quam qui modo spectabat et quod spectatur iam praeteriit itaque nihil tenemus nisi quod transit'.split(
+    ' ',
+  );
 
 /**
  * A page that stands in for one still being drawn: its own paper with its text not yet in focus, so the real one comes up

@@ -61,12 +61,54 @@ export async function zip(files: readonly ZipEntry[], step: (i: number) => unkno
     const day = (Math.max(0, date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
     const from = at;
     // (0x0800: the name is UTF-8; a single file is under 4 GB, the archive need not be)
-    put(rec([[4, 0x04034b50], [2, 20], [2, 0x0800], [2, 0], [2, time], [2, day], [4, crc], [4, blob.size], [4, blob.size], [2, n.length], [2, 0]]));
+    put(
+      rec([
+        [4, 0x04034b50],
+        [2, 20],
+        [2, 0x0800],
+        [2, 0],
+        [2, time],
+        [2, day],
+        [4, crc],
+        [4, blob.size],
+        [4, blob.size],
+        [2, n.length],
+        [2, 0],
+      ]),
+    );
     put(n);
     put(blob);
     const far = from >= BIG;
-    list.push(rec([[4, 0x02014b50], [2, 45], [2, far ? 45 : 20], [2, 0x0800], [2, 0], [2, time], [2, day], [4, crc], [4, blob.size], [4, blob.size], [2, n.length], [2, far ? 12 : 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, far ? BIG : from]]), n);
-    if (far) list.push(rec([[2, 1], [2, 8], [8, from]]));
+    list.push(
+      rec([
+        [4, 0x02014b50],
+        [2, 45],
+        [2, far ? 45 : 20],
+        [2, 0x0800],
+        [2, 0],
+        [2, time],
+        [2, day],
+        [4, crc],
+        [4, blob.size],
+        [4, blob.size],
+        [2, n.length],
+        [2, far ? 12 : 0],
+        [2, 0],
+        [2, 0],
+        [2, 0],
+        [4, 0],
+        [4, far ? BIG : from],
+      ]),
+      n,
+    );
+    if (far)
+      list.push(
+        rec([
+          [2, 1],
+          [2, 8],
+          [8, from],
+        ]),
+      );
   }
   const dir = at;
   for (const b of list) put(b);
@@ -74,16 +116,48 @@ export async function zip(files: readonly ZipEntry[], step: (i: number) => unkno
   const n = files.length;
   if (dir >= BIG || n >= 0xffff) {
     const end = at;
-    put(rec([[4, 0x06064b50], [8, 44], [2, 45], [2, 45], [4, 0], [4, 0], [8, n], [8, n], [8, size], [8, dir]]));
-    put(rec([[4, 0x07064b50], [4, 0], [8, end], [4, 1]]));
+    put(
+      rec([
+        [4, 0x06064b50],
+        [8, 44],
+        [2, 45],
+        [2, 45],
+        [4, 0],
+        [4, 0],
+        [8, n],
+        [8, n],
+        [8, size],
+        [8, dir],
+      ]),
+    );
+    put(
+      rec([
+        [4, 0x07064b50],
+        [4, 0],
+        [8, end],
+        [4, 1],
+      ]),
+    );
   }
-  put(rec([[4, 0x06054b50], [2, 0], [2, 0], [2, Math.min(n, 0xffff)], [2, Math.min(n, 0xffff)], [4, Math.min(size, BIG)], [4, Math.min(dir, BIG)], [2, 0]]));
+  put(
+    rec([
+      [4, 0x06054b50],
+      [2, 0],
+      [2, 0],
+      [2, Math.min(n, 0xffff)],
+      [2, Math.min(n, 0xffff)],
+      [4, Math.min(size, BIG)],
+      [4, Math.min(dir, BIG)],
+      [2, 0],
+    ]),
+  );
   return new Blob(parts, { type: 'application/zip' });
 }
 
 /** What is in an archive: Map(name → Blob), slices of it. (Repacked by another program, its files may be squeezed: undone.) */
 export async function unzip(file: Blob): Promise<Map<string, Blob>> {
-  const view = async (a: number, b: number): Promise<DataView<ArrayBuffer>> => new DataView(await file.slice(Math.max(0, a), b).arrayBuffer());
+  const view = async (a: number, b: number): Promise<DataView<ArrayBuffer>> =>
+    new DataView(await file.slice(Math.max(0, a), b).arrayBuffer());
   const tail = await view(file.size - 66000, file.size);
   let e = tail.byteLength - 22;
   while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;

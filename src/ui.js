@@ -13,7 +13,13 @@ import { PanelUI } from './ui-panel.js';
 import { BookUI } from './ui-book.js';
 
 // what opens from a button, and that button
-const POPS = { 'add-menu': 'add-btn', 'arrange-pop': 'sort-btn', 'light-pop': 'light-btn', goto: 'rb-pages', 'ink-pop': null };
+const POPS = {
+  'add-menu': 'add-btn',
+  'arrange-pop': 'sort-btn',
+  'light-pop': 'light-btn',
+  goto: 'rb-pages',
+  'ink-pop': null,
+};
 
 export class UI {
   constructor(app) {
@@ -136,7 +142,9 @@ export class UI {
     const x = !top ? b.left + b.width / 2 - w / 2 : b.left < W / 2 ? b.left - 4 : b.right - w + 4;
     el.style.left = `${Math.round(clamp(x, 10, Math.max(10, W - w - 10)))}px`;
     el.style.top = top ? `${Math.round(b.bottom + 9)}px` : 'auto';
-    el.style.bottom = top ? 'auto' : `${Math.round(H - $('tray').getBoundingClientRect().top + (this.popped.id === 'ink-pop' ? 26 : 10))}px`;
+    el.style.bottom = top
+      ? 'auto'
+      : `${Math.round(H - $('tray').getBoundingClientRect().top + (this.popped.id === 'ink-pop' ? 26 : 10))}px`;
     el.style.setProperty('--from', top ? '-8px' : '8px');
   }
 
@@ -283,14 +291,20 @@ export class UI {
     $('goto-range').min = s.first;
     $('goto-range').max = s.pages;
     $('goto-range').value = at;
-    if (document.activeElement === num) num.placeholder = name(at); // (a number is being typed)
+    if (document.activeElement === num)
+      num.placeholder = name(at); // (a number is being typed)
     else num.value = name(at);
     fill($('goto-range'));
     $('goto-of').textContent = `/ ${name(s.pages)}`;
     if (document.activeElement !== $('goto-own')) $('goto-own').value = /^\(/.test(name(at)) ? '' : name(at);
     const flags = (this.app.reader.meta && this.app.reader.meta.bookmarks) || [];
     const { from } = this.app.reader.d;
-    $('goto-flags').innerHTML = flags.map((k) => `<i style="left:${((100 * (pageOf(from, s.pages, k) - s.first)) / Math.max(1, s.pages - s.first)).toFixed(2)}%"></i>`).join('');
+    $('goto-flags').innerHTML = flags
+      .map(
+        (k) =>
+          `<i style="left:${((100 * (pageOf(from, s.pages, k) - s.first)) / Math.max(1, s.pages - s.first)).toFixed(2)}%"></i>`,
+      )
+      .join('');
   }
 
   // ------------------------------------------------------------------ a raised flag's label

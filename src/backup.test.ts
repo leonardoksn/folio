@@ -41,11 +41,33 @@ describe('sanitizeBookRecord', () => {
   it.each([null, undefined, 'a book', 7, [], [valid], new Date()])('refuses %o', (raw) => {
     expect(sanitizeBookRecord(raw)).toBeNull();
   });
-  it.each([{ id: 1 }, { id: '' }, { id: undefined }, { title: null }, { pages: '10' }, { pages: NaN }, { pages: Infinity }])('refuses a record with %o', (bad) => {
+  it.each([
+    { id: 1 },
+    { id: '' },
+    { id: undefined },
+    { title: null },
+    { pages: '10' },
+    { pages: NaN },
+    { pages: Infinity },
+  ])('refuses a record with %o', (bad) => {
     expect(sanitizeBookRecord({ ...valid, ...bad })).toBeNull();
   });
   it('drops fields of the wrong kind and junk', () => {
-    const raw = { id: 'a', title: 'T', pages: 1, aspect: 'wide', author: 5, spread: '2', shelf: 3, look: [], bookmarks: 'x', flagNames: [], outline: {}, own: 1, evil: true };
+    const raw = {
+      id: 'a',
+      title: 'T',
+      pages: 1,
+      aspect: 'wide',
+      author: 5,
+      spread: '2',
+      shelf: 3,
+      look: [],
+      bookmarks: 'x',
+      flagNames: [],
+      outline: {},
+      own: 1,
+      evil: true,
+    };
     expect(sanitizeBookRecord(raw)).toEqual({ id: 'a', title: 'T', pages: 1, aspect: 0.7 });
   });
   it('filters what is inside lists', () => {
@@ -56,13 +78,19 @@ describe('sanitizeBookRecord', () => {
       outline: [null, { title: 3 }, { title: 'ok', page: null }],
       own: [[1, 2], [1], ['1', 2], 5],
     });
-    expect(out).toMatchObject({ bookmarks: [1, 4], flagNames: { '1': 'ok' }, outline: [{ title: 'ok', page: null }], own: [[1, 2]] });
+    expect(out).toMatchObject({
+      bookmarks: [1, 4],
+      flagNames: { '1': 'ok' },
+      outline: [{ title: 'ok', page: null }],
+      own: [[1, 2]],
+    });
     expect(out!.flagNames).toEqual({ '1': 'ok' });
   });
 });
 
 describe('openBackup', () => {
-  const archive = (lib: unknown, name = 'library.json') => zip([{ name, blob: new Blob([typeof lib === 'string' ? lib : JSON.stringify(lib)]) }]);
+  const archive = (lib: unknown, name = 'library.json') =>
+    zip([{ name, blob: new Blob([typeof lib === 'string' ? lib : JSON.stringify(lib)]) }]);
 
   it('keeps only the records that are books', async () => {
     const out = await openBackup(await archive({ folio: 1, books: [valid, { id: 'x' }, null] }));
@@ -79,7 +107,16 @@ describe('openBackup', () => {
 
 describe('backup round trip', () => {
   const strokes: Stroke[] = [{ tool: 'pen', pts: [0.5, 0.5], w: 0.002 }];
-  const meta = (id: string): BookMeta => ({ id, title: 'Same: name?', pages: 10, aspect: 0.7, size: 3, fingerprint: `f-${id}`, shelf: 's', shelfName: 'Mine' });
+  const meta = (id: string): BookMeta => ({
+    id,
+    title: 'Same: name?',
+    pages: 10,
+    aspect: 0.7,
+    size: 3,
+    fingerprint: `f-${id}`,
+    shelf: 's',
+    shelfName: 'Mine',
+  });
 
   it('restores books, marks, shelves and settings into an empty library, then joins without losing', async () => {
     const metas = [meta('one'), meta('two')];
@@ -94,7 +131,12 @@ describe('backup round trip', () => {
     const file = await makeBackup([...metas, meta('no-pdf')]);
     expect(file.name).toMatch(/^Folio \d{4}-\d{2}-\d{2}\.zip$/);
     const backup = (await openBackup(file))!;
-    expect([...backup.parts.keys()]).toEqual(['library.json', 'PDFs/Same name.pdf', 'covers/one.jpg', 'PDFs/Same name (2).pdf']);
+    expect([...backup.parts.keys()]).toEqual([
+      'library.json',
+      'PDFs/Same name.pdf',
+      'covers/one.jpg',
+      'PDFs/Same name (2).pdf',
+    ]);
 
     await store.deleteBook('one');
     await store.deleteBook('two');
@@ -109,7 +151,12 @@ describe('backup round trip', () => {
     expect(settings.has('other')).toBe(false);
 
     const mine: BookMeta = { ...meta('one'), bookmarks: [4], openedAt: 1, spread: 1 };
-    Object.assign(backup.lib.books[0] as BookMeta, { bookmarks: [2], openedAt: 9, spread: 3, flagNames: { '2': 'here' } });
+    Object.assign(backup.lib.books[0] as BookMeta, {
+      bookmarks: [2],
+      openedAt: 9,
+      spread: 3,
+      flagNames: { '2': 'here' },
+    });
     await store.putMarks('one', 2, []);
     const again = await restoreBackup(backup, [mine, meta('two')]);
     expect(again.added.map((m) => m.id)).toEqual([]);
@@ -120,7 +167,12 @@ describe('backup round trip', () => {
   it('restores a book despite junk marks and shelves, and gives a safe id to one that would break the marks keys', async () => {
     const parts = new Map([['PDFs/x.pdf', new Blob(['pdf'])]]);
     const book = { ...valid, id: 'evil|1', fingerprint: 'fx', file: 'PDFs/x.pdf' };
-    const lib = { folio: 1, books: [book], shelves: 'not a list' as never, marks: { 'evil|1': [[2, strokes], 'junk', [3, 'x']] } as never };
+    const lib = {
+      folio: 1,
+      books: [book],
+      shelves: 'not a list' as never,
+      marks: { 'evil|1': [[2, strokes], 'junk', [3, 'x']] } as never,
+    };
     const res = await restoreBackup({ parts, lib }, []);
     expect(res.added).toHaveLength(1);
     const id = res.added[0].id;
@@ -129,7 +181,10 @@ describe('backup round trip', () => {
   });
 
   it('names the books whose PDF is missing', async () => {
-    const res = await restoreBackup({ parts: new Map(), lib: { folio: 1, books: [{ ...valid, id: 'gone', fingerprint: 'g' }] } }, []);
+    const res = await restoreBackup(
+      { parts: new Map(), lib: { folio: 1, books: [{ ...valid, id: 'gone', fingerprint: 'g' }] } },
+      [],
+    );
     expect(res).toMatchObject({ lost: ['T'], added: [], settings: false });
   });
 });
@@ -147,7 +202,15 @@ describe('sanitizeMarks', () => {
   });
 
   it('passes over bad pages and bad entries', () => {
-    const out = sanitizeMarks([[0, [stroke]], [1.5, [stroke]], ['2', [stroke]], [4, 'x'], 'junk', [5], [6, [stroke], 'extra']]);
+    const out = sanitizeMarks([
+      [0, [stroke]],
+      [1.5, [stroke]],
+      ['2', [stroke]],
+      [4, 'x'],
+      'junk',
+      [5],
+      [6, [stroke], 'extra'],
+    ]);
     expect(out.size).toBe(0);
   });
 

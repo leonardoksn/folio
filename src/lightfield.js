@@ -250,7 +250,8 @@ export class LightField {
           const d = Math.sqrt(d2);
           const c = (ax * lx + az * lz) / d;
           if (c <= 0) continue;
-          const s = (c * l.power * cone(l, lx / d, ly / d, lz / d) * this.sees(i, lx / d, ly / d, lz / d, y, l.soft)) / d2;
+          const s =
+            (c * l.power * cone(l, lx / d, ly / d, lz / d) * this.sees(i, lx / d, ly / d, lz / d, y, l.soft)) / d2;
           if (s <= 0) continue;
           if (l.group) f1 += s;
           else f0 += s;

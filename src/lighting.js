@@ -20,12 +20,62 @@ import { lightUniforms } from './bookmats.js';
 // ------------------------------------------------------------------ the lights on offer
 // settings: [min, max, default]. Only the candle has a timer; the rest switch on and off.
 export const LIGHTS = {
-  candle: { label: 'Candle', warmth: [1700, 2100, 1900], brightness: [0.6, 1.4, 1], liveliness: [0, 1.5, 1], side: 1, timer: true, off: 'Put it out', ended: 'The candle burned down', out: 'Candle out' },
-  oil: { label: 'Oil lamp', warmth: [1800, 2300, 2050], brightness: [0.6, 1.4, 1], liveliness: [0, 1.5, 0.6], side: 1, on: 'Light the lamp', off: 'Turn down the wick' },
-  desk: { label: "Banker's lamp", warmth: [2400, 3200, 2700], brightness: [0.45, 1.3, 1], liveliness: null, side: 1, on: 'Switch on', off: 'Switch off' },
-  fire: { label: 'Fireside', warmth: [1700, 2300, 1950], brightness: [0.5, 1.4, 1], liveliness: [0, 1.5, 1], side: -1, on: 'Light the fire', off: 'Let it die' },
-  sun: { label: 'Sunny window', time: [7, 20, 16.5], brightness: [0.5, 1.3, 1], liveliness: [0, 1.5, 0.8], side: -1, on: 'Open the curtains', off: 'Draw the curtains' },
-  rain: { label: 'Rainy window', warmth: [5600, 7500, 6500], brightness: [0.5, 1.3, 1], liveliness: [0, 1.5, 0.8], side: -1, on: 'Open the curtains', off: 'Draw the curtains' },
+  candle: {
+    label: 'Candle',
+    warmth: [1700, 2100, 1900],
+    brightness: [0.6, 1.4, 1],
+    liveliness: [0, 1.5, 1],
+    side: 1,
+    timer: true,
+    off: 'Put it out',
+    ended: 'The candle burned down',
+    out: 'Candle out',
+  },
+  oil: {
+    label: 'Oil lamp',
+    warmth: [1800, 2300, 2050],
+    brightness: [0.6, 1.4, 1],
+    liveliness: [0, 1.5, 0.6],
+    side: 1,
+    on: 'Light the lamp',
+    off: 'Turn down the wick',
+  },
+  desk: {
+    label: "Banker's lamp",
+    warmth: [2400, 3200, 2700],
+    brightness: [0.45, 1.3, 1],
+    liveliness: null,
+    side: 1,
+    on: 'Switch on',
+    off: 'Switch off',
+  },
+  fire: {
+    label: 'Fireside',
+    warmth: [1700, 2300, 1950],
+    brightness: [0.5, 1.4, 1],
+    liveliness: [0, 1.5, 1],
+    side: -1,
+    on: 'Light the fire',
+    off: 'Let it die',
+  },
+  sun: {
+    label: 'Sunny window',
+    time: [7, 20, 16.5],
+    brightness: [0.5, 1.3, 1],
+    liveliness: [0, 1.5, 0.8],
+    side: -1,
+    on: 'Open the curtains',
+    off: 'Draw the curtains',
+  },
+  rain: {
+    label: 'Rainy window',
+    warmth: [5600, 7500, 6500],
+    brightness: [0.5, 1.3, 1],
+    liveliness: [0, 1.5, 0.8],
+    side: -1,
+    on: 'Open the curtains',
+    off: 'Draw the curtains',
+  },
 };
 
 const LS_KEY = 'folio.light.v1';
@@ -152,7 +202,10 @@ export class Lighting {
   stand(s, side = this.setSide(s.id), swap = false) {
     s.stood = side;
     if (s.far || !s.foot) return;
-    const other = this.active.find((o) => o !== s && !o.far && o.foot && (o.id === 'candle') !== (s.id === 'candle') && o.isBurning && o.stood === side);
+    const other = this.active.find(
+      (o) =>
+        o !== s && !o.far && o.foot && (o.id === 'candle') !== (s.id === 'candle') && o.isBurning && o.stood === side,
+    );
     if (!other) return;
     if (swap) other.stood = -side;
     else s.stood = -side;
@@ -250,7 +303,8 @@ export class Lighting {
     const lit = this.active;
     // from the shelf to the table with the book, and back
     const goal = app.reader.isOpen && app.reader.phase !== 'closing' ? 1 : 0;
-    if (!lit.length) this.at = goal; // (the next light lit starts where it belongs, no glide)
+    if (!lit.length)
+      this.at = goal; // (the next light lit starts where it belongs, no glide)
     else if (this.at !== goal) this.at = clamp(this.at + (goal ? dt : -dt) / 1.1, 0, 1);
     let fps = 0;
     for (const s of lit) if (s.update(dt)) fps = Math.max(fps, s.fps);
@@ -294,7 +348,10 @@ export class Lighting {
         if (s.far) {
           const q = (i === 0 && s.shelf) || s.from;
           _d.set(side * q.side, q.up + (s.sway || 0), q.out).normalize();
-          p[i].copy(f.center).applyMatrix4(f.M).addScaledVector(_x.copy(_d).transformDirection(f.M), s.far * f.s);
+          p[i]
+            .copy(f.center)
+            .applyMatrix4(f.M)
+            .addScaledVector(_x.copy(_d).transformDirection(f.M), s.far * f.s);
         } else {
           const foot = f.foot(s, side);
           (s.feet ||= [new THREE.Vector3(), new THREE.Vector3()])[i].copy(foot).applyMatrix4(f.M);
@@ -303,7 +360,11 @@ export class Lighting {
           if (i) M.makeTranslation(foot.x, foot.y, foot.z).scale(_x.set(side, 1, 1));
           else M.set(side, 0, 0, foot.x, 0, 0, 1, foot.y, 0, -1, 0, foot.z, 0, 0, 0, 1);
           M.premultiply(f.draw || f.M);
-          p[i].copy(f.stand).multiplyScalar(f.rise ? f.rise(s) : s.rise).add(foot).applyMatrix4(f.M);
+          p[i]
+            .copy(f.stand)
+            .multiplyScalar(f.rise ? f.rise(s) : s.rise)
+            .add(foot)
+            .applyMatrix4(f.M);
         }
       });
       const f = F[1] && F[0] ? null : F[1] || F[0];
@@ -335,7 +396,24 @@ export class Lighting {
     const u = _a.crossVectors(v, dir);
     const k = 1 / (BEAM * s.scale);
     const m = (s.beamM ||= new THREE.Matrix4());
-    m.set(u.x * k, u.y * k, u.z * k, 0.5 - u.dot(c) * k, v.x * k, v.y * k, v.z * k, 0.5 - v.dot(c) * k, 0, 0, 0, 0, 0, 0, 0, 1);
+    m.set(
+      u.x * k,
+      u.y * k,
+      u.z * k,
+      0.5 - u.dot(c) * k,
+      v.x * k,
+      v.y * k,
+      v.z * k,
+      0.5 - v.dot(c) * k,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+    );
   }
 
   /** The room as the lights leave it: what's left of the day, the lamps' own glow in it, and the lamps. */

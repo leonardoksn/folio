@@ -82,7 +82,11 @@ function open(): Promise<IDBDatabase> {
   return dbp;
 }
 
-function tx<T>(storeNames: StoreName[], mode: IDBTransactionMode, fn: (t: IDBTransaction) => T | Promise<T>): Promise<T> {
+function tx<T>(
+  storeNames: StoreName[],
+  mode: IDBTransactionMode,
+  fn: (t: IDBTransaction) => T | Promise<T>,
+): Promise<T> {
   const run = open().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
@@ -159,11 +163,15 @@ export function addBook(book: BookMeta, fileBlob: Blob, coverBlob?: Blob | null)
 }
 
 export function getFile(id: string): Promise<Blob | undefined> {
-  return tx(['files'], 'readonly', (t) => reqP<{ blob: Blob } | undefined>(t.objectStore('files').get(id))).then((r) => r && r.blob);
+  return tx(['files'], 'readonly', (t) => reqP<{ blob: Blob } | undefined>(t.objectStore('files').get(id))).then(
+    (r) => r && r.blob,
+  );
 }
 
 export function getCover(id: string): Promise<Blob | undefined> {
-  return tx(['covers'], 'readonly', (t) => reqP<{ blob: Blob } | undefined>(t.objectStore('covers').get(id))).then((r) => r && r.blob);
+  return tx(['covers'], 'readonly', (t) => reqP<{ blob: Blob } | undefined>(t.objectStore('covers').get(id))).then(
+    (r) => r && r.blob,
+  );
 }
 
 export async function deleteBook(id: string): Promise<void> {

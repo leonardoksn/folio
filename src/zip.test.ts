@@ -46,14 +46,21 @@ describe('zip / unzip', () => {
   });
 
   it('writes the date in DOS form, not before 1980', async () => {
-    const stamp = async (date: Date) => new DataView(await (await zip([{ name: 'a', blob: text('x'), date }])).arrayBuffer()).getUint16(12, true);
+    const stamp = async (date: Date) =>
+      new DataView(await (await zip([{ name: 'a', blob: text('x'), date }])).arrayBuffer()).getUint16(12, true);
     expect(await stamp(new Date(2021, 2, 9))).toBe((41 << 9) | (3 << 5) | 9);
     expect((await stamp(new Date(1970, 0, 1))) >> 9).toBe(0);
   });
 
   it('tells which file it is on', async () => {
     const seen: number[] = [];
-    await zip([{ name: 'a', blob: text('1') }, { name: 'b', blob: text('2') }], (i: number) => void seen.push(i));
+    await zip(
+      [
+        { name: 'a', blob: text('1') },
+        { name: 'b', blob: text('2') },
+      ],
+      (i: number) => void seen.push(i),
+    );
     expect(seen).toEqual([0, 1]);
   });
 
@@ -61,9 +68,12 @@ describe('zip / unzip', () => {
     expect((await unzip(await zip([]))).size).toBe(0);
   });
 
-  it.each([new Blob([]), text('this is not an archive at all, not even close')])('refuses what is not a ZIP (%#)', async (blob) => {
-    await expect(unzip(blob)).rejects.toThrow('not a ZIP file');
-  });
+  it.each([new Blob([]), text('this is not an archive at all, not even close')])(
+    'refuses what is not a ZIP (%#)',
+    async (blob) => {
+      await expect(unzip(blob)).rejects.toThrow('not a ZIP file');
+    },
+  );
 
   it('inflates squeezed entries', async () => {
     const plain = 'folio '.repeat(100);

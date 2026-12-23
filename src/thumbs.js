@@ -15,7 +15,8 @@ export class Thumbs {
       this.thumbVisit = visit;
       this.thumbs = new Map();
       this.thumbsKept = getThumbs(meta.id).then((all) => {
-        if (this.visit === visit) for (const [n, b] of all) if (!this.thumbs.has(n)) this.thumbs.set(n, URL.createObjectURL(b));
+        if (this.visit === visit)
+          for (const [n, b] of all) if (!this.thumbs.has(n)) this.thumbs.set(n, URL.createObjectURL(b));
       });
     }
     return this.thumbsKept.then(() => this.thumbs);

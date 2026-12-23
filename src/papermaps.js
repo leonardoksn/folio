@@ -62,7 +62,15 @@ export class PaperMaps {
     this.changed = changed;
     this.relief = relief;
     const map = (n) => {
-      const t = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(4, aniso) });
+      const t = new THREE.WebGLRenderTarget(n, n, {
+        depthBuffer: false,
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter,
+        magFilter: THREE.LinearFilter,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: Math.min(4, aniso),
+      });
       t.texture.generateMipmaps = true;
       return t;
     };
@@ -126,7 +134,12 @@ export class PaperMaps {
 
   /** Smooth paper, until there is a picture. */
   blank() {
-    const plain = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'void main() { gl_FragColor = vec4(0.5, 0.5, 0.5, 1.0); }', depthTest: false, depthWrite: false });
+    const plain = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: 'void main() { gl_FragColor = vec4(0.5, 0.5, 0.5, 1.0); }',
+      depthTest: false,
+      depthWrite: false,
+    });
     this.draw(plain, this.near);
     this.draw(plain, this.far);
     plain.dispose();
@@ -152,7 +165,14 @@ export class PaperMaps {
   }
 
   pass(fragmentShader, uniforms, target) {
-    const m = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    const m = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: VERT,
+      fragmentShader,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending,
+    });
     this.draw(m, target);
     m.dispose();
   }

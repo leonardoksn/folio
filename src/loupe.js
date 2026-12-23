@@ -158,7 +158,10 @@ export class Loupe {
   /** What light there is where it hangs: a little in front of the page, which lies about z away from the room's middle. */
   light(camera, z) {
     const u = this.mat.uniforms;
-    const here = _p.set((this.at.x / this.w) * 2 - 1, 1 - (this.at.y / this.h) * 2, 0.5).unproject(camera).sub(camera.position);
+    const here = _p
+      .set((this.at.x / this.w) * 2 - 1, 1 - (this.at.y / this.h) * 2, 0.5)
+      .unproject(camera)
+      .sub(camera.position);
     here.multiplyScalar((z - camera.position.z) / here.z).add(camera.position);
     const { dome, key, keyDir, flameP, flameC } = roomLight;
     const page = u.sheet.value.copy(key.value).multiplyScalar(Math.max(0, keyDir.value.z)).add(dome.value);
@@ -196,7 +199,10 @@ export class Loupe {
     const k = _p.copy(roomUniforms.roomKeyDir.value).multiplyScalar(roomLight.key.value.y);
     for (let i = 0; i < 2; i++) k.addScaledVector(_d.copy(u.toFlame.value[i]), u.flame.value[i].y);
     k.z = Math.max(0.5 * k.length(), k.z, 1e-3);
-    u.shade.value.set(-k.x / k.z, -k.y / k.z).multiplyScalar(0.16).clampLength(0.05, 0.22);
+    u.shade.value
+      .set(-k.x / k.z, -k.y / k.z)
+      .multiplyScalar(0.16)
+      .clampLength(0.05, 0.22);
     const auto = renderer.autoClear;
     renderer.autoClear = false;
     renderer.render(this.scene, this.cam);

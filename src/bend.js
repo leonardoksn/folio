@@ -17,7 +17,15 @@ const CONE_MAX = 1.8;
 const FREE = STATIONS.findIndex((t) => t > 0.1); // from this station on a leaf can lie on a stack (before, it's in the gutter)
 
 /** No curl. `span`: how far round the roll reaches at its full amount (cm); pivot: where the fold line runs. */
-export const uncurled = (angle = 0, pivotU = 0.74) => ({ amount: 0, power: 0.86, span: 32.4, angle, pivotU, pivotV: 0.5, cone: 0 });
+export const uncurled = (angle = 0, pivotU = 0.74) => ({
+  amount: 0,
+  power: 0.86,
+  span: 32.4,
+  angle,
+  pivotU,
+  pivotV: 0.5,
+  cone: 0,
+});
 
 // the way along a leaf (0…1) to the station it's at
 const TAB = 1024;
@@ -30,7 +38,10 @@ for (let m = 0, i = 0; m <= TAB + 1; m++) {
 const TIP = STATIONS.map((s) => Math.pow(s, 1.6)); // `bend` grows toward the free edge like this
 
 /** How a leaf lies on either stack: its angle at every station, and what adding those up in steps misses of its curve. */
-const lying = { key: '', side: [0, 1].map(() => ({ x: 0, z: 0, A: new Float32Array(NC), dx: new Float32Array(NC), dz: new Float32Array(NC) })) };
+const lying = {
+  key: '',
+  side: [0, 1].map(() => ({ x: 0, z: 0, A: new Float32Array(NC), dx: new Float32Array(NC), dz: new Float32Array(NC) })),
+};
 function lie(shape) {
   const { Wp } = shape.d;
   const key = `${shape.key}|${Wp}`;

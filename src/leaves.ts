@@ -15,7 +15,10 @@
 import type { BookMeta } from './types.ts';
 
 /** What of a book this needs: its pages, the cover, and the places kept in it. */
-type Placed = Pick<BookMeta, 'pages' | 'from' | 'cut' | 'look' | 'spread' | 'side' | 'bookmarks' | 'flagNames' | 'inner'>;
+type Placed = Pick<
+  BookMeta,
+  'pages' | 'from' | 'cut' | 'look' | 'spread' | 'side' | 'bookmarks' | 'flagNames' | 'inner'
+>;
 
 export interface Spread {
   left: number | null;
@@ -42,10 +45,12 @@ export function pagesAt(from: number, pages: number, s: number): Spread {
 }
 
 /** The page a place is called by: the left-hand one; at the very front the first there is. */
-export const pageOf = (from: number, pages: number, s: number): number => Math.min(pages, Math.max(firstInside(from), 2 * s + from - 1));
+export const pageOf = (from: number, pages: number, s: number): number =>
+  Math.min(pages, Math.max(firstInside(from), 2 * s + from - 1));
 
 /** How far a book has been read: the last page seen (0: not begun). */
-export const readTo = (meta: Pick<BookMeta, 'from' | 'pages' | 'spread'>): number => (meta.spread ? pageOf(fromOf(meta), meta.pages || 1, meta.spread) : 0);
+export const readTo = (meta: Pick<BookMeta, 'from' | 'pages' | 'spread'>): number =>
+  meta.spread ? pageOf(fromOf(meta), meta.pages || 1, meta.spread) : 0;
 
 /** What `from` should be, by the cover it has. */
 export function fromFor(meta: Pick<BookMeta, 'look' | 'pages' | 'cut'>): number {
@@ -69,8 +74,10 @@ export function relay(meta: Placed, to: number): boolean {
     meta.spread = spreadOf(to, n);
     meta.side = onRight(to, n) ? 1 : 0;
   } else if (meta.spread) meta.spread = moved(meta.spread, from, to);
-  if (meta.bookmarks) meta.bookmarks = [...new Set(meta.bookmarks.map((s) => moved(s, from, to)))].sort((a, b) => a - b);
-  if (meta.flagNames) meta.flagNames = Object.fromEntries(Object.entries(meta.flagNames).map(([s, name]) => [moved(+s, from, to), name]));
+  if (meta.bookmarks)
+    meta.bookmarks = [...new Set(meta.bookmarks.map((s) => moved(s, from, to)))].sort((a, b) => a - b);
+  if (meta.flagNames)
+    meta.flagNames = Object.fromEntries(Object.entries(meta.flagNames).map(([s, name]) => [moved(+s, from, to), name]));
   if ((to - from) % 2) delete meta.inner; // (the other side of every page is at the spine now: to be measured again)
   if (to === 1) delete meta.from;
   else meta.from = to;

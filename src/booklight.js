@@ -40,7 +40,19 @@ export class BookLight {
       this.lit = slots.map((l) => l && { ...l, power: l.pos.lengthSq(), cone: l.l.cone ? this.coneOf(l.l) : null });
       this.rig = {
         ...this.day,
-        points: this.lit.map((l, group) => l && { pos: l.pos.toArray(), power: l.power, soft: l.soft, size: l.soft * l.pos.length(), group, cone: l.cone }).filter(Boolean),
+        points: this.lit
+          .map(
+            (l, group) =>
+              l && {
+                pos: l.pos.toArray(),
+                power: l.power,
+                soft: l.soft,
+                size: l.soft * l.pos.length(),
+                group,
+                cone: l.cone,
+              },
+          )
+          .filter(Boolean),
       };
     }
     // (roomLight's strengths are for the room's own units)

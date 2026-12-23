@@ -21,7 +21,11 @@ const NS = NARC + 1;
 const FORE = 12; // rows up a fore-edge
 const BSEG = 14; // round a headband
 const _q = [0, 0];
-const GLOW = [[0.62, 0.61, 0.57], [0.1, 0.05, 0.05], [0.55, 0.53, 0.48]]; // light given back by table, boards, leaves
+const GLOW = [
+  [0.62, 0.61, 0.57],
+  [0.1, 0.05, 0.05],
+  [0.55, 0.53, 0.48],
+]; // light given back by table, boards, leaves
 
 // ------------------------------------------------------------------ one lit piece
 /**
@@ -55,7 +59,10 @@ export class Piece {
         for (let j = 0; j <= g.b; j++) {
           const [kj, fj] = at(g.rb, j);
           const q = (g.o + i * (g.b + 1) + j) * 4;
-          this.wi.set([base + ki * C + kj, base + ki * C + kj + 1, base + (ki + 1) * C + kj, base + (ki + 1) * C + kj + 1], q);
+          this.wi.set(
+            [base + ki * C + kj, base + ki * C + kj + 1, base + (ki + 1) * C + kj, base + (ki + 1) * C + kj + 1],
+            q,
+          );
           this.ww.set([(1 - fi) * (1 - fj), (1 - fi) * fj, fi * (1 - fj), fi * fj], q);
         }
       }
@@ -68,7 +75,13 @@ export class Piece {
     this.E = new Float32Array(n * 3).fill(1);
     this.F = new Float32Array(n * 3);
     const m = pick.length;
-    this.s = { P: new Float32Array(m * 3), N: new Float32Array(m * 3), E: new Float32Array(m * 3), F: new Float32Array(m * 3), all: Uint16Array.from({ length: m }, (_, i) => i) };
+    this.s = {
+      P: new Float32Array(m * 3),
+      N: new Float32Array(m * 3),
+      E: new Float32Array(m * 3),
+      F: new Float32Array(m * 3),
+      all: Uint16Array.from({ length: m }, (_, i) => i),
+    };
     const g = new THREE.BufferGeometry();
     const dyn = (a, k) => new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', dyn(this.P, 3));
@@ -86,7 +99,8 @@ export class Piece {
   }
 
   moved() {
-    for (const k in this.geometry.attributes) if (k !== 'aE' && k !== 'aF') this.geometry.attributes[k].needsUpdate = true;
+    for (const k in this.geometry.attributes)
+      if (k !== 'aE' && k !== 'aF') this.geometry.attributes[k].needsUpdate = true;
   }
 
   /** Remember where the lit points are now (the light is worked out for this, over the next frames). */
@@ -112,8 +126,18 @@ export class Piece {
     const { E, F, s, wi, ww, n } = this;
     for (let v = 0; v < n; v++) {
       const q = v * 4;
-      for (let c = 0; c < 3; c++) E[v * 3 + c] = ww[q] * s.E[wi[q] * 3 + c] + ww[q + 1] * s.E[wi[q + 1] * 3 + c] + ww[q + 2] * s.E[wi[q + 2] * 3 + c] + ww[q + 3] * s.E[wi[q + 3] * 3 + c];
-      for (let c = 0; c < 3; c++) F[v * 3 + c] = ww[q] * s.F[wi[q] * 3 + c] + ww[q + 1] * s.F[wi[q + 1] * 3 + c] + ww[q + 2] * s.F[wi[q + 2] * 3 + c] + ww[q + 3] * s.F[wi[q + 3] * 3 + c];
+      for (let c = 0; c < 3; c++)
+        E[v * 3 + c] =
+          ww[q] * s.E[wi[q] * 3 + c] +
+          ww[q + 1] * s.E[wi[q + 1] * 3 + c] +
+          ww[q + 2] * s.E[wi[q + 2] * 3 + c] +
+          ww[q + 3] * s.E[wi[q + 3] * 3 + c];
+      for (let c = 0; c < 3; c++)
+        F[v * 3 + c] =
+          ww[q] * s.F[wi[q] * 3 + c] +
+          ww[q + 1] * s.F[wi[q + 1] * 3 + c] +
+          ww[q + 2] * s.F[wi[q + 2] * 3 + c] +
+          ww[q + 3] * s.F[wi[q + 3] * 3 + c];
     }
     this.geometry.attributes.aE.needsUpdate = true;
     this.geometry.attributes.aF.needsUpdate = true;
@@ -188,23 +212,45 @@ export class OpenBook {
     const LL = [0, 2, 4, 7, 10, 12, NLAY];
     const face = { a: NLAY, b: NARC, ra: LL, rb: [0, 2, 4, 7, 10, 14, 19, 25, 32, 38, NARC] };
     const fore = { a: NLAY, b: FORE, ra: LL, rb: [0, 2, 6, 10, FORE] };
-    this.edges = new Piece([face, face, face, face, fore, fore].map((g) => ({ ...g })), mats.edge, { extra: { aEdge: 4 } });
+    this.edges = new Piece(
+      [face, face, face, face, fore, fore].map((g) => ({ ...g })),
+      mats.edge,
+      { extra: { aEdge: 4 } },
+    );
     const board = { a: RIM.length - 1, b: RING, ra: RIM_LIT, rb: RING_LIT };
     this.boards = new Piece([{ ...board }, { ...board, flip: true }], mats.cloth, { extra: { aCloth: 4 } });
     // headbands: a silk-wound core along the arch at the head and at the tail
     const bn = 2 * NLAY + 8;
-    const band = { a: bn, b: BSEG, ra: [0, 4, 7, 10, 13, 16, 18, 20, 23, 26, 29, 32, bn], rb: [0, 2, 4, 6, 8, 10, 12, BSEG] };
+    const band = {
+      a: bn,
+      b: BSEG,
+      ra: [0, 4, 7, 10, 13, 16, 18, 20, 23, 26, 29, 32, bn],
+      rb: [0, 2, 4, 6, 8, 10, 12, BSEG],
+    };
     this.bands = new Piece([{ ...band, flip: true }, { ...band }], mats.band, { extra: { aEdge: 4 } });
     // the hollow: the arch's underside going in, and the case spine across the bottom
     const hol = { a: 4, b: 2 * NLAY, ra: [0, 4], rb: [0, 2 * NLAY] };
     this.hollow = new Piece([{ ...hol }, { ...hol }], mats.hollow, { extra: { aEdge: 4 } });
     const rows = SPINE_ROWS.length - 1;
-    this.spine = new Piece([{ a: 24, b: rows, ra: [0, 2, 5, 9, 12, 15, 19, 22, 24], rb: [0, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20] }], mats.cloth, { extra: { aCloth: 4 } });
+    this.spine = new Piece(
+      [
+        {
+          a: 24,
+          b: rows,
+          ra: [0, 2, 5, 9, 12, 15, 19, 22, 24],
+          rb: [0, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20],
+        },
+      ],
+      mats.cloth,
+      { extra: { aCloth: 4 } },
+    );
     // the table
     this.tx = tableLines();
     this.ty = tableLines();
     const tl = [0, 1, 5, 9, 12, 13, 14, 15, 16, 17, 18, 19, 22, 26, 30, 31];
-    this.table = new Piece([{ a: this.tx.length - 1, b: this.ty.length - 1, ra: tl, rb: tl, flip: true }], mats.table, { lift: 0.004 });
+    this.table = new Piece([{ a: this.tx.length - 1, b: this.ty.length - 1, ra: tl, rb: tl, flip: true }], mats.table, {
+      lift: 0.004,
+    });
     this.table.mesh.renderOrder = -2;
     this.pieces = [this.table, this.spine, this.hollow, this.boards, this.bands, this.edges];
     for (const p of this.pieces) this.group.add(p.mesh);
@@ -302,8 +348,13 @@ export class OpenBook {
     u.keyDir.value.set(...key.dir);
     u.keyTone.value.set(...c).multiplyScalar(1 / c[1]);
     u.keyE.value.copy(u.keyTone.value).multiplyScalar(key.e);
-    u.openDay.value.set(rig.dome.color[1], rig.key.reduce((t, l) => t + l.color[1] * Math.max(0, l.dir[2]), 0));
-    [u.flameP0, u.flameP1].forEach((v, g) => (fl[g] ? v.value.set(...fl[g].pos, fl[g].power) : v.value.set(0, 0, 50, 0)));
+    u.openDay.value.set(
+      rig.dome.color[1],
+      rig.key.reduce((t, l) => t + l.color[1] * Math.max(0, l.dir[2]), 0),
+    );
+    [u.flameP0, u.flameP1].forEach((v, g) =>
+      fl[g] ? v.value.set(...fl[g].pos, fl[g].power) : v.value.set(0, 0, 50, 0),
+    );
   }
 
   /**
@@ -322,7 +373,13 @@ export class OpenBook {
     if (open < 1) this.set(hL, hR, 1);
     const { Wp, Hp, ov, bt, jb } = this.d;
     const b = this.shape.foot;
-    this.bulk = new Bulk(this.shape, [0, 1].map((s) => ({ x0: b[s] + jb, x1: b[s] + Wp + ov })), Hp / 2 + ov, bt, this.tops);
+    this.bulk = new Bulk(
+      this.shape,
+      [0, 1].map((s) => ({ x0: b[s] + jb, x1: b[s] + Wp + ov })),
+      Hp / 2 + ov,
+      bt,
+      this.tops,
+    );
     this.field.setShape(this.shape);
     for (const p of this.pieces) p.sample();
     this.job = this.steps();
@@ -441,7 +498,18 @@ export class OpenBook {
             const o1 = (l < NLAY ? l + 1 : l) * NS + i;
             const o0 = (l < NLAY ? l : l - 1) * NS + i;
             const th = Math.hypot(S[sd].X[o1] - S[sd].X[o0], S[sd].Z[o1] - S[sd].Z[o0]);
-            put(S[sd].X[o], (e * Hp) / 2, S[sd].Z[o], 0, e, 0, STATIONS[i] * Wp, leafAt(sd, l, n), e > 0 ? 0 : 1, th * NLAY / Math.max(1e-3, S[sd].h));
+            put(
+              S[sd].X[o],
+              (e * Hp) / 2,
+              S[sd].Z[o],
+              0,
+              e,
+              0,
+              STATIONS[i] * Wp,
+              leafAt(sd, l, n),
+              e > 0 ? 0 : 1,
+              (th * NLAY) / Math.max(1e-3, S[sd].h),
+            );
           }
       }
     for (let sd = 0; sd < 2; sd++) {
@@ -456,7 +524,19 @@ export class OpenBook {
         tx /= m;
         tz /= m;
         const s = sd ? -1 : 1;
-        for (let j = 0; j <= FORE; j++) put(S[sd].X[o], (j / FORE - 0.5) * Hp, S[sd].Z[o], tz * s, 0, -tx * s, (j / FORE) * Hp, leafAt(sd, l, n), 2, m / Math.max(1e-3, S[sd].h));
+        for (let j = 0; j <= FORE; j++)
+          put(
+            S[sd].X[o],
+            (j / FORE - 0.5) * Hp,
+            S[sd].Z[o],
+            tz * s,
+            0,
+            -tx * s,
+            (j / FORE) * Hp,
+            leafAt(sd, l, n),
+            2,
+            m / Math.max(1e-3, S[sd].h),
+          );
       }
     }
     this.edges.moved();
@@ -731,7 +811,10 @@ export class OpenBook {
 }
 
 // rows up the case spine: close together at the ends, where the cloth rolls over
-const SPINE_ROWS = [0, 0.0015, 0.003, 0.005, 0.008, 0.013, 0.02, 0.03, 0.045, 0.075, 0.5, 0.925, 0.955, 0.97, 0.98, 0.987, 0.992, 0.995, 0.997, 0.9985, 1];
+const SPINE_ROWS = [
+  0, 0.0015, 0.003, 0.005, 0.008, 0.013, 0.02, 0.03, 0.045, 0.075, 0.5, 0.925, 0.955, 0.97, 0.98, 0.987, 0.992, 0.995,
+  0.997, 0.9985, 1,
+];
 
 /** Lines across the table, the inner half (−0.2…0.2) under the book, the outer ones beyond its edge, the last past the screen's. */
 function tableLines() {

@@ -15,7 +15,7 @@ const PHI = 0.6180339887;
 
 // ------------------------------------------------------------------ which flags a book has
 /** Where along the head edge (0 gutter … 1 fore-edge) a leaf's flag sits: spread out, the same every time. */
-const slot = (k, off) => 0.3 + 0.58 * ((((k + 1) * PHI + off) % 1 + 1) % 1);
+const slot = (k, off) => 0.3 + 0.58 * (((((k + 1) * PHI + off) % 1) + 1) % 1);
 
 /** The flags of a book, one per bookmarked spread: [{ key, kind, k (leaf), page, label (the number printed
  *  there), name (if you gave it one), spread (to open), tone, front, u }]. */
@@ -30,7 +30,18 @@ export function flagsOf(meta) {
     if (!(s >= 0 && s <= leaves)) continue;
     const k = s < leaves ? s : leaves - 1;
     const page = pageOf(from, pages, s);
-    out.push({ key: 'b' + s, kind: 'bookmark', k, page, label: nums.name(page), name: names[s] || '', spread: s, tone: TONES[0], front: s < leaves, u: slot(k, 0.5) });
+    out.push({
+      key: 'b' + s,
+      kind: 'bookmark',
+      k,
+      page,
+      label: nums.name(page),
+      name: names[s] || '',
+      spread: s,
+      tone: TONES[0],
+      front: s < leaves,
+      u: slot(k, 0.5),
+    });
   }
   [...out].sort((a, b) => a.u - b.u).forEach((f, i) => (f.tone = TONES[i % TONES.length]));
   return out.sort((a, b) => a.k - b.k);
@@ -95,10 +106,22 @@ export function makeFlagMesh(flag) {
 export function flagMatrix(out, P, T, U, N, lift = 0, side = 1) {
   const off = 0.014 * side;
   out.set(
-    T.x, U.x, N.x * side, P.x + U.x * lift + N.x * off,
-    T.y, U.y, N.y * side, P.y + U.y * lift + N.y * off,
-    T.z, U.z, N.z * side, P.z + U.z * lift + N.z * off,
-    0, 0, 0, 1,
+    T.x,
+    U.x,
+    N.x * side,
+    P.x + U.x * lift + N.x * off,
+    T.y,
+    U.y,
+    N.y * side,
+    P.y + U.y * lift + N.y * off,
+    T.z,
+    U.z,
+    N.z * side,
+    P.z + U.z * lift + N.z * off,
+    0,
+    0,
+    0,
+    1,
   );
   return out;
 }
@@ -114,7 +137,12 @@ export function flagScreenBox(matrixWorld, camera, W, H, above = 0) {
   let t = Infinity;
   let b = -Infinity;
   let z = 0;
-  for (const [x, y] of [[-FLAG.W / 2, above], [FLAG.W / 2, above], [-FLAG.W / 2, FLAG.H], [FLAG.W / 2, FLAG.H]]) {
+  for (const [x, y] of [
+    [-FLAG.W / 2, above],
+    [FLAG.W / 2, above],
+    [-FLAG.W / 2, FLAG.H],
+    [FLAG.W / 2, FLAG.H],
+  ]) {
     _c.set(x, y, 0).applyMatrix4(matrixWorld).project(camera);
     const sx = (_c.x * 0.5 + 0.5) * W;
     const sy = (-_c.y * 0.5 + 0.5) * H;

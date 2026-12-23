@@ -58,7 +58,12 @@ export function fold(s) {
 export const foldQuery = (q) => fold(q).f.trimEnd();
 
 /** Text as it is copied: a word broken at a line's end whole again, the lines run on. */
-export const plain = (s) => s.replace(/(\p{L})[-\u2010\u00ad¬]\n(?=\p{Ll})/gu, '$1').replace(/\s*\n\s*/g, ' ').replace(/ {2,}/g, ' ').trim();
+export const plain = (s) =>
+  s
+    .replace(/(\p{L})[-\u2010\u00ad¬]\n(?=\p{Ll})/gu, '$1')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();
 
 // ------------------------------------------------------------------ a page's words
 let ruler = null;
@@ -131,16 +136,36 @@ export async function readPage(doc, n, place = 0) {
     const x1 = turned ? x0 + h : x0 + it.width;
     const base = m[5];
     if (L) {
-      const same = Math.abs(base - L.by) < 0.5 * Math.max(h, L.hy) && x0 > L.px - 0.6 * L.hy && x0 < L.px + 2.6 * Math.max(h, L.hy) && !turned && !L.turned;
+      const same =
+        Math.abs(base - L.by) < 0.5 * Math.max(h, L.hy) &&
+        x0 > L.px - 0.6 * L.hy &&
+        x0 < L.px + 2.6 * Math.max(h, L.hy) &&
+        !turned &&
+        !L.turned;
       if (!same) close();
-      else if (x0 - L.px > 0.16 * Math.min(h, L.hy) && !/\s$/.test(str) && !/^\s/.test(it.str)) add(' ', ox + L.px * sx, ox + x0 * sx);
+      else if (x0 - L.px > 0.16 * Math.min(h, L.hy) && !/\s$/.test(str) && !/^\s/.test(it.str))
+        add(' ', ox + L.px * sx, ox + x0 * sx);
     }
     if (!it.str.trim()) {
       if (L) add(it.str, ox + x0 * sx, ox + x1 * sx);
       if (it.hasEOL) close();
       continue;
     }
-    if (!L) L = { a: str.length, b: 0, x0: Infinity, x1: 0, y0: Infinity, y1: 0, base: 0, h: 0, by: base, hy: h, px: x1, turned };
+    if (!L)
+      L = {
+        a: str.length,
+        b: 0,
+        x0: Infinity,
+        x1: 0,
+        y0: Infinity,
+        y1: 0,
+        base: 0,
+        h: 0,
+        by: base,
+        hy: h,
+        px: x1,
+        turned,
+      };
     const st = styles[it.fontName] || {};
     const up = Math.min(0.95, Math.max(0.68, st.ascent || 0.8));
     const down = Math.min(0.34, Math.max(0.16, -(st.descent || -0.2)));
@@ -171,7 +196,9 @@ export async function readPage(doc, n, place = 0) {
   // from each line to the one under it
   for (const l of lines) {
     let d = Infinity;
-    for (const o of lines) if (o !== l && Math.min(o.x1, l.x1) > Math.max(o.x0, l.x0)) d = Math.min(d, Math.abs(o.base - l.base) || Infinity);
+    for (const o of lines)
+      if (o !== l && Math.min(o.x1, l.x1) > Math.max(o.x0, l.x0))
+        d = Math.min(d, Math.abs(o.base - l.base) || Infinity);
     l.pitch = Number.isFinite(d) ? Math.max(d, 0.7 * l.h) : 1.3 * l.h;
   }
   return { str, xs, xe, lines, place };
@@ -348,7 +375,11 @@ export class BookText {
     let b = Math.min(s.length, hit.b + room);
     if (a > 0) while (a < hit.a && !/\s/.test(s[a - 1])) a++;
     if (b < s.length) while (b > hit.b && !/\s/.test(s[b])) b--;
-    const run = (x, y) => s.slice(x, y).replace(/[-\u00ad¬]\n(?=\p{Ll})/gu, '').replace(/\s+/g, ' ');
+    const run = (x, y) =>
+      s
+        .slice(x, y)
+        .replace(/[-\u00ad¬]\n(?=\p{Ll})/gu, '')
+        .replace(/\s+/g, ' ');
     return [run(a, hit.a).trimStart(), run(hit.a, hit.b), run(hit.b, b).trimEnd()];
   }
 
@@ -367,7 +398,10 @@ export class BookText {
 export function printedNumbers(pages) {
   const N = pages.length;
   const seen = pages.map((s) => {
-    const l = (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    const l = (s || '')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
     const out = new Set();
     const take = (x) => {
       const v = parseInt(x, 10);
@@ -389,7 +423,11 @@ export function printedNumbers(pages) {
   seen.forEach((set, i) => {
     for (const v of set) votes.set(i + 1 - v, (votes.get(i + 1 - v) || 0) + 1);
   });
-  const cand = [...votes].filter(([, c]) => c >= 4).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([o]) => o);
+  const cand = [...votes]
+    .filter(([, c]) => c >= 4)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([o]) => o);
   const spoken = seen.filter((s) => s.size).length;
   if (!cand.length || spoken < 5) return null;
   // the numbering that fits the pages best, changing seldom
@@ -468,7 +506,8 @@ export class Numbers {
   page(name, at = 1) {
     const s = String(name).trim().toLowerCase();
     let best = null;
-    for (let n = 1; n <= this.N; n++) if (this.name(n).toLowerCase() === s && (best == null || Math.abs(n - at) < Math.abs(best - at))) best = n;
+    for (let n = 1; n <= this.N; n++)
+      if (this.name(n).toLowerCase() === s && (best == null || Math.abs(n - at) < Math.abs(best - at))) best = n;
     if (best != null) return best;
     const bare = s.match(/^\(?(\d+)\)?$/);
     if (!bare) return null;

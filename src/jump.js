@@ -26,7 +26,11 @@ export class Jump {
   constructor(edge) {
     const all = (n) => Array.from({ length: n + 1 }, (_, i) => i);
     const face = { a: Q, b: NARC, ra: all(Q), rb: all(NARC) };
-    this.edges = new Piece([face, face, { a: Q, b: FORE, ra: all(Q), rb: all(FORE) }].map((g) => ({ ...g })), edge, { extra: { aEdge: 4 } });
+    this.edges = new Piece(
+      [face, face, { a: Q, b: FORE, ra: all(Q), rb: all(FORE) }].map((g) => ({ ...g })),
+      edge,
+      { extra: { aEdge: 4 } },
+    );
     this.edges.mesh.visible = false;
     this.src = Array.from({ length: Q + 1 }, layer);
     this.dst = Array.from({ length: Q + 1 }, layer);
@@ -55,7 +59,10 @@ export class Jump {
       // q 0: the leaf on top as it leaves, which comes to lie lowest
       layerOf(a.side[from], lerp(1, (ha - T) / ha, q / Q), this.src[q]);
       layerOf(b.side[to], lerp((hb - T) / hb, 1, q / Q), this.dst[q]);
-      for (const [C, R] of [[this.src[q], this.rs[q]], [this.dst[q], this.rd[q]]]) {
+      for (const [C, R] of [
+        [this.src[q], this.rs[q]],
+        [this.dst[q], this.rd[q]],
+      ]) {
         let x = C.X[0];
         let z = C.Z[0];
         for (let i = 1; i < NC; i++) {
@@ -85,7 +92,15 @@ export class Jump {
     const stiff = 1 / (1 + this.n / 24);
     const bend = dir * 0.4 * stiff * Math.pow(flex, 0.8) * Math.sin(2 * Math.PI * e);
     const swap = Math.min(1, Math.abs(t - 0.5) / FOLD.swap);
-    const curl = 2.2 * Math.pow(flex, 0.7) * stiff * Math.pow(Math.sin(Math.PI * e), 0.8) * swap * swap * (3 - 2 * swap) * (t < 0.5 ? 1 : -1);
+    const curl =
+      2.2 *
+      Math.pow(flex, 0.7) *
+      stiff *
+      Math.pow(Math.sin(Math.PI * e), 0.8) *
+      swap *
+      swap *
+      (3 - 2 * swap) *
+      (t < 0.5 ? 1 : -1);
     const dx = Math.cos(FOLD.angle) * Wp;
     for (let row = 0; row < 3; row++) {
       const dy = ((row - 1) / 2) * Hp * Math.sin(FOLD.angle);
@@ -143,7 +158,7 @@ export class Jump {
     const out = [0, 0];
     const { P, R } = leaf;
     // (its first face lies as the page being read does until it lifts, its last as the page it becomes once it's down)
-    const sd = (this.dir > 0) === !which ? 1 : -1;
+    const sd = this.dir > 0 === !which ? 1 : -1;
     const down = sd * (which ? smoothstep(0.9, 0.985, this.e) : 1 - smoothstep(0.015, 0.1, this.e));
     for (let j = 0; j < NR; j++)
       for (let i = 0; i < NC; i++) {
@@ -189,7 +204,17 @@ export class Jump {
       for (let q = 0; q <= Q; q++)
         for (let i = 0; i < NC; i++) {
           this.at(q, i, e > 0 ? 1 : 0, out);
-          put(out[0], (e * Hp) / 2, out[1], 0, e, 0, STATIONS[i] * Wp, this.first + this.dir * (q / Q) * leaves, e > 0 ? 0 : 1);
+          put(
+            out[0],
+            (e * Hp) / 2,
+            out[1],
+            0,
+            e,
+            0,
+            STATIONS[i] * Wp,
+            this.first + this.dir * (q / Q) * leaves,
+            e > 0 ? 0 : 1,
+          );
         }
     const a = [0, 0];
     const b = [0, 0];
@@ -217,4 +242,3 @@ export class Jump {
     this.edges.geometry.attributes.aF.needsUpdate = true;
   }
 }
-

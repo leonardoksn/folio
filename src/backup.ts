@@ -37,7 +37,21 @@ type Step = (i: number, n: number, title: string) => unknown;
 
 const STRINGS = ['author', 'fileName', 'fingerprint', 'pageTone', 'handled'] as const;
 const NULLABLE_STRINGS = ['shelf', 'shelfName', 'section'] as const;
-const NUMBERS = ['size', 'addedAt', 'openedAt', 'spread', 'side', 'from', 'cut', 'inner', 'order', 'pageW', 'pageH', 'toneV', 'turns'] as const;
+const NUMBERS = [
+  'size',
+  'addedAt',
+  'openedAt',
+  'spread',
+  'side',
+  'from',
+  'cut',
+  'inner',
+  'order',
+  'pageW',
+  'pageH',
+  'toneV',
+  'turns',
+] as const;
 const OBJECTS = ['look', 'nums', 'paper'] as const;
 
 const isObject = (v: unknown): v is Record<string, unknown> => {
@@ -84,7 +98,8 @@ export function sanitizeBookRecord(raw: unknown): BookMeta | null {
   for (const k of NUMBERS) if (isNumber(raw[k])) out[k] = raw[k];
   for (const k of OBJECTS) if (isObject(raw[k])) out[k] = raw[k];
   if (Array.isArray(bookmarks)) out.bookmarks = bookmarks.filter((s) => Number.isInteger(s));
-  if (isObject(flagNames)) out.flagNames = Object.fromEntries(Object.entries(flagNames).filter(([, name]) => typeof name === 'string'));
+  if (isObject(flagNames))
+    out.flagNames = Object.fromEntries(Object.entries(flagNames).filter(([, name]) => typeof name === 'string'));
   if (Array.isArray(outline)) out.outline = outline.filter((o) => isObject(o) && typeof o.title === 'string');
   if (Array.isArray(own)) out.own = own.filter((o) => Array.isArray(o) && o.length === 2 && o.every(isNumber));
   return out as BookMeta;
@@ -99,7 +114,14 @@ export async function makeBackup(metas: readonly BookMeta[], step: Step = () => 
   for (const m of metas) {
     const pdf = await store.getFile(m.id);
     if (!pdf) continue;
-    const base = [m.author, m.title].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) || m.id;
+    const base =
+      [m.author, m.title]
+        .filter(Boolean)
+        .join(' - ')
+        .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 110) || m.id;
     let name = base;
     for (let k = 2; names.has(name.toLowerCase()); k++) name = `${base} (${k})`;
     names.add(name.toLowerCase());
@@ -116,9 +138,16 @@ export async function makeBackup(metas: readonly BookMeta[], step: Step = () => 
     if (k.startsWith('folio.') && !NOT_KEPT.test(k)) settings[k] = localStorage.getItem(k)!;
   }
   const made = new Date();
-  const json = new Blob([JSON.stringify({ folio: VERSION, made: made.toISOString(), books, marks, shelves: loadShelves(), settings })], { type: 'application/json' });
-  const out = await zip([{ name: 'library.json', blob: json }, ...files], (i) => step(i, files.length + 1, i ? files[i - 1].title : ''));
-  const day = [made.getFullYear(), made.getMonth() + 1, made.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+  const json = new Blob(
+    [JSON.stringify({ folio: VERSION, made: made.toISOString(), books, marks, shelves: loadShelves(), settings })],
+    { type: 'application/json' },
+  );
+  const out = await zip([{ name: 'library.json', blob: json }, ...files], (i) =>
+    step(i, files.length + 1, i ? files[i - 1].title : ''),
+  );
+  const day = [made.getFullYear(), made.getMonth() + 1, made.getDate()]
+    .map((x) => String(x).padStart(2, '0'))
+    .join('-');
   return new File([out], `Folio ${day}.zip`, { type: 'application/zip' });
 }
 
@@ -143,7 +172,11 @@ export async function openBackup(file: Blob): Promise<Backup | null> {
  * settings come along only into an empty library. `metas` are changed in place. → { added, joined, lost: titles of books
  * whose PDF is missing from the file, settings: true if they were taken over }
  */
-export async function restoreBackup({ parts, lib }: Backup, metas: readonly BookMeta[], step: Step = () => {}): Promise<RestoreResult> {
+export async function restoreBackup(
+  { parts, lib }: Backup,
+  metas: readonly BookMeta[],
+  step: Step = () => {},
+): Promise<RestoreResult> {
   const fresh = !metas.length;
   const res: RestoreResult = { added: [], joined: 0, lost: [], settings: false, marked: [] };
   const shelves = loadShelves();
@@ -158,7 +191,8 @@ export async function restoreBackup({ parts, lib }: Backup, metas: readonly Book
     return shelfOf.get(id)!;
   };
   if (fresh && Array.isArray(lib.shelves))
-    for (const s of lib.shelves) if (s && typeof s.id === 'string' && s.id) shelfFor(s.id, typeof s.name === 'string' ? s.name : null);
+    for (const s of lib.shelves)
+      if (s && typeof s.id === 'string' && s.id) shelfFor(s.id, typeof s.name === 'string' ? s.name : null);
   const here = new Map(metas.filter((m) => m.fingerprint).map((m) => [m.fingerprint, m]));
   const ids = new Set(metas.map((m) => m.id));
   let i = 0;
@@ -181,17 +215,23 @@ export async function restoreBackup({ parts, lib }: Backup, metas: readonly Book
     }
     const s = shelfFor(was.shelf, was.shelfName);
     const meta: BookMeta = { ...was, shelf: s ? s.id : null, shelfName: s ? s.name : null };
-    if (ids.has(meta.id) || meta.id.includes('|')) meta.id = `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    if (ids.has(meta.id) || meta.id.includes('|'))
+      meta.id = `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     ids.add(meta.id);
     const cover = parts.get(`covers/${was.id}.jpg`);
     // (copies: slices of the chosen file would be gone with it)
-    await store.addBook(meta, new Blob([await pdf.arrayBuffer()], { type: 'application/pdf' }), cover && new Blob([await cover.arrayBuffer()], { type: 'image/jpeg' }));
+    await store.addBook(
+      meta,
+      new Blob([await pdf.arrayBuffer()], { type: 'application/pdf' }),
+      cover && new Blob([await cover.arrayBuffer()], { type: 'image/jpeg' }),
+    );
     for (const [page, strokes] of marks) await store.putMarks(meta.id, page, strokes);
     if (meta.fingerprint) here.set(meta.fingerprint, meta);
     res.added.push(meta);
   }
   if (fresh && res.added.length) {
-    for (const [k, v] of Object.entries(lib.settings || {})) if (typeof v === 'string' && k.startsWith('folio.') && !NOT_KEPT.test(k)) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(lib.settings || {}))
+      if (typeof v === 'string' && k.startsWith('folio.') && !NOT_KEPT.test(k)) localStorage.setItem(k, v);
     res.settings = true;
   }
   saveShelves(shelves);

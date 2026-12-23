@@ -6,7 +6,14 @@
 // hold) and carried along its row to a new place.
 
 import * as THREE from 'three';
-import { ageBookMaterials, BookModel, bookDims, makeBookMaterials, restyleBookMaterials, SHELF_SCALE } from './book3d.js';
+import {
+  ageBookMaterials,
+  BookModel,
+  bookDims,
+  makeBookMaterials,
+  restyleBookMaterials,
+  SHELF_SCALE,
+} from './book3d.js';
 import { makeSkin, setBindingArt } from './binding.js';
 import { GATES } from './roomlight.js';
 import { PAGE_EDGE } from './bookmats.js';
@@ -42,7 +49,20 @@ const BUILD_PER_FRAME = 2;
 const BLACK = new THREE.Color(0);
 
 function newRow(src = {}) {
-  return { key: 'all', label: '', shelfId: null, entries: [], sections: null, editableSections: false, p: 0, pTarget: 0, pv: { v: 0 }, selected: -1, deco: null, ...src };
+  return {
+    key: 'all',
+    label: '',
+    shelfId: null,
+    entries: [],
+    sections: null,
+    editableSections: false,
+    p: 0,
+    pTarget: 0,
+    pv: { v: 0 },
+    selected: -1,
+    deco: null,
+    ...src,
+  };
 }
 
 export class Shelf {
@@ -127,7 +147,14 @@ export class Shelf {
         let e = this.all.get(meta.id);
         // a new page count, shape or paper thickness (or edges going gilt) means a new model
         const pr = this.app.paperFor(meta);
-        if (e && (e.d.pages !== meta.pages || e.d.from !== fromOf(meta) || e.d.aspect !== bookDims(meta.pages, meta.aspect).aspect || Math.abs(e.d.calRel - pr.calRel) > 1e-6 || e.paperEdge !== pr.edge)) {
+        if (
+          e &&
+          (e.d.pages !== meta.pages ||
+            e.d.from !== fromOf(meta) ||
+            e.d.aspect !== bookDims(meta.pages, meta.aspect).aspect ||
+            Math.abs(e.d.calRel - pr.calRel) > 1e-6 ||
+            e.paperEdge !== pr.edge)
+        ) {
           this.disposeEntry(e);
           e = null;
         }
@@ -206,7 +233,24 @@ export class Shelf {
     const slot = new THREE.Group();
     slot.scale.setScalar(S);
     this.group.add(slot);
-    return { meta, d, look: meta.look, tex: null, mats: null, model: null, slot, yaw: Math.PI / 2, yawV: { v: 0 }, coverState: 'none', x: 0, z: SHELF_Z, row: 0, off: null, marks: null, paperEdge: pr.edge };
+    return {
+      meta,
+      d,
+      look: meta.look,
+      tex: null,
+      mats: null,
+      model: null,
+      slot,
+      yaw: Math.PI / 2,
+      yawV: { v: 0 },
+      coverState: 'none',
+      x: 0,
+      z: SHELF_Z,
+      row: 0,
+      off: null,
+      marks: null,
+      paperEdge: pr.edge,
+    };
   }
 
   /** Build a title's book: its spine art, materials and model (the cover shows plain binding until its art exists). */
@@ -308,7 +352,9 @@ export class Shelf {
     const tall = this.entries.reduce((h, e) => Math.max(h, e.d.Hc), 0) || 23.3;
     const { cameraBase, camera, height } = this.app;
     const z = cameraBase.z - (SHELF_Z + FACE_PULL);
-    return height / 2 - ((BASE_Y + tall * S - cameraBase.y) / (z * Math.tan((camera.fov * Math.PI) / 360))) * (height / 2);
+    return (
+      height / 2 - ((BASE_Y + tall * S - cameraBase.y) / (z * Math.tan((camera.fov * Math.PI) / 360))) * (height / 2)
+    );
   }
 
   /** A book's pages lie on other leaves now (leaves.js); it looks the same shut, but its flags may have moved by one. */
@@ -339,7 +385,11 @@ export class Shelf {
   /** What a book's paper, age and wear show of themselves on the shelf: its page block's colours, its binding's state. */
   syncPaper(e, pr = this.app.paperFor(e.meta)) {
     if (!e.mats) return;
-    if (pr.edge !== 'gilt') e.mats.edge.color.copy(PAGE_EDGE).multiply(pr.edgeColor).multiplyScalar(1 / 0.74);
+    if (pr.edge !== 'gilt')
+      e.mats.edge.color
+        .copy(PAGE_EDGE)
+        .multiply(pr.edgeColor)
+        .multiplyScalar(1 / 0.74);
     const seed = seedOf(e.meta);
     if (pr.wear > 0 || pr.settings.age > 0) this.app.shared.paper.years.scuff();
     ageBookMaterials(e.mats, pr, seed, e.d);
@@ -391,7 +441,16 @@ export class Shelf {
     const mw = new THREE.Matrix4();
     // only what shows above the boards: a tap on the cover is a tap on the book
     const above = (e.d.Hc - e.d.Hp) / 2 + 0.05;
-    return e.marks.items.map((it) => ({ flag: it.flag, box: flagScreenBox(mw.multiplyMatrices(e.model.group.matrixWorld, it.matrix), app.camera, app.width, app.height, above) }));
+    return e.marks.items.map((it) => ({
+      flag: it.flag,
+      box: flagScreenBox(
+        mw.multiplyMatrices(e.model.group.matrixWorld, it.matrix),
+        app.camera,
+        app.width,
+        app.height,
+        above,
+      ),
+    }));
   }
 
   /** A flag of the face-out book under a tap: { entry, flag } or null. */
@@ -506,7 +565,14 @@ export class Shelf {
    */
   lampFrame() {
     const { cameraBase, camera, width, height } = this.app;
-    const F = (this._lamps ||= { s: S, M: new THREE.Matrix4(), stand: new THREE.Vector3(0, 1, 0), center: new THREE.Vector3(0, 12, 0), at: new THREE.Vector3(), aim: (l, side, v) => v.set(-0.1 * side, -1, -0.34).normalize() });
+    const F = (this._lamps ||= {
+      s: S,
+      M: new THREE.Matrix4(),
+      stand: new THREE.Vector3(0, 1, 0),
+      center: new THREE.Vector3(0, 12, 0),
+      at: new THREE.Vector3(),
+      aim: (l, side, v) => v.set(-0.1 * side, -1, -0.34).normalize(),
+    });
     const z = SHELF_Z + FACE_PULL;
     F.M.makeScale(S, S, S).setPosition(cameraBase.x, BASE_Y, z);
     F.foot = (l, side) => {
@@ -628,7 +694,8 @@ export class Shelf {
     const fling = (-vyPx * wpp) / this.rowSpacing;
     // a fifth of a shelf, or a flick, is enough to go to the next one
     const moved = this.rowPos - this.r + clamp(fling * 0.25, -1, 1);
-    const target = Math.abs(moved) > 0.2 ? this.r + Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved))) : this.r;
+    const target =
+      Math.abs(moved) > 0.2 ? this.r + Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved))) : this.r;
     if (target !== this.r) this.goToRow(target);
     this.app.invalidate();
   }
@@ -673,7 +740,12 @@ export class Shelf {
       const a = secOf(i);
       if (next && secOf(i + 1) === a && L.x > next.x) [list[i], list[i + 1]] = [next, list[i]];
       else if (prev && secOf(i - 1) === a && L.x < prev.x) [list[i], list[i - 1]] = [prev, list[i]];
-      else if (cross && next && secOf(i + 1) !== a && L.x > (me.x + me.footprint / 2 + next.x - next.footprint / 2) / 2) {
+      else if (
+        cross &&
+        next &&
+        secOf(i + 1) !== a &&
+        L.x > (me.x + me.footprint / 2 + next.x - next.footprint / 2) / 2
+      ) {
         // over the gap: it becomes the first book of the next section (skipping empty ones); one step a frame,
         // so the gap has moved before it can go further
         let b = a + 1;
@@ -683,7 +755,12 @@ export class Shelf {
         for (let k = a + 1; k < b; k++) secs[k].to = i;
         L.moved = true;
         break;
-      } else if (cross && prev && secOf(i - 1) !== a && L.x < (me.x - me.footprint / 2 + prev.x + prev.footprint / 2) / 2) {
+      } else if (
+        cross &&
+        prev &&
+        secOf(i - 1) !== a &&
+        L.x < (me.x - me.footprint / 2 + prev.x + prev.footprint / 2) / 2
+      ) {
         let b = a - 1;
         while (b > 0 && secs[b].to <= secs[b].from) b--;
         secs[a].from++;
@@ -786,10 +863,28 @@ export class Shelf {
         const t = (e.d.T * S) / 2;
         const b = (e.box ||= { color: new THREE.Color() });
         const h = (e.d.Hc * S) / 2;
-        Object.assign(b, { x: p.x, z: p.z, yaw: e.yaw, w, t, y0: p.y - h, y1: p.y + h, front: p.z + Math.abs(s) * w + Math.abs(c) * t });
+        Object.assign(b, {
+          x: p.x,
+          z: p.z,
+          yaw: e.yaw,
+          w,
+          t,
+          y0: p.y - h,
+          y1: p.y + h,
+          front: p.z + Math.abs(s) * w + Math.abs(c) * t,
+        });
         b.color.set(e.look.cloth).multiplyScalar(0.85);
         // its corners: (x, z) twice in each vector
-        b.c = [p.x - w * c - t * s, p.z + w * s - t * c, p.x + w * c - t * s, p.z - w * s - t * c, p.x + w * c + t * s, p.z - w * s + t * c, p.x - w * c + t * s, p.z + w * s + t * c];
+        b.c = [
+          p.x - w * c - t * s,
+          p.z + w * s - t * c,
+          p.x + w * c - t * s,
+          p.z - w * s - t * c,
+          p.x + w * c + t * s,
+          p.z - w * s + t * c,
+          p.x - w * c + t * s,
+          p.z + w * s + t * c,
+        ];
         if (e === this.hiddenEntry) continue; // (it's in your hands)
         seen.push(e);
         sum = (sum * 31 + p.x * 7.13 + p.y * 3.77 + p.z * 5.39 + e.yaw * 11.7 + h) % 1e9;
@@ -802,7 +897,9 @@ export class Shelf {
         const { gateC, gateT, foot } = e.mats.gates;
         const near = [seen[i - 1], seen[i + 1]].filter(Boolean);
         // … and one or two standing further forward, a little way off
-        for (let k = 2; k < 5 && near.length < GATES; k++) for (const f of [seen[i - k], seen[i + k]]) if (f && near.length < GATES && f.box.front > e.box.front + 0.4) near.push(f);
+        for (let k = 2; k < 5 && near.length < GATES; k++)
+          for (const f of [seen[i - k], seen[i + k]])
+            if (f && near.length < GATES && f.box.front > e.box.front + 0.4) near.push(f);
         for (let k = 0; k < GATES; k++) {
           const f = near[k];
           if (!f) {
@@ -823,20 +920,41 @@ export class Shelf {
       h.mats.gates.foot.value = -1e4;
     }
     const lamps = app.lamps ? app.lamps.boxes() : [];
-    for (const b of lamps) sum = (sum * 31 + Math.round(b.x * 100) * 7.13 + Math.round(b.z * 100) * 3.77 + Math.round(b.y1 * 100) * 5.39) % 1e9; // (a candle burns down a hair every frame)
+    for (const b of lamps)
+      sum =
+        (sum * 31 + Math.round(b.x * 100) * 7.13 + Math.round(b.z * 100) * 3.77 + Math.round(b.y1 * 100) * 5.39) % 1e9; // (a candle burns down a hair every frame)
     if (!force && sum === this.boxSum) return;
     this.boxSum = sum;
     all.sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
     const planks = this.rows.filter((r) => r.deco && r.deco.plank && r.deco.plank.visible).map((r) => r.deco.plank);
-    const board = (y1, thick) => all.unshift({ x: 0, z: (BACK_Z + FRONT_Z) / 2, yaw: 0, w: 300, t: (FRONT_Z - BACK_Z) / 2, y0: y1 - thick, y1, color: BLACK });
+    const board = (y1, thick) =>
+      all.unshift({
+        x: 0,
+        z: (BACK_Z + FRONT_Z) / 2,
+        yaw: 0,
+        w: 300,
+        t: (FRONT_Z - BACK_Z) / 2,
+        y0: y1 - thick,
+        y1,
+        color: BLACK,
+      });
     for (const p of planks) board(p.position.y, p.userData.thickness);
-    const rows = this.rows.map((r, i) => (this.rowPos - i) * this.rowSpacing + BASE_Y).filter((y, i) => Math.abs(i - this.rowPos) < 1.75);
+    const rows = this.rows
+      .map((r, i) => (this.rowPos - i) * this.rowSpacing + BASE_Y)
+      .filter((y, i) => Math.abs(i - this.rowPos) < 1.75);
     const sweep = this.standing;
     const ledge = sweep || planks.length ? 0 : PLANK_T; // (a bookcase without planks: its boards come out of the wall)
     if (ledge) for (const y of rows) board(y, ledge);
     app.stage.lay(sweep ? [...lamps, ...all] : all);
     rows.sort((a, b) => Math.abs(a - BASE_Y) - Math.abs(b - BASE_Y));
-    app.stage.stand({ rows, sweep, back: sweep ? SHELF_Z : BACK_Z - 0.4, front: FRONT_Z, mirror: sweep ? 0.6 : planks.length ? 1 : 0, ledge });
+    app.stage.stand({
+      rows,
+      sweep,
+      back: sweep ? SHELF_Z : BACK_Z - 0.4,
+      front: FRONT_Z,
+      mirror: sweep ? 0.6 : planks.length ? 1 : 0,
+      ledge,
+    });
   }
 
   updateRow(row, ri, dt) {
@@ -890,7 +1008,8 @@ export class Shelf {
       // (the shelf you look at lets go of covers far from the middle too: before, only other shelves did, so
       // browsing a long shelf kept every cover passed on the GPU)
       if (current && dist < 4.5) this.ensureCover(e);
-      else if (e.coverState === 'ready' && (current ? dist > 8 : Math.abs(ri - this.rowPos) > 1.2)) this.releaseCover(e);
+      else if (e.coverState === 'ready' && (current ? dist > 8 : Math.abs(ri - this.rowPos) > 1.2))
+        this.releaseCover(e);
     }
 
     // footprints, with a gap between sections
@@ -968,7 +1087,13 @@ export class Shelf {
         m.position.set(mid, yL, FRONT_Z + 0.03);
         // while a book is open the labels step away (they would hang in front of it)
         m.visible = visible && !hide && !reading;
-        if (m.visible) placed.push({ m, l: mid - m.userData.width / 2, r: mid + m.userData.width / 2, own: current && row.selected >= s.from && row.selected < s.to });
+        if (m.visible)
+          placed.push({
+            m,
+            l: mid - m.userData.width / 2,
+            r: mid + m.userData.width / 2,
+            own: current && row.selected >= s.from && row.selected < s.to,
+          });
       });
       // labels wider than their sections (one-book sections, long names) would run into each other: the face-out
       // book's label always shows, then the others from the middle out, each only if it touches none already shown
@@ -991,10 +1116,16 @@ export class Shelf {
     }
     if (d.plate) {
       const app = this.app;
-      const halfW = Math.tan(((app.camera.fov * Math.PI) / 180) / 2) * (app.cameraBase.z - FRONT_Z) * (app.width / app.height);
+      const halfW =
+        Math.tan((app.camera.fov * Math.PI) / 180 / 2) * (app.cameraBase.z - FRONT_Z) * (app.width / app.height);
       const t = d.plank ? d.plank.userData.thickness : 1.3;
-      d.plate.position.set(app.cameraBase.x - halfW * 0.9 + d.plate.userData.width / 2, rowY + BASE_Y - t / 2, FRONT_Z + 0.04);
-      d.plate.visible = visible && Math.abs(this.rows.indexOf(row) - this.rowPos) < 0.6 && !(this.app.reader && this.app.reader.isOpen);
+      d.plate.position.set(
+        app.cameraBase.x - halfW * 0.9 + d.plate.userData.width / 2,
+        rowY + BASE_Y - t / 2,
+        FRONT_Z + 0.04,
+      );
+      d.plate.visible =
+        visible && Math.abs(this.rows.indexOf(row) - this.rowPos) < 0.6 && !(this.app.reader && this.app.reader.isOpen);
     }
     if (!row.entries.length) for (const b of d.ends) b.visible = false;
   }
