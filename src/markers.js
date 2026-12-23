@@ -43,7 +43,11 @@ export function flagsOf(meta) {
       u: slot(k, 0.5),
     });
   }
-  [...out].sort((a, b) => a.u - b.u).forEach((f, i) => (f.tone = TONES[i % TONES.length]));
+  [...out]
+    .sort((a, b) => a.u - b.u)
+    .forEach((f, i) => {
+      f.tone = TONES[i % TONES.length];
+    });
   return out.sort((a, b) => a.k - b.k);
 }
 

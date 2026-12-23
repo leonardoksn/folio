@@ -189,7 +189,7 @@ function compare(order: string, marks: ReadonlyMap<string, number>): Compare {
       return (a, b) =>
         collator.compare(authorKey(a), authorKey(b)) || collator.compare(titleKey(a.title), titleKey(b.title));
     case 'recent':
-      return (a, b) => (b.openedAt || 0) - (a.openedAt || 0) || b.addedAt! - a.addedAt!;
+      return (a, b) => (b.openedAt || 0) - (a.openedAt || 0) || (b.addedAt ?? 0) - (a.addedAt ?? 0);
     case 'colour':
       return (a, b) =>
         hueKey(a.look?.cloth) - hueKey(b.look?.cloth) || collator.compare(titleKey(a.title), titleKey(b.title));
@@ -206,9 +206,9 @@ function compare(order: string, marks: ReadonlyMap<string, number>): Compare {
       return (a, b) => score(b) - score(a) || (b.openedAt || 0) - (a.openedAt || 0);
     }
     case 'manual':
-      return (a, b) => (a.order ?? a.addedAt!) - (b.order ?? b.addedAt!);
+      return (a, b) => (a.order ?? a.addedAt ?? 0) - (b.order ?? b.addedAt ?? 0);
     default:
-      return (a, b) => a.addedAt! - b.addedAt!;
+      return (a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0);
   }
 }
 
@@ -356,7 +356,7 @@ function shelfRow(s: ShelfRecord, list: readonly BookMeta[], sort: Sort): Row {
   const metas: BookMeta[] = [];
   const sections: Section[] = [];
   for (const k of names) {
-    const inner = sort(bySec.get(k)!);
+    const inner = sort(bySec.get(k) ?? []);
     sections.push({ label: k, from: metas.length, to: metas.length + inner.length });
     metas.push(...inner);
   }
@@ -395,8 +395,7 @@ export function seedManualOrder(metas: readonly BookMeta[]): BookMeta[] {
 export function orderBetween(prev?: BookMeta | null, next?: BookMeta | null): number {
   const p = prev ? (prev.order ?? prev.addedAt) : null;
   const n = next ? (next.order ?? next.addedAt) : null;
-  if (p == null && n == null) return 1024;
-  if (p == null) return n! - 1024;
+  if (p == null) return n == null ? 1024 : n - 1024;
   if (n == null) return p + 1024;
   return (p + n) / 2;
 }

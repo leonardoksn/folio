@@ -86,7 +86,10 @@ function ribbon(x, pts, width) {
     R.push([pts[i][0] - nx, pts[i][1] - ny]);
   }
   x.beginPath();
-  L.concat(R.reverse()).forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])));
+  L.concat(R.reverse()).forEach((p, i) => {
+    if (i) x.lineTo(p[0], p[1]);
+    else x.moveTo(p[0], p[1]);
+  });
   x.closePath();
   x.fill();
 }
@@ -886,9 +889,9 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
     const s = 0.74 * k;
     const n = Math.min(2, Math.ceil(width(x, who, 'small', s) / room));
     const lines = evenly(x, who, 'small', n);
-    lines.forEach((l, i) =>
-      write(x, cut(x, l, 'small', s, room), 'small', s, mid, foot - (lines.length - 1 - i) * s * 1.1, 0.5),
-    );
+    lines.forEach((l, i) => {
+      write(x, cut(x, l, 'small', s, room), 'small', s, mid, foot - (lines.length - 1 - i) * s * 1.1, 0.5);
+    });
     end = foot - (lines.length - 1) * s * 1.1 - 0.45 * k;
   }
 

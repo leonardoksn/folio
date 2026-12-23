@@ -43,9 +43,9 @@ export const slider = ({
 
 /** Tick one of a set. */
 export const choose = (box: ParentNode, attr: string, key: unknown, state = 'aria-checked'): void =>
-  box
-    .querySelectorAll<HTMLElement>(`[data-${attr}]`)
-    .forEach((b) => b.setAttribute(state, String(b.dataset[attr] === String(key))));
+  box.querySelectorAll<HTMLElement>(`[data-${attr}]`).forEach((b) => {
+    b.setAttribute(state, String(b.dataset[attr] === String(key)));
+  });
 
 /** Keys typed into a field are the field's; Enter leaves it (or does `enter`). */
 export function typing(field: HTMLElement, enter: () => unknown = () => field.blur()): void {

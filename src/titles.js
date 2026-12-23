@@ -252,7 +252,9 @@ export class Titles {
       t.mesh.material.dispose();
       t.mesh = null;
     }
-    t.tex.forEach((x) => x?.dispose());
+    t.tex.forEach((x) => {
+      x?.dispose();
+    });
     t.tex = [null, null];
   }
 

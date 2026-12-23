@@ -7,8 +7,14 @@ import { $, choose, esc, typing } from './ui-common.ts';
 export class ShelfUI {
   initShelf() {
     const app = this.app;
-    const files = () => (this.toggleAddMenu(false), app.importer.pickFiles());
-    const folder = () => (this.toggleAddMenu(false), app.importer.pickFolder());
+    const files = () => {
+      this.toggleAddMenu(false);
+      app.importer.pickFiles();
+    };
+    const folder = () => {
+      this.toggleAddMenu(false);
+      app.importer.pickFolder();
+    };
     $('add-btn').addEventListener('click', () => this.toggleAddMenu());
     $('add-files').addEventListener('click', files);
     $('add-folder-btn').addEventListener('click', folder);

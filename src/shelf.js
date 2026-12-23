@@ -201,14 +201,14 @@ export class Shelf {
     this.rowV.v = 0;
     this.lift = null;
     // books not in the current row stand as spines from the start
-    this.rows.forEach((row, ri) =>
+    this.rows.forEach((row, ri) => {
       row.entries.forEach((e, i) => {
         e.row = ri;
         e.yaw = ri === r && i === Math.round(row.p) ? 0 : Math.PI / 2;
         e.yawV.v = 0;
         if (!animate) e.off = null;
-      }),
-    );
+      });
+    });
     this.clearGhosts();
     if (!this.all.size) this.buildGhosts();
     for (const row of this.rows) this.buildDeco(row);
@@ -1065,7 +1065,10 @@ export class Shelf {
       const placed = [];
       d.labels.forEach((m) => {
         const s = row.sections[m.userData.tab.section];
-        if (!s || s.to <= s.from) return void (m.visible = false);
+        if (!s || s.to <= s.from) {
+          m.visible = false;
+          return;
+        }
         const a = row.entries[s.from];
         const b = row.entries[s.to - 1];
         const x0 = a.x - a.footprint / 2;

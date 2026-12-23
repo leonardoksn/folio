@@ -457,7 +457,9 @@ export function printedNumbers(pages) {
     k = back[n - 1][k];
   }
   const runs = [];
-  way.forEach((o, i) => (!runs.length || runs[runs.length - 1][1] !== o) && runs.push([i + 1, o]));
+  way.forEach((o, i) => {
+    if (!runs.length || runs[runs.length - 1][1] !== o) runs.push([i + 1, o]);
+  });
   // a numbering stands on most of its pages: where it fits only now and then, it was chance
   let fits = 0;
   for (let i = 0; i < runs.length; i++) {
@@ -545,7 +547,10 @@ export async function coverCut(doc) {
   if (N < 3) return N;
   const votes = [0, 0]; // odd numbers stand on the PDF's odd pages, on its even ones
   const labels = await pdfNames(doc);
-  if (labels) labels.forEach((x, i) => /^\d+$/.test(x) && votes[(i + 1 - x) & 1]++);
+  if (labels)
+    labels.forEach((x, i) => {
+      if (/^\d+$/.test(x)) votes[(i + 1 - x) & 1]++;
+    });
   if (votes[0] === votes[1])
     for (const place of [0.35, 0.65]) {
       const a = Math.max(0, Math.min(N - SOME, Math.round(place * N)));

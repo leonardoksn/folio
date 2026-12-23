@@ -521,7 +521,9 @@ export function boardGeometry(W, H, bt, fore, hurt = null) {
   fan(E, h, 1, uvInner, groups[1], false);
   if (hurt && hurt.wear > 0)
     for (let i = 0; i < pos.length; i += 3)
-      knocked(hurt, pos[i], pos[i + 1], W, H, fore, fore).forEach((v, k) => (pos[i + k] += v));
+      knocked(hurt, pos[i], pos[i + 1], W, H, fore, fore).forEach((v, k) => {
+        pos[i + k] += v;
+      });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));

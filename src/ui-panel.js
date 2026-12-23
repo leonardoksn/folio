@@ -153,10 +153,12 @@ export class PanelUI {
       if (find) find.parentElement.hidden = on();
       $('panel-name').hidden = !!find && !on();
       act('delete').hidden = !on() || !picked.size;
-      this.panel.querySelectorAll('.count').forEach((c) => (c.textContent = picked.size || ''));
-      list
-        .querySelectorAll('[data-id]')
-        .forEach((b) => b.parentElement.classList.toggle('picked', picked.has(b.dataset.id)));
+      this.panel.querySelectorAll('.count').forEach((c) => {
+        c.textContent = picked.size || '';
+      });
+      list.querySelectorAll('[data-id]').forEach((b) => {
+        b.parentElement.classList.toggle('picked', picked.has(b.dataset.id));
+      });
       if (!picked.size) $('bulk-confirm').hidden = true;
     };
     act('select').addEventListener('click', () => {
@@ -249,15 +251,15 @@ export class PanelUI {
       app.bookcase.rename(s.id, name.value);
       $('panel-name').textContent = s.name;
     });
-    body.querySelectorAll('[type="checkbox"]').forEach((c) =>
+    body.querySelectorAll('[type="checkbox"]').forEach((c) => {
       c.addEventListener('change', async () => {
         const m = app.metas.find((x) => x.id === c.dataset.id);
         if (!m) return;
         await app.bookcase.setBookShelf(m, c.checked ? s.id : null);
         const n = c.parentElement.querySelector('.n');
         if (n) n.remove();
-      }),
-    );
+      });
+    });
     ask(body, 'shelf', async () => {
       this.closePanel();
       await app.bookcase.remove(s.id);
@@ -316,10 +318,14 @@ export class PanelUI {
   tabs(body, tab, then) {
     const show = (t) => {
       choose(body, 'tab', t, 'aria-selected');
-      body.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
+      body.querySelectorAll('[data-pane]').forEach((p) => {
+        p.hidden = p.dataset.pane !== t;
+      });
       if (then) then(t);
     };
-    body.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+    body.querySelectorAll('[data-tab]').forEach((b) => {
+      b.addEventListener('click', () => show(b.dataset.tab));
+    });
     show(tab);
   }
 
@@ -378,12 +384,12 @@ export class PanelUI {
       this.mountPaperEditor(host, st, onChange);
       onChange(fullSettings(st), true);
     };
-    host.querySelectorAll('[data-ptype]').forEach((b) =>
+    host.querySelectorAll('[data-ptype]').forEach((b) => {
       b.addEventListener('click', () => {
         // another sheet comes with its own weight, tooth, sheen and shade; the book's age and wear stay
         if (b.dataset.ptype !== s.type) next({ type: b.dataset.ptype, age: s.age, wear: s.wear });
-      }),
-    );
+      });
+    });
     host.querySelector('[data-act="pe-reset"]').addEventListener('click', () => next({ type: s.type }));
   }
 
@@ -397,7 +403,9 @@ export class PanelUI {
     // (an open book has its contents and notes in a panel of their own: ui-book.js)
     const outline = reading ? [] : (meta.outline || []).slice(0, 400);
     let here = -1;
-    outline.forEach((o, i) => o.page && o.page <= page + 1 && (here = i));
+    outline.forEach((o, i) => {
+      if (o.page && o.page <= page + 1) here = i;
+    });
     const flags = reading ? [] : flagsOf(meta);
     const nums = new Numbers(meta);
     const { look } = meta;
@@ -585,7 +593,9 @@ export class PanelUI {
       choose(q('.cloths'), 'cloth', b.dataset.cloth);
       q('.kinds')
         .querySelectorAll('.pic')
-        .forEach((x) => x.style.setProperty('--c', b.dataset.cloth));
+        .forEach((x) => {
+          x.style.setProperty('--c', b.dataset.cloth);
+        });
     });
     q('.kinds').addEventListener('click', (e) => {
       const b = e.target.closest('[data-material]');
@@ -594,7 +604,9 @@ export class PanelUI {
       choose(q('.kinds'), 'material', b.dataset.material);
       q('.cloths')
         .querySelectorAll('.pic')
-        .forEach((x) => (x.dataset.kind = b.dataset.material));
+        .forEach((x) => {
+          x.dataset.kind = b.dataset.material;
+        });
     });
     q('[data-act="material-all"]').addEventListener('click', () => app.setMaterialAll(bindingKind(meta.look)));
 

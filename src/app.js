@@ -927,6 +927,10 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   else
     navigator.serviceWorker
       .getRegistrations()
-      .then((regs) => regs.forEach((r) => r.unregister()))
+      .then((regs) =>
+        regs.forEach((r) => {
+          r.unregister();
+        }),
+      )
       .catch(() => {});
 }

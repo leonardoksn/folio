@@ -155,7 +155,9 @@ export class Turning {
     }
     this.ends[0].mesh.visible = right >= N;
     this.ends[1].mesh.visible = left < 0 && !own;
-    this.ends.forEach((leaf, sd) => leaf.mesh.visible && this.stickDown(leaf, sd));
+    this.ends.forEach((leaf, sd) => {
+      if (leaf.mesh.visible) this.stickDown(leaf, sd);
+    });
     this.sheets.length = 0;
     air.forEach((fl, i) => {
       const leaf = this.leafFor(fl.k);

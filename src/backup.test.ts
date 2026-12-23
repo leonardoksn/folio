@@ -130,7 +130,8 @@ describe('backup round trip', () => {
 
     const file = await makeBackup([...metas, meta('no-pdf')]);
     expect(file.name).toMatch(/^Folio \d{4}-\d{2}-\d{2}\.zip$/);
-    const backup = (await openBackup(file))!;
+    const backup = await openBackup(file);
+    if (!backup) throw new Error('backup did not open');
     expect([...backup.parts.keys()]).toEqual([
       'library.json',
       'PDFs/Same name.pdf',

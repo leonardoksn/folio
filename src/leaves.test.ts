@@ -124,9 +124,10 @@ describe('relay', () => {
     expect(m.bookmarks).toEqual([0]);
   });
   it('keeps exactly the page shown when reading one page at a time', () => {
-    const m = book({ spread: 2, side: 1 }); // page 5
+    const spread = 2;
+    const m = book({ spread, side: 1 }); // page 5
     relay(m, 2);
-    const open = pagesAt(2, 10, m.spread!);
+    const open = pagesAt(2, 10, spread);
     expect(m.side ? open.right : open.left).toBe(5);
   });
   it('shows the first inside page when the shown one became the cover', () => {

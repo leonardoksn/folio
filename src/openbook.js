@@ -352,9 +352,10 @@ export class OpenBook {
       rig.dome.color[1],
       rig.key.reduce((t, l) => t + l.color[1] * Math.max(0, l.dir[2]), 0),
     );
-    [u.flameP0, u.flameP1].forEach((v, g) =>
-      fl[g] ? v.value.set(...fl[g].pos, fl[g].power) : v.value.set(0, 0, 50, 0),
-    );
+    [u.flameP0, u.flameP1].forEach((v, g) => {
+      if (fl[g]) v.value.set(...fl[g].pos, fl[g].power);
+      else v.value.set(0, 0, 50, 0);
+    });
   }
 
   /**

@@ -40,7 +40,9 @@ export function serviceWorker(): Plugin {
       const hash = createHash('sha256');
       for (const f of files.slice(1)) {
         hash.update(f);
-        hash.update(await readFile(byPath.get(f)!));
+        const path = byPath.get(f);
+        if (!path) throw new Error(`missing build file: ${f}`);
+        hash.update(await readFile(path));
       }
       const version = hash.digest('hex').slice(0, 12);
       const template = await readFile(TEMPLATE, 'utf8');

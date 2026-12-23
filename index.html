@@ -75,7 +75,7 @@
   <button type="button" role="menuitem" id="add-folder-btn"><span data-i="folder"></span>A folder, as a shelf</button>
 </div>
 
-<div class="pop" id="arrange-pop" aria-label="Arrange the shelf" hidden>
+<div role="dialog" class="pop" id="arrange-pop" aria-label="Arrange the shelf" hidden>
   <div class="cols">
     <div class="menu" id="ap-group" role="radiogroup" aria-label="Group"><h3>Group</h3></div>
     <div class="menu" id="ap-order" role="radiogroup" aria-label="Order"><h3>Order</h3></div>
@@ -83,7 +83,7 @@
   <div id="ap-shelves" hidden></div>
 </div>
 
-<div class="pop" id="light-pop" aria-label="Light and room" hidden>
+<div role="dialog" class="pop" id="light-pop" aria-label="Light and room" hidden>
   <div class="lights" id="lp-lights" role="group" aria-label="Lights"></div>
   <div id="lp-more"></div>
   <div class="line" id="lp-page"><div id="lp-day"></div><button type="button" class="ib toggle" id="lp-dark" data-i="moon" data-n="Dark pages" aria-pressed="false"></button></div>
@@ -93,7 +93,7 @@
   </div>
 </div>
 
-<div class="pop" id="goto" aria-label="Go to a page" hidden>
+<div role="dialog" class="pop" id="goto" aria-label="Go to a page" hidden>
   <div class="goto-track"><input type="range" id="goto-range" min="1" max="2" value="1" aria-label="Page"><div id="goto-flags" aria-hidden="true"></div></div>
   <div class="goto-num"><input type="text" id="goto-num" inputmode="numeric" enterkeyhint="go" autocomplete="off" aria-label="Page"><span id="goto-of"></span></div>
   <label class="goto-own"><span>Printed on this page</span><input type="text" id="goto-own" inputmode="numeric" enterkeyhint="done" autocomplete="off"></label>
@@ -106,7 +106,7 @@
   <button type="button" class="ib" data-act="find" data-i="loupe" data-n="Find in this book"></button>
 </div>
 
-<div class="pop" id="ink-pop" aria-label="Tool" hidden></div>
+<div role="dialog" class="pop" id="ink-pop" aria-label="Tool" hidden></div>
 
 <aside id="panel" hidden>
   <div class="panel-head"><h2 id="panel-name"></h2><div id="panel-tools"></div><button type="button" class="ib" id="panel-close" data-i="close" data-n="Close"></button></div>

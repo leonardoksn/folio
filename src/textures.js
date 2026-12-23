@@ -201,7 +201,9 @@ export function standInPage(aspect = 0.7, { lines = true, tone = null } = {}) {
       x += l + size * 0.26;
     }
     const slack = end || line.length < 2 ? 0 : (right - (x - size * 0.26)) / (line.length - 1);
-    line.forEach(([word, at], i) => p.fillText(word, at + slack * i, y));
+    line.forEach(([word, at], i) => {
+      p.fillText(word, at + slack * i, y);
+    });
     indent = end ? size * 1.4 : 0;
   }
   // out of focus: small, and large again

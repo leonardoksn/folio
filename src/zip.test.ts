@@ -36,7 +36,9 @@ describe('zip / unzip', () => {
     expect([...out.keys()]).toEqual(['library.json', 'empty', 'PDFs/Ἰλιάς – é.bin']);
     expect(await out.get('library.json')?.text()).toBe('{"a":1}');
     expect(out.get('empty')?.size).toBe(0);
-    expect(await bytes(out.get('PDFs/Ἰλιάς – é.bin')!)).toEqual(binary);
+    const part = out.get('PDFs/Ἰλιάς – é.bin');
+    if (!part) throw new Error('missing PDFs/Ἰλιάς – é.bin');
+    expect(await bytes(part)).toEqual(binary);
   });
 
   it('writes the CRC-32 of the contents', async () => {

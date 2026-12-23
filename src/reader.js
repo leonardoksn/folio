@@ -755,7 +755,9 @@ export class Reader {
     if (this.entry) this.app.shelf.syncPaper(this.entry, r); // the page block's colour and edges too
     this.quick = quick;
     for (const leaf of this.leafOf.values()) this.ageLeaf(leaf);
-    this.ends.forEach((leaf, sd) => this.ageLeaf(leaf, sd ? -1 : leaves));
+    this.ends.forEach((leaf, sd) => {
+      this.ageLeaf(leaf, sd ? -1 : leaves);
+    });
     this.quick = false;
     if (!quick) this.ageAhead();
     this.app.invalidate();

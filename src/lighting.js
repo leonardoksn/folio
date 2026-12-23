@@ -504,6 +504,8 @@ export class Lighting {
 
     // what the lamps light up round them, for whatever mirrors it (room.js)
     const glow = roomUniforms.roomGlow.value.set(0, 0, 0);
-    slots.forEach((s, i) => s?.placed && !s.beam && glow.addScaledVector(R.flameC.value[i], 1 / 3000));
+    slots.forEach((s, i) => {
+      if (s?.placed && !s.beam) glow.addScaledVector(R.flameC.value[i], 1 / 3000);
+    });
   }
 }

@@ -265,7 +265,9 @@ export class InkUI {
         'οὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,',
         'πολλὰς δ’ ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν',
       ];
-      LINES.forEach((t, i) => x.fillText(t, W * 0.045, H / 2 + (i - 1) * lh * 1.7));
+      LINES.forEach((t, i) => {
+        x.fillText(t, W * 0.045, H / 2 + (i - 1) * lh * 1.7);
+      });
     }
     if (kind === 'eraser') {
       x.strokeStyle = 'rgba(25,23,21,0.7)';

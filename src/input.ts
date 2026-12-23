@@ -135,7 +135,10 @@ export class Input {
     const watch = (): void =>
       matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
         'change',
-        () => (app.resize(), watch()),
+        () => {
+          app.resize();
+          watch();
+        },
         { once: true },
       );
     watch();
@@ -427,7 +430,10 @@ export class Input {
     if (reader.isOpen && !['ArrowLeft', 'ArrowRight', ' ', 'PageUp', 'PageDown'].includes(e.key)) ui.pokeChrome();
     if (e.key === 'Escape') {
       if (ui.escape()) return;
-      if (app.peek) return app.clearPeek();
+      if (app.peek) {
+        app.clearPeek();
+        return;
+      }
     }
     if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f')) {
       if (app.metas.length) ui.openSearch();

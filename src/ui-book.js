@@ -75,7 +75,9 @@ export class BookUI {
     const outline = (r.outline || meta.outline || []).slice(0, 400);
     const page = r.pageHere();
     let here = -1;
-    outline.forEach((o, i) => o.page && o.page <= page + (r.solo ? 0 : 1) && (here = i));
+    outline.forEach((o, i) => {
+      if (o.page && o.page <= page + (r.solo ? 0 : 1)) here = i;
+    });
     const t = (key, icon, name) =>
       `<button type="button" role="tab" data-tab="${key}" aria-label="${name}" title="${name}">${ICON[icon]}</button>`;
     const body = this.openPanel(

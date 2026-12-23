@@ -118,6 +118,7 @@ export async function makeBackup(metas: readonly BookMeta[], step: Step = () => 
       [m.author, m.title]
         .filter(Boolean)
         .join(' - ')
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: strip control characters from file names
         .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
@@ -134,8 +135,9 @@ export async function makeBackup(metas: readonly BookMeta[], step: Step = () => 
   }
   const settings: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i)!;
-    if (k.startsWith('folio.') && !NOT_KEPT.test(k)) settings[k] = localStorage.getItem(k)!;
+    const k = localStorage.key(i);
+    const v = k === null ? null : localStorage.getItem(k);
+    if (k && v !== null && k.startsWith('folio.') && !NOT_KEPT.test(k)) settings[k] = v;
   }
   const made = new Date();
   const json = new Blob(
@@ -183,12 +185,12 @@ export async function restoreBackup(
   const shelfOf = new Map<string, ShelfRecord>(); // the backup's shelf → the one here
   const shelfFor = (id?: string | null, name?: string | null): ShelfRecord | null => {
     if (!id) return null;
-    if (!shelfOf.has(id)) {
-      let s = shelves.find((x) => x.id === id) || shelves.find((x) => name && x.name === name);
-      if (!s) shelves.push((s = { id, name: name || 'Shelf' }));
-      shelfOf.set(id, s);
-    }
-    return shelfOf.get(id)!;
+    const known = shelfOf.get(id);
+    if (known) return known;
+    let s = shelves.find((x) => x.id === id) || shelves.find((x) => name && x.name === name);
+    if (!s) shelves.push((s = { id, name: name || 'Shelf' }));
+    shelfOf.set(id, s);
+    return s;
   };
   if (fresh && Array.isArray(lib.shelves))
     for (const s of lib.shelves)
