@@ -13,7 +13,7 @@ import {
   sortBooks,
 } from './arrange.ts';
 import { loadBindings, setDefaultBinding } from './binding.ts';
-import { restyleBookMaterials } from './book3d.js';
+import { restyleBookMaterials } from './book3d.ts';
 import { Bookcase } from './bookcase.ts';
 import { edgesPicture } from './bookmats.ts';
 import { Importer } from './importer.ts';
@@ -28,12 +28,12 @@ import { PaperMaps } from './papermaps.ts';
 import { openPdf, samplePages, TONE_V } from './pdfdoc.ts';
 import { pref, setPref } from './prefs.ts';
 import { Reader } from './reader.js';
-import { SHELF_Z, Shelf } from './shelf.js';
+import { SHELF_Z, Shelf } from './shelf.ts';
 import { Stage } from './stage.ts';
 import * as store from './store.ts';
 import { coverCut } from './text.ts';
 import { luminance } from './textures.ts';
-import { Titles } from './titles.js';
+import { Titles } from './titles.ts';
 import { UI } from './ui.js';
 import { livedWear, Wear } from './wear.ts';
 

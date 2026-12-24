@@ -5,7 +5,7 @@
 
 import { loadShelves, newShelfId, saveShelves } from './arrange.ts';
 import { makeBackup, openBackup, restoreBackup } from './backup.ts';
-import { exportAnnotated, folderShelves, importFiles } from './library.js';
+import { exportAnnotated, folderShelves, importFiles } from './library.ts';
 import { setPref } from './prefs.ts';
 import * as store from './store.ts';
 import type { BookMeta, ShelfRecord } from './types.ts';

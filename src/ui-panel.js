@@ -7,12 +7,12 @@ import { ICON, nameIt } from './icons.ts';
 import { fromOf, pageOf, readTo } from './leaves.ts';
 import { flagsOf } from './markers.ts';
 import { fullSettings, GSM_RANGE, PAPER_ORDER, PAPER_TYPES } from './paper.ts';
-import { SPINES } from './stamping.js';
+import { SPINES } from './stamping.ts';
 import * as store from './store.ts';
 import { fold, Numbers } from './text.ts';
 import { CLOTH_NAMES, CLOTHS } from './textures.ts';
 import { $, choose, esc, field, fill, slider, typing } from './ui-common.ts';
-import { coverPic, spinePic, spineSize, tile } from './ui-pictures.js';
+import { coverPic, spinePic, spineSize, tile } from './ui-pictures.ts';
 
 const bytes = (n) =>
   n > 1e9

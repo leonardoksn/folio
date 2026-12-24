@@ -7,7 +7,34 @@
 
 import * as THREE from 'three';
 import { clamp, hash01 } from './anim.ts';
-import { FONTS, hexToRgb, luminance } from './textures.ts';
+import { FONTS, hexToRgb, type Look, luminance } from './textures.ts';
+import type { BookMeta } from './types.ts';
+
+type Ctx = CanvasRenderingContext2D;
+type Pt = readonly [number, number];
+/** Where (u, v) lands on the page: see `straight` and `round`. */
+type At = (u: number, v: number) => [number, number];
+/** The five kinds of face a run of type can have (`FACE`). */
+export type Face = 'caps' | 'roman' | 'italic' | 'small';
+/** A title and what follows it. */
+export type TitleParts = [main: string, rest: string];
+/** What a spine style is called in the details panel. */
+export interface SpineStyle {
+  key: string;
+  label: string;
+}
+/** One run of the title on a spine; dx puts it beside the one before instead of centring it. */
+interface TitleRow {
+  text: string;
+  face: Face;
+  size: number;
+  y: number;
+  dx?: number;
+}
+interface TitleSet {
+  rows: TitleRow[];
+  long: number;
+}
 
 const TAU = Math.PI * 2;
 const FOIL = '#f00';
@@ -15,11 +42,11 @@ const BLIND = '#0f0';
 const LABEL = '#00f';
 
 // ------------------------------------------------------------------ the picture
-function sheet(w, h, res) {
+function sheet(w: number, h: number, res: number): Ctx {
   const c = document.createElement('canvas');
   c.width = Math.max(48, Math.round(w * res));
   c.height = Math.max(48, Math.round(h * res));
-  const x = c.getContext('2d', { willReadFrequently: true });
+  const x = c.getContext('2d', { willReadFrequently: true }) as Ctx;
   x.fillStyle = '#000';
   x.fillRect(0, 0, c.width, c.height);
   x.globalCompositeOperation = 'lighter';
@@ -27,13 +54,17 @@ function sheet(w, h, res) {
   x.lineJoin = 'round';
   return x;
 }
-const coat = (x, c) => {
+const coat = (x: Ctx, c: string) => {
   x.fillStyle = c;
   x.strokeStyle = c;
 };
 
 /** The coats as the binding's artwork: its colours, and in the alpha how far the grain is pressed out. */
-function stamped(x, { cloth, foil, label }, aniso) {
+function stamped(
+  x: Ctx,
+  { cloth, foil, label }: { cloth: string; foil: string; label?: string | null },
+  aniso: number,
+): THREE.DataTexture {
   const { width: W, height: H } = x.canvas;
   const from = x.getImageData(0, 0, W, H).data;
   const out = new Uint8Array(W * H * 4);
@@ -71,10 +102,10 @@ function stamped(x, { cloth, foil, label }, aniso) {
 
 // ------------------------------------------------------------------ the engraver's strokes
 /** A line whose width changes along it: pts [[x, y] …], width(t) at t 0 … 1. */
-function ribbon(x, pts, width) {
+function ribbon(x: Ctx, pts: readonly Pt[], width: (t: number) => number) {
   const n = pts.length - 1;
-  const L = [];
-  const R = [];
+  const L: Pt[] = [];
+  const R: Pt[] = [];
   for (let i = 0; i <= n; i++) {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(n, i + 1)];
@@ -93,22 +124,22 @@ function ribbon(x, pts, width) {
   x.closePath();
   x.fill();
 }
-const circle = (x, r, w) => {
+const circle = (x: Ctx, r: number, w: number) => {
   x.lineWidth = w;
   x.beginPath();
   x.arc(0, 0, r, 0, TAU);
   x.stroke();
 };
-const dot = (x, cx, cy, r) => {
+const dot = (x: Ctx, cx: number, cy: number, r: number) => {
   x.beginPath();
   x.arc(cx, cy, r, 0, TAU);
   x.fill();
 };
-const beads = (x, n, r, s, a0 = 0) => {
+const beads = (x: Ctx, n: number, r: number, s: number, a0 = 0) => {
   for (let i = 0; i < n; i++) dot(x, r * Math.cos(a0 + (i / n) * TAU), r * Math.sin(a0 + (i / n) * TAU), s);
 };
 /** A petal's outline from r0 to r1 at the angle a, w wide at its widest. */
-function petal(x, a, r0, r1, w) {
+function petal(x: Ctx, a: number, r0: number, r1: number, w: number) {
   const L = r1 - r0;
   x.save();
   x.rotate(a);
@@ -130,12 +161,16 @@ function petal(x, a, r0, r1, w) {
 }
 
 // a pattern that runs: (u, v) along it and up it, both in its own height, laid out straight or round a circle
-const straight = (len, h) => (u, v) => [u * len, -v * h];
-const round = (r, h) => (u, v) => [(r + v * h) * Math.sin(u * TAU), -(r + v * h) * Math.cos(u * TAU)];
+const straight =
+  (len: number, h: number): At =>
+  (u, v) => [u * len, -v * h];
+const round =
+  (r: number, h: number): At =>
+  (u, v) => [(r + v * h) * Math.sin(u * TAU), -(r + v * h) * Math.cos(u * TAU)];
 
 /** Greek key: n times along `at` (u 0 … 1). */
-function meander(x, at, n, w) {
-  const step = (pts) => {
+function meander(x: Ctx, at: At, n: number, w: number) {
+  const step = (pts: Pt[]) => {
     x.beginPath();
     pts.forEach(([a, b], i) => {
       const from = pts[i - 1] || [a, b];
@@ -163,15 +198,15 @@ function meander(x, at, n, w) {
         [1, 1],
         [1, 2],
         [2, 2],
-      ].map(([a, b]) => [(i + a / 4) / n, b / 3]),
+      ].map(([a, b]): Pt => [(i + a / 4) / n, b / 3]),
     );
   x.restore();
 }
 
 /** The running wave: n crests, each curling over. */
-function waves(x, at, n, w) {
+function waves(x: Ctx, at: At, n: number, w: number) {
   for (let i = 0; i < n; i++) {
-    const pts = [];
+    const pts: Pt[] = [];
     for (let k = 0; k <= 14; k++) {
       // from the last crest's foot up the back of this one …
       const t = k / 14;
@@ -197,7 +232,7 @@ function waves(x, at, n, w) {
 }
 
 /** Leaves in a row, a bead between each and the next. */
-function leaves(x, at, n, w) {
+function leaves(x: Ctx, at: At, n: number, w: number) {
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n;
     const half = 0.36 / n;
@@ -219,7 +254,7 @@ function leaves(x, at, n, w) {
 }
 
 /** Lozenges and beads. */
-function lozenges(x, at, n, w) {
+function lozenges(x: Ctx, at: At, n: number, w: number) {
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n;
     const h = 0.33 / n;
@@ -242,7 +277,7 @@ function lozenges(x, at, n, w) {
 }
 
 /** Bead and reel. */
-function reels(x, at, n, w) {
+function reels(x: Ctx, at: At, n: number, w: number) {
   for (let i = 0; i < n; i++) {
     const h = 0.27 / n;
     x.beginPath();
@@ -257,8 +292,8 @@ function reels(x, at, n, w) {
 
 // ------------------------------------------------------------------ the ornaments
 // (the five kinds a book can have; their names are from when they were other pictures)
-const swirl = (cx, cy, r, from, turns, dir, end = 0.12, n = 46) => {
-  const pts = [];
+const swirl = (cx: number, cy: number, r: number, from: number, turns: number, dir: number, end = 0.12, n = 46) => {
+  const pts: Pt[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const a = from + dir * t * turns * TAU;
@@ -268,7 +303,7 @@ const swirl = (cx, cy, r, from, turns, dir, end = 0.12, n = 46) => {
   return pts;
 };
 
-function rosette(x, r, fine) {
+function rosette(x: Ctx, r: number, fine: boolean) {
   if (!fine) {
     for (let i = 0; i < 8; i++) {
       petal(x, (i / 8) * TAU + TAU / 16, r * 0.24, r, r * 0.5);
@@ -302,7 +337,7 @@ function rosette(x, r, fine) {
   dot(x, 0, 0, r * 0.03);
 }
 
-function key(x, r, fine) {
+function key(x: Ctx, r: number, fine: boolean) {
   if (!fine) {
     // two square keys, back to back
     const s = r * 0.9;
@@ -345,11 +380,11 @@ function key(x, r, fine) {
   dot(x, 0, 0, r * 0.07);
 }
 
-function wave(x, r, fine) {
+function wave(x: Ctx, r: number, fine: boolean) {
   if (!fine) {
     // a scroll curling over at both ends
     const half = swirl(r * 0.5, -r * 0.02, r * 0.46, Math.PI * 0.86, 1.45, 1, 0.14, 40).reverse();
-    const all = [...half, [0, 0], ...half.map(([a, b]) => [-a, -b]).reverse()];
+    const all: Pt[] = [...half, [0, 0], ...half.map(([a, b]): Pt => [-a, -b]).reverse()];
     ribbon(x, all, (t) => r * (0.09 + 0.17 * Math.sin(Math.PI * t) ** 1.5));
     for (const m of [-1, 1]) dot(x, m * r * 0.5, -m * r * 0.02, r * 0.1);
     return;
@@ -373,12 +408,12 @@ function wave(x, r, fine) {
   dot(x, 0, 0, r * 0.045);
 }
 
-function palmette(x, r, fine) {
-  const half = (scale, n, w, spread) => {
+function palmette(x: Ctx, r: number, fine: boolean) {
+  const half = (scale: number, n: number, w: number, spread: number) => {
     for (let i = -n; i <= n; i++) {
       const k = Math.abs(i) / n;
       const L = scale * (1 - 0.46 * k ** 1.7);
-      const pts = [];
+      const pts: Pt[] = [];
       for (let j = 0; j <= 22; j++) {
         const t = j / 22;
         const a = (i / n) * spread * (0.5 + 0.62 * t);
@@ -416,7 +451,7 @@ function palmette(x, r, fine) {
       swirl(s * r * 0.2, r * 0.07, r * 0.17, s > 0 ? Math.PI * 1.02 : -Math.PI * 0.02, 1.6, s, 0.1),
       (t) => r * (0.04 - 0.02 * t),
     );
-    const pts = [];
+    const pts: Pt[] = [];
     for (let i = 0; i <= 60; i++) {
       const t = i / 60;
       const a = Math.PI * (0.93 - 0.93 * t);
@@ -440,8 +475,8 @@ function palmette(x, r, fine) {
   x.restore();
 }
 
-function sun(x, r, fine) {
-  const ray = (a, r0, r1, w) => {
+function sun(x: Ctx, r: number, fine: boolean) {
+  const ray = (a: number, r0: number, r1: number, w: number) => {
     x.save();
     x.rotate(a);
     x.beginPath();
@@ -471,7 +506,7 @@ function sun(x, r, fine) {
       x.fill();
     } else {
       // a flame between two straight rays
-      const pts = [];
+      const pts: Pt[] = [];
       for (let j = 0; j <= 40; j++) {
         const t = j / 40;
         const d = r * (0.375 + 0.5 * t);
@@ -494,19 +529,25 @@ function sun(x, r, fine) {
 
 // ornament, the running pattern of its border, how wide one of its units is (of the pattern's height), and the lines that
 // close a spine at head and tail (cm: width, or space if negative)
-const DIES = {
+interface Die {
+  draw: (x: Ctx, r: number, fine: boolean) => void;
+  run: (x: Ctx, at: At, n: number, w: number) => void;
+  unit: number;
+  lines: number[];
+}
+const DIES: Record<string, Die> & { rings: Die } = {
   rings: { draw: rosette, run: reels, unit: 1.5, lines: [0.085, -0.075, 0.03] },
   grid: { draw: key, run: meander, unit: 4 / 3, lines: [0.03, -0.07, 0.085, -0.07, 0.03] },
   waves: { draw: wave, run: waves, unit: 1.28, lines: [0.04, -0.09, 0.04] },
   stack: { draw: palmette, run: leaves, unit: 0.86, lines: [0.11] },
   orbit: { draw: sun, run: lozenges, unit: 1.15, lines: [0.03, -0.06, 0.03, -0.06, 0.03] },
 };
-const dieOf = (look) => DIES[look.motif] || DIES.rings;
+const dieOf = (look: Pick<Look, 'motif'>): Die => DIES[look.motif] || DIES.rings;
 
 // ------------------------------------------------------------------ lettering
 const GREEK = /[\u0370-\u03ff\u1f00-\u1fff]/;
 /** In capitals (Greek without its breathings and accents, as capitals are set). */
-export function capitals(text) {
+export function capitals(text: unknown): string {
   return Array.from(String(text))
     .map((ch) =>
       GREEK.test(ch)
@@ -521,7 +562,7 @@ export function capitals(text) {
 }
 
 /** A title and what follows it: "Flatland: A Romance of Many Dimensions" → [Flatland, A Romance of Many Dimensions]. */
-export function titleParts(title) {
+export function titleParts(title: string | null | undefined): TitleParts {
   const t =
     String(title || '')
       .replace(/_/g, ' ')
@@ -532,29 +573,31 @@ export function titleParts(title) {
 }
 
 /** An author, from the whole name to the shortest a spine may have room for: the family name. */
-function names(author) {
+function names(author: string | null | undefined): string[] {
   const all = String(author || '')
     .replace(/_/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (!all) return [];
   const people = all.split(/\s*(?:;|&| and | und )\s*/).filter(Boolean);
-  const family = people.map((p) =>
-    p.includes(',')
-      ? p.split(',')[0]
-      : p
-          .replace(/\s+(jr|sr|i{1,3})\.?$/i, '')
-          .split(' ')
-          .pop(),
+  const family = people.map(
+    (p) =>
+      (p.includes(',')
+        ? p.split(',')[0]
+        : p
+            .replace(/\s+(jr|sr|i{1,3})\.?$/i, '')
+            .split(' ')
+            .pop()) ?? '',
   );
-  const out = [people.join(' · ')];
+  const full = people.join(' · ');
+  const out = [full];
   for (const s of [family.length < 3 ? family.join(' · ') : `${family[0]} et al.`, family[0]])
-    if (s.length < out.at(-1).length) out.push(s);
+    if (s.length < (out.at(-1) ?? full).length) out.push(s);
   return out;
 }
 
 /** A run of type: { font, size, track (between letters, em), up: how far below the middle its baseline goes (em) }. */
-const FACE = {
+const FACE: Record<Face, { font: (size: number) => string; track: number; up: number }> = {
   caps: { font: (s) => `400 ${s}px ${FONTS.serif}`, track: 0.105, up: 0.345 },
   roman: { font: (s) => `400 ${s}px ${FONTS.serif}`, track: 0.006, up: 0.26 },
   italic: { font: (s) => `italic 400 ${s}px ${FONTS.serif}`, track: 0.006, up: 0.26 },
@@ -562,12 +605,12 @@ const FACE = {
 };
 // (type is measured and drawn at a hundred times its size in cm: a canvas rounds small sizes)
 const BIG = 100;
-function width(x, text, face, size) {
+function width(x: Ctx, text: string, face: Face, size: number) {
   x.font = FACE[face].font(BIG);
   return (x.measureText(text).width / BIG + FACE[face].track * (Array.from(text).length - 1)) * size;
 }
 /** Write at (px, py): the middle of the letters' height at py; align 0 left … 0.5 middle … 1 right. */
-function write(x, text, face, size, px, py, align = 0) {
+function write(x: Ctx, text: string, face: Face, size: number, px: number, py: number, align = 0) {
   const F = FACE[face];
   const all = width(x, text, face, size);
   x.save();
@@ -589,19 +632,20 @@ function write(x, text, face, size, px, py, align = 0) {
   x.restore();
   return all;
 }
-function cut(x, text, face, size, room) {
+function cut(x: Ctx, text: string, face: Face, size: number, room: number) {
   if (width(x, text, face, size) <= room) return text;
   let t = Array.from(text);
   while (t.length > 1 && width(x, `${t.join('')}…`, face, size) > room) t = t.slice(0, -1);
   return `${t.join('').replace(/[\s,.:;·–—-]+$/, '')}…`;
 }
 /** Break a text into n lines as even as they can be. */
-function evenly(x, text, face, n) {
+function evenly(x: Ctx, text: string, face: Face, n: number): string[] {
   const words = text.split(' ');
   if (n <= 1 || words.length < 2) return [text];
-  const w = (a, b) => width(x, words.slice(a, b).join(' '), face, 1);
-  let best = null;
-  const go = (from, left, lines, worst) => {
+  const w = (a: number, b: number) => width(x, words.slice(a, b).join(' '), face, 1);
+  // (set inside `go`, which the compiler does not follow)
+  let best = null as { worst: number; lines: string[] } | null;
+  const go = (from: number, left: number, lines: string[], worst: number) => {
     if (best && worst >= best.worst) return;
     if (left === 1) {
       const m = Math.max(worst, w(from, words.length));
@@ -612,15 +656,15 @@ function evenly(x, text, face, n) {
       go(i, left - 1, [...lines, words.slice(from, i).join(' ')], Math.max(worst, w(from, i)));
   };
   go(0, Math.min(n, words.length), [], 0);
-  return best.lines;
+  return best?.lines ?? [text];
 }
 
 // ------------------------------------------------------------------ the spine
 const LEATHERS = ['#4a1417', '#14211c', '#181a2b', '#1a1512', '#3a2314'];
 /** A label's leather: dark, and not the binding's own colour. */
-function labelOf(look, seed) {
+function labelOf(look: Pick<Look, 'cloth'>, seed: string): string | undefined {
   const [r, g, b] = hexToRgb(look.cloth);
-  const far = (h) => {
+  const far = (h: string) => {
     const [x, y, z] = hexToRgb(h);
     return Math.hypot(x - r * 0.4, y - g * 0.4, z - b * 0.4);
   };
@@ -628,10 +672,10 @@ function labelOf(look, seed) {
   return best[Math.floor(hash01(seed, 5) * 2)];
 }
 const GOLD = '#d9ab5f';
-const foilOf = (look) => (luminance(look.cloth) < 0.3 ? look.accent : look.ink);
+const foilOf = (look: Pick<Look, 'cloth' | 'accent' | 'ink'>) => (luminance(look.cloth) < 0.3 ? look.accent : look.ink);
 
 /** What stamps a spine: how its styles are called by the ones who look after a book's details (ui.js). */
-export const SPINES = [
+export const SPINES: SpineStyle[] = [
   { key: 'serif', label: 'Lettering' },
   { key: 'mono', label: 'Label' },
   { key: 'sans', label: 'Compartments' },
@@ -641,7 +685,15 @@ export const SPINES = [
  * A spine's artwork. arc: the width it covers, round the curve; face: the width seen from the front, which the lettering
  * is sized for; H: its height (all cm).
  */
-export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
+export function spineArt(
+  meta: Pick<BookMeta, 'title' | 'author'>,
+  look: Look,
+  arc: number,
+  H: number,
+  face: number,
+  aniso: number,
+  res = 66,
+): THREE.DataTexture {
   const style = look.spineStyle === 'mono' || look.spineStyle === 'sans' ? look.spineStyle : 'serif';
   const x = sheet(arc, H, Math.min(res, 1536 / H));
   const k = H / 23; // everything in proportion to a book 23 cm high
@@ -651,14 +703,14 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   const mid = arc / 2;
 
   /** The lines that close it, from y on, going down (dir 1) or up (−1). Returns where they end. */
-  const lines = (y, dir, set = die.lines) => {
+  const lines = (y: number, dir: number, set = die.lines) => {
     for (const w of dir > 0 ? set : [...set].reverse()) {
       if (w > 0) x.fillRect(0, dir > 0 ? y : y - w * k, arc, w * k);
       y += dir * Math.abs(w) * k;
     }
     return y;
   };
-  const device = (y, r) => {
+  const device = (y: number, r: number) => {
     x.save();
     x.translate(mid, y);
     die.draw(x, r, false);
@@ -691,10 +743,13 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   const aSize = Math.min(0.72 * k, (flat * 0.42) / 0.47);
 
   /** The title as it fits into `room`: [{ text, face, size, y }], and how long it gets. */
-  const setTitle = (room) => {
+  const setTitle = (room: number): TitleSet => {
     const caps = capitals(main);
     const full = rest ? `${main}: ${rest}` : main;
-    const out = (rows) => ({ rows, long: Math.max(...rows.map((r) => width(x, r.text, r.face, r.size))) });
+    const out = (rows: TitleRow[]): TitleSet => ({
+      rows,
+      long: Math.max(...rows.map((r) => width(x, r.text, r.face, r.size))),
+    });
     // capitals, with what follows them in italics (beside them, or under them on a thick spine)
     if (rest) {
       const w = width(x, caps, 'caps', tall);
@@ -733,7 +788,7 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
       if (width(x, main, 'roman', text * s) <= room) return out([{ text: main, face: 'roman', size: text * s, y: 0 }]);
     return out([{ text: cut(x, main, 'roman', text * 0.58, room), face: 'roman', size: text * 0.58, y: 0 }]);
   };
-  const put = (T, at) => {
+  const put = (T: TitleSet, at: number) => {
     for (const r of T.rows)
       write(
         x,
@@ -751,7 +806,7 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
   const gap = who.length ? 0.95 * k : 0;
   let author = '';
   let aw = 0;
-  let T = null;
+  let T!: TitleSet; // (the loop below runs at least once)
   for (const name of who.length ? who : ['']) {
     author = name;
     aw = name ? width(x, name, 'small', aSize) : 0;
@@ -791,7 +846,14 @@ export function spineArt(meta, look, arc, H, face, aniso, res = 66) {
 
 // ------------------------------------------------------------------ the cover
 /** A typeset cover W × H cm: title, ornament and author in a border. */
-export function coverArt(meta, look, W, H, aniso, res = 72) {
+export function coverArt(
+  meta: Pick<BookMeta, 'title' | 'author'>,
+  look: Look,
+  W: number,
+  H: number,
+  aniso: number,
+  res = 72,
+): THREE.DataTexture {
   const x = sheet(W, H, Math.min(res, 1024 / W));
   const k = Math.min(W / 15.5, H / 22);
   const die = dieOf(look);
@@ -801,7 +863,7 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
   const at = 0.72 * k;
   const band = 0.62 * k;
   coat(x, BLIND);
-  const frame = (d, w) => {
+  const frame = (d: number, w: number) => {
     x.lineWidth = w;
     x.save();
     x.lineJoin = 'miter';
@@ -841,12 +903,13 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
   const [main, rest] = titleParts(meta.title);
   const room = W - 2 * (inner + 0.95 * k);
   const caps = capitals(main);
-  let set = null;
-  for (const [face, sizes, most] of [
+  let set: { face: Face; size: number; lines: string[] } | null = null;
+  const tries: [Face, number[], number][] = [
     ['caps', [1.42, 1.24, 1.06, 0.92], 3],
     ['caps', [0.8], 4],
     ['roman', [1.0, 0.86, 0.74], 5],
-  ]) {
+  ];
+  for (const [face, sizes, most] of tries) {
     for (const s of sizes) {
       for (let n = 1; n <= most && !set; n++) {
         const lines = evenly(x, face === 'caps' ? caps : main, face, n);

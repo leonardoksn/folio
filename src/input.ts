@@ -4,7 +4,7 @@
 //
 // What it needs of the app is spelled out below (InputHost), so that the dependency is all in one place.
 import { Vector2 } from 'three';
-import { filesFromDrop } from './library.js';
+import { filesFromDrop } from './library.ts';
 
 /** A book or a part of the shelf under a point (shelf.js `pick`). */
 interface ShelfHit {

@@ -1,15 +1,32 @@
 // Import PDFs into the library and export them back out with annotations flattened in.
 
-import { bookDims } from './book3d.js';
+import type { PDFPage } from 'pdf-lib';
+import { bookDims } from './book3d.ts';
 import { strokeLook, strokePolygons } from './ink.ts';
 import { fromFor } from './leaves.ts';
 import { analyseCover, canvasToBlob, openPdf, readMeta, readOutline, renderPageToCanvas } from './pdfdoc.ts';
 import * as store from './store.ts';
 import { coverCut } from './text.ts';
 import { chooseLook } from './textures.ts';
+import type { BookMeta } from './types.ts';
 
-function newId() {
+function newId(): string {
   return `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export interface ImportOptions {
+  shelf?: string | null;
+  shelfName?: string | null;
+  order?: number | null;
+  sectionFor?: ((file: File) => string | null | undefined) | null;
+  onAdded?: ((meta: BookMeta) => void) | null;
+}
+
+export interface ImportResult {
+  added: BookMeta[];
+  skipped: string[];
+  failed: string[];
+  known: { meta: BookMeta; file: File }[];
 }
 
 /**
@@ -18,26 +35,18 @@ function newId() {
  *   sectionFor(file)  their section on it (a folder's subfolder), or null
  *   onAdded(meta)     after each book is stored
  * known: files that were already in the library, with the book they are
- * @param {File[]} files
- * @param {import('./types.ts').BookMeta[]} existing
- * @param {(i: number, n: number, name: string) => void} onProgress
- * @param {{ shelf?: string | null, shelfName?: string | null, order?: number | null,
- *   sectionFor?: ((file: File) => string | null | undefined) | null,
- *   onAdded?: ((meta: import('./types.ts').BookMeta) => void) | null }} [options]
- * @returns {Promise<{added: import('./types.ts').BookMeta[], skipped: string[], failed: string[],
- *   known: {meta: import('./types.ts').BookMeta, file: File}[]}>}
  */
 export async function importFiles(
-  files,
-  existing,
-  onProgress,
-  { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null } = {},
-) {
-  const added = [];
-  const skipped = [];
-  const failed = [];
-  const already = [];
-  const byPrint = new Map(existing.filter((m) => m.fingerprint).map((m) => [m.fingerprint, m]));
+  files: Iterable<File>,
+  existing: BookMeta[],
+  onProgress: ((i: number, n: number, name: string) => void) | null | undefined,
+  { shelf = null, shelfName = null, order = null, sectionFor = null, onAdded = null }: ImportOptions = {},
+): Promise<ImportResult> {
+  const added: BookMeta[] = [];
+  const skipped: string[] = [];
+  const failed: string[] = [];
+  const already: ImportResult['known'] = [];
+  const byPrint = new Map(existing.flatMap((m) => (m.fingerprint ? [[m.fingerprint, m] as const] : [])));
   const known = new Set(byPrint.keys());
   const list = [...files];
   for (let i = 0; i < list.length; i++) {
@@ -47,14 +56,15 @@ export async function importFiles(
       continue;
     }
     onProgress?.(i, list.length, file.name);
-    let doc = null;
+    let doc: Awaited<ReturnType<typeof openPdf>> | null = null;
     try {
       const buf = await file.arrayBuffer();
       doc = await openPdf(buf);
       const fp = `${doc.fingerprints?.[0] || ''}:${file.size}`;
       if (known.has(fp)) {
         skipped.push(file.name);
-        if (byPrint.has(fp)) already.push({ meta: byPrint.get(fp), file });
+        const prior = byPrint.get(fp);
+        if (prior) already.push({ meta: prior, file });
         continue;
       }
       const m = await readMeta(doc, file.name);
@@ -66,7 +76,7 @@ export async function importFiles(
       cover.width = cover.height = 1;
       const id = newId();
       const look = chooseLook(id, m.title, analysis);
-      const meta = {
+      const meta: BookMeta = {
         id,
         title: m.title,
         author: m.author,
@@ -105,25 +115,33 @@ export async function importFiles(
 }
 
 // ------------------------------------------------------------------ folders
-const HIDDEN = (seg) => seg.startsWith('.') || seg === '__MACOSX';
+const HIDDEN = (seg: string) => seg.startsWith('.') || seg === '__MACOSX';
 
 /**
  * Sort a folder's files into shelves: the folder itself becomes a shelf (several dropped folders, several
  * shelves) and each subfolder a section on it ("Ancient / Greek" for a folder inside a folder). Hidden files
  * and macOS's "._" companions are left out. `pathOf(file)` gives "Folder/Sub/file.pdf".
- * @returns {{ name: string, files: File[], sectionOf: Map<File, string|null> }[]}
  */
-export function folderShelves(files, pathOf = (f) => f.webkitRelativePath || f.name) {
-  const out = new Map();
-  const isPdf = (f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
+export interface FolderShelf {
+  name: string;
+  files: File[];
+  sectionOf: Map<File, string | null>;
+}
+
+export function folderShelves(
+  files: Iterable<File>,
+  pathOf: (f: File) => string | undefined = (f) => f.webkitRelativePath || f.name,
+): FolderShelf[] {
+  const out = new Map<string, FolderShelf>();
+  const isPdf = (f: File) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
   const list = [...files]
-    .map((f) => ({ f, parts: pathOf(f).split('/').filter(Boolean) }))
+    .map((f) => ({ f, parts: (pathOf(f) ?? f.name).split('/').filter(Boolean) }))
     .filter(({ f, parts }) => isPdf(f) && !parts.some(HIDDEN))
     .sort((a, b) => collator.compare(a.parts.join('/'), b.parts.join('/')));
   for (const { f, parts } of list) {
     const name = parts.length > 1 ? parts[0] : '';
     if (!out.has(name)) out.set(name, { name, files: [], sectionOf: new Map() });
-    const g = out.get(name);
+    const g = out.get(name) as FolderShelf;
     g.files.push(f);
     const sub = parts.slice(1, -1);
     g.sectionOf.set(f, sub.length ? sub.join(' / ') : null);
@@ -133,13 +151,17 @@ export function folderShelves(files, pathOf = (f) => f.webkitRelativePath || f.n
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 /** Every file under the folders dropped on the page (desktop browsers), as [File, "Folder/Sub/file.pdf"]. */
-export async function filesFromDrop(items) {
-  const entries = [...items].map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null)).filter(Boolean);
-  const out = [];
-  const readAll = (dir) =>
-    new Promise((resolve) => {
+export async function filesFromDrop(
+  items: Iterable<DataTransferItem>,
+): Promise<{ pairs: [File, string][]; hasFolder: boolean }> {
+  const entries = [...items]
+    .map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
+    .filter((e): e is FileSystemEntry => e !== null);
+  const out: [File, string][] = [];
+  const readAll = (dir: FileSystemDirectoryEntry) =>
+    new Promise<FileSystemEntry[]>((resolve) => {
       const reader = dir.createReader();
-      const all = [];
+      const all: FileSystemEntry[] = [];
       const more = () =>
         reader.readEntries(
           (batch) => {
@@ -151,12 +173,12 @@ export async function filesFromDrop(items) {
         );
       more();
     });
-  const walk = async (entry, path) => {
+  const walk = async (entry: FileSystemEntry, path: string): Promise<void> => {
     if (entry.isFile) {
-      const file = await new Promise((res) => entry.file(res, () => res(null)));
+      const file = await new Promise<File | null>((res) => (entry as FileSystemFileEntry).file(res, () => res(null)));
       if (file) out.push([file, path + entry.name]);
     } else if (entry.isDirectory && !HIDDEN(entry.name)) {
-      for (const child of await readAll(entry)) await walk(child, `${path}${entry.name}/`);
+      for (const child of await readAll(entry as FileSystemDirectoryEntry)) await walk(child, `${path}${entry.name}/`);
     }
   };
   for (const e of entries) await walk(e, '');
@@ -164,7 +186,7 @@ export async function filesFromDrop(items) {
 }
 
 /** Map a point in the book's page box (u across, v down) to PDF user space for this page. */
-function boxToPdf(u, v, page, boxAspect) {
+function boxToPdf(u: number, v: number, page: PDFPage, boxAspect: number) {
   const crop = page.getCropBox();
   const rot = ((page.getRotation().angle % 360) + 360) % 360;
   // size of the page as displayed (rotation applied)
@@ -178,8 +200,8 @@ function boxToPdf(u, v, page, boxAspect) {
   else fw = pageAspect / boxAspect;
   const pu = (u - (1 - fw) / 2) / fw;
   const pv = (v - (1 - fh) / 2) / fh;
-  let X;
-  let Y;
+  let X: number;
+  let Y: number;
   switch (rot) {
     case 90:
       X = crop.x + pv * crop.width;
@@ -200,7 +222,7 @@ function boxToPdf(u, v, page, boxAspect) {
   return { X, Y, boxW: vw / fw };
 }
 
-export async function exportAnnotated(meta) {
+export async function exportAnnotated(meta: BookMeta): Promise<{ blob: Blob; name: string; count: number }> {
   const { PDFDocument, rgb, BlendMode } = await import('pdf-lib');
   const blob = await store.getFile(meta.id);
   if (!blob) throw new Error('The PDF file is missing.');
@@ -248,5 +270,5 @@ export async function exportAnnotated(meta) {
   }
   const out = await pdf.save();
   const base = (meta.fileName || meta.title || 'book').replace(/\.pdf$/i, '');
-  return { blob: new Blob([out], { type: 'application/pdf' }), name: `${base} (annotated).pdf`, count };
+  return { blob: new Blob([out as BlobPart], { type: 'application/pdf' }), name: `${base} (annotated).pdf`, count };
 }
