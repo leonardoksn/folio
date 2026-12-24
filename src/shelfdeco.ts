@@ -1,13 +1,14 @@
-// @ts-nocheck
 // The furniture of the shelf: the plank the books stand on (painted, oak or glass, or none), and the labels — little brass label holders on the plank's edge that name a section
 // (like the strips on a library's shelves) or a whole shelf of the bookcase.
 
 import * as THREE from 'three';
-import { makeSkin } from './binding.ts';
+import { type GroundUniforms, makeSkin, type SkinMaterial } from './binding.ts';
 import { pictureFrom } from './bookmats.ts';
 import { FONTS } from './textures.ts';
 
-export const PLANK_STYLES = [
+export type PlankStyle = 'none' | 'painted' | 'oak' | 'glass';
+
+export const PLANK_STYLES: { key: PlankStyle; label: string }[] = [
   { key: 'none', label: 'None' },
   { key: 'painted', label: 'Painted' },
   { key: 'oak', label: 'Oak' },
@@ -15,7 +16,7 @@ export const PLANK_STYLES = [
 ];
 export const PLANK_T = 1.3; // thickness (world units)
 
-function canvas(w, h) {
+function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -25,8 +26,8 @@ function canvas(w, h) {
 // ------------------------------------------------------------------ the boards
 const OAK_LONG = 44; // the oak repeats along the board after so much, and is this deep (tools/textures/oak.py)
 const EDGE = 64 / 576; // the share of its picture that shows the front edge
-let oak = null;
-function oakPicture(arrived) {
+let oak: THREE.Texture | null = null;
+function oakPicture(arrived: () => void) {
   if (oak) return oak;
   oak = pictureFrom('assets/oak.webp', '#af865b', arrived);
   oak.colorSpace = THREE.SRGBColorSpace;
@@ -36,9 +37,9 @@ function oakPicture(arrived) {
 }
 
 /** A board's cross-section drawn along x: its top (y = 0), the eased front edge and the underside. */
-function boardGeometry(W, t, z0, z1, r) {
-  const pts = [[z0, 0, 0, 1, 1]]; // z, y, normal z, normal y, how far up the picture
-  const arc = (cz, cy, from, v0, v1) => {
+function boardGeometry(W: number, t: number, z0: number, z1: number, r: number) {
+  const pts: [number, number, number, number, number][] = [[z0, 0, 0, 1, 1]]; // z, y, normal z, normal y, how far up the picture
+  const arc = (cz: number, cy: number, from: number, v0: number, v1: number) => {
     for (let i = 0; i <= 5; i++) {
       const a = from + (i / 5) * (Math.PI / 2);
       pts.push([cz + r * Math.sin(a), cy + r * Math.cos(a), Math.sin(a), Math.cos(a), v0 + ((v1 - v0) * i) / 5]);
@@ -48,10 +49,10 @@ function boardGeometry(W, t, z0, z1, r) {
   arc(z1 - r, -r, 0, EDGE + soft * 0.3, EDGE - soft);
   arc(z1 - r, -t + r, Math.PI / 2, soft, 0);
   pts.push([z0, -t, 0, -1, 0.9]);
-  const pos = [];
-  const nor = [];
-  const uv = [];
-  const idx = [];
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
   pts.forEach(([z, y, nz, ny, v], i) => {
     for (const x of [-W / 2, W / 2]) {
       pos.push(x, y, z);
@@ -68,8 +69,14 @@ function boardGeometry(W, t, z0, z1, r) {
   return g;
 }
 
+/** What a plank needs of the app. */
+export interface PlankApp {
+  stage: { uniforms: GroundUniforms };
+  invalidate(): void;
+}
+
 /** A plank, very wide (it reaches past the screen's edges), its top at y = 0, spanning z0 (back) … z1 (front). */
-export function makePlank(style, dark, z0, z1, app) {
+export function makePlank(style: PlankStyle, dark: boolean, z0: number, z1: number, app: PlankApp): THREE.Group | null {
   if (style !== 'oak' && style !== 'painted' && style !== 'glass') return null;
   const ground = app.stage.uniforms;
   const mat =
@@ -89,9 +96,9 @@ export function makePlank(style, dark, z0, z1, app) {
   if (style === 'glass') {
     // its edge, where you look into all its green depth between two bright arrises, and brass brackets under it
     const c = canvas(4, 32);
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d') as CanvasRenderingContext2D;
     const deep = ctx.createLinearGradient(0, 0, 0, 32);
-    for (const [at, tone] of [
+    const stops: [number, string][] = [
       [0, '#f2fffa'],
       [0.1, '#cfe9de'],
       [0.2, '#6fa593'],
@@ -99,8 +106,8 @@ export function makePlank(style, dark, z0, z1, app) {
       [0.8, '#7db09f'],
       [0.92, '#bfe0d3'],
       [1, '#e9fbf4'],
-    ])
-      deep.addColorStop(at, tone);
+    ];
+    for (const [at, tone] of stops) deep.addColorStop(at, tone);
     ctx.fillStyle = deep;
     ctx.fillRect(0, 0, 4, 32);
     const map = new THREE.CanvasTexture(c);
@@ -127,10 +134,11 @@ export function makePlank(style, dark, z0, z1, app) {
  * What a label says: for a folder's section only its own name ("3_Commentaries / Protagoras" → "Protagoras"),
  * without the number that orders it or underscores; the shelf behind it already says the rest.
  */
-export function labelText(name) {
-  const last = String(name || '')
-    .split(' / ')
-    .pop();
+export function labelText(name?: string | null): string {
+  const last =
+    String(name || '')
+      .split(' / ')
+      .pop() ?? '';
   return (
     last
       .replace(/^\d+[\s._-]+/, '')
@@ -142,14 +150,14 @@ export function labelText(name) {
 
 const FRAME = 0.075; // how wide the holder's rim is, of the label's height
 const TAB = 0.42; // … and the ends it is nailed on by
-let brass = null;
+let brass: SkinMaterial | null = null;
 
 /** The holder: a thin plate with an end to either side, a rounded rim round the card, and two nails. */
-function holderGeometry(w, h) {
-  const pos = [];
-  const nor = [];
-  const idx = [];
-  const quad = (p, n) => {
+function holderGeometry(w: number, h: number) {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const idx: number[] = [];
+  const quad = (p: number[][], n: number[][]) => {
     const i = pos.length / 3;
     p.forEach((v, k) => {
       pos.push(...v);
@@ -172,7 +180,7 @@ function holderGeometry(w, h) {
     ],
     [up, up, up, up],
   );
-  const ease = (a, b, c, d, n) => quad([a, b, c, d], [n, n, up, up]);
+  const ease = (a: number[], b: number[], c: number[], d: number[], n: number[]) => quad([a, b, c, d], [n, n, up, up]);
   ease([-W, -H, 0], [W, -H, 0], [W - e, -H + e, z], [-W + e, -H + e, z], [0, -0.8, 0.6]);
   ease([W, H, 0], [-W, H, 0], [-W + e, H - e, z], [W - e, H - e, z], [0, 0.8, 0.6]);
   ease([W, -H, 0], [W, H, 0], [W - e, H - e, z], [W - e, -H + e, z], [0.8, 0, 0.6]);
@@ -187,14 +195,14 @@ function holderGeometry(w, h) {
     [-1, 0, -1],
   ]) {
     for (let i = 0; i < steps; i++) {
-      const at = (k) => {
+      const at = (k: number) => {
         const a = (k / steps) * Math.PI;
         const out = r * Math.cos(a); // from its middle outward
         const hx = w / 2 - r + out;
         const hy = H - r - 0.02 * h + out;
         const nz = Math.sin(a);
         const zz = z + r * 1.5 * nz;
-        const p = (s) => (sx ? [sx * hx, s * along * hy, zz] : [s * along * hx, sy * hy, zz]);
+        const p = (s: number) => (sx ? [sx * hx, s * along * hy, zz] : [s * along * hx, sy * hy, zz]);
         return { a: p(-1), b: p(1), n: [sx * Math.cos(a), sy * Math.cos(a), nz] };
       };
       const p = at(i);
@@ -208,7 +216,7 @@ function holderGeometry(w, h) {
     const cx = s * (w / 2 + h * TAB * 0.5);
     for (let j = 0; j < 4; j++)
       for (let i = 0; i < 14; i++) {
-        const at = (u, v) => {
+        const at = (u: number, v: number) => {
           const b = (v / 4) * (Math.PI / 2);
           const c = (u / 14) * 2 * Math.PI;
           const n = [Math.cos(b) * Math.cos(c), Math.cos(b) * Math.sin(c), Math.sin(b)];
@@ -233,12 +241,12 @@ function holderGeometry(w, h) {
  * A brass label holder with a paper card: `text` in mono caps. Returns a mesh facing +z, its height `h`
  * world units, centred on its origin; userData.width is its width.
  */
-export function makeLabel(text, h, { strong = false } = {}) {
+export function makeLabel(text: string, h: number, { strong = false }: { strong?: boolean } = {}) {
   // set like the books' own spines: capitals and small capitals, well apart
   const t = text;
   const px = 128; // canvas pixels per world unit of height
   const H = Math.round(h * px);
-  const probe = canvas(8, 8).getContext('2d');
+  const probe = canvas(8, 8).getContext('2d') as CanvasRenderingContext2D;
   const fs = Math.round(H * (strong ? 0.74 : 0.7));
   const font = `400 ${fs}px ${FONTS.caps}`;
   const spacing = fs * 0.06;
@@ -247,7 +255,7 @@ export function makeLabel(text, h, { strong = false } = {}) {
   const rim = H * FRAME;
   const W = Math.ceil(Math.max(tw + H * 0.8 + rim * 2, H * 1.9)); // a single letter still gets a proper card
   const c = canvas(W, H);
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d') as CanvasRenderingContext2D;
   ctx.fillStyle = '#f1ebdc';
   ctx.fillRect(0, 0, W, H);
   // the rim's shadow on the card: from the top and the left, where the window is
@@ -282,11 +290,12 @@ export function makeLabel(text, h, { strong = false } = {}) {
   for (let i = 0; i < u.count; i++)
     u.setXY(i, 0.5 + (u.getX(i) - 0.5) * (1 - (FRAME * h) / w), 0.5 + (u.getY(i) - 0.5) * (1 - FRAME * 1.4));
   brass = brass || makeSkin({ color: 0xc9a05a, metal: 1, rough: 0.34 });
-  mesh.add(new THREE.Mesh(holderGeometry(w, h), brass));
+  const holder = new THREE.Mesh(holderGeometry(w, h), brass);
+  mesh.add(holder);
   mesh.userData.width = w + 2 * h * TAB;
   mesh.userData.dispose = () => {
     mesh.geometry.dispose();
-    mesh.children[0].geometry.dispose();
+    holder.geometry.dispose();
     mat.dispose();
     tex.dispose();
   };
