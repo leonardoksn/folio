@@ -11,11 +11,11 @@
 
 import * as THREE from 'three';
 import { clamp } from './anim.ts';
-import { bindingKind, makeSkin, setBindingArt, setBindingKind } from './binding.js';
-import { PAGE_EDGE } from './bookmats.js';
+import { bindingKind, makeSkin, setBindingArt, setBindingKind } from './binding.ts';
+import { PAGE_EDGE } from './bookmats.ts';
 import { leavesOf } from './leaves.ts';
 import { makeGates } from './roomlight.ts';
-import { bandPicture } from './textures.js';
+import { bandPicture } from './textures.ts';
 import { knocked } from './years.ts';
 
 export const SHELF_SCALE = 0.8;

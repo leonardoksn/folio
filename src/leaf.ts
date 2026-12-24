@@ -1,12 +1,20 @@
 // One leaf of the open book: its two printed sides, lying on a stack or in the air (airleaf.js draws it, bookmats.js
 // is its paper). The reader keeps a few and hands them out to whichever leaves can be seen.
 
-import { LeafMesh } from './airleaf.ts';
-import { blankWhite, clearInk, leafUniforms, makePageMaterial } from './bookmats.js';
-import { BEND_FULL, CLEAN } from './years.ts';
+import type * as THREE from 'three';
+import { LeafMesh, type Rest } from './airleaf.ts';
+import { blankWhite, clearInk, type LeafUniforms, leafUniforms, makePageMaterial, type PagePaper } from './bookmats.ts';
+import { BEND_FULL, CLEAN, type Sheet } from './years.ts';
 
 export class Leaf extends LeafMesh {
-  constructor(paper) {
+  u: LeafUniforms;
+  paper: PagePaper;
+  past: Sheet | null;
+  k: number | null;
+  side: number;
+  key: string;
+
+  constructor(paper: PagePaper) {
     const u = leafUniforms();
     super(makePageMaterial(paper, u), makePageMaterial(paper, u, true));
     this.u = u;
@@ -22,13 +30,18 @@ export class Leaf extends LeafMesh {
   }
 
   /** Its place on the paper roll, so no two sheets look alike. */
-  become(k) {
+  become(k: number) {
     this.k = k;
     this.key = '';
     this.u.paperSeed.value.set((k * 0.6180339) % 1, (k * 0.4142136 + 0.37) % 1);
   }
 
-  setPages(front, back, inkFront, inkBack) {
+  setPages(
+    front: THREE.Texture | null | undefined,
+    back: THREE.Texture | null | undefined,
+    inkFront: THREE.Texture | null | undefined,
+    inkBack: THREE.Texture | null | undefined,
+  ) {
     const { u } = this;
     u.mapFront.value = front || blankWhite;
     u.mapBack.value = back || blankWhite;
@@ -37,7 +50,7 @@ export class Leaf extends LeafMesh {
   }
 
   /** What years and hands left on it; null: nothing, and it only waves a little (`cockle`: how much). */
-  setPast(past, cockle = 0) {
+  setPast(past: Sheet | null, cockle = 0) {
     const { u } = this;
     const s = u.paperSeed.value;
     this.past = past;
@@ -49,7 +62,7 @@ export class Leaf extends LeafMesh {
   }
 
   /** Lie on a side of the block. */
-  rest(rest, sd, H) {
+  rest(rest: Rest, sd: number, H: number) {
     const key = `${rest.key}|${sd}`;
     if (key === this.key) return;
     this.key = key;
@@ -60,7 +73,7 @@ export class Leaf extends LeafMesh {
   }
 
   /** Lie on the board itself, pasted down over all of it that the cloth leaves free: H high, `over` wider than a page. */
-  stick(rest, sd, H, over) {
+  stick(rest: Rest, sd: number, H: number, over: number) {
     if (rest.key === this.key) return;
     this.key = rest.key;
     this.side = sd;
@@ -70,7 +83,7 @@ export class Leaf extends LeafMesh {
   }
 
   /** In the air: `chart` its place among the leaves in the air (0 nearest the right-hand side), `order` when it's drawn. */
-  fly(chart, order) {
+  fly(chart: number, order: number) {
     this.key = '';
     this.side = -1;
     this.u.chart.value = 2 + 2 * chart;

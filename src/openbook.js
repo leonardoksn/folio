@@ -13,7 +13,7 @@ import { LeafLight, LeafShade, Rest } from './airleaf.ts';
 import { clamp, lerp, smoothstep } from './anim.ts';
 import { BlockShape, NARC, NLAY, STATIONS } from './block.ts';
 import { boardGeometry, SpineMesh } from './book3d.js';
-import { lightUniforms } from './bookmats.js';
+import { lightUniforms } from './bookmats.ts';
 import { Bulk, cone, daylight, LightField, lightPoints } from './lightfield.ts';
 import { knocked } from './years.ts';
 

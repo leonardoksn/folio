@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { clamp, hash01 } from './anim.ts';
-import { FONTS, hexToRgb, luminance } from './textures.js';
+import { FONTS, hexToRgb, luminance } from './textures.ts';
 
 const TAU = Math.PI * 2;
 const FOIL = '#f00';

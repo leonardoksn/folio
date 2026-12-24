@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { clamp, smoothDamp, smoothstep } from './anim.ts';
-import { makeSkin, setBindingArt } from './binding.js';
+import { makeSkin, setBindingArt } from './binding.ts';
 import {
   ageBookMaterials,
   BookModel,
@@ -16,14 +16,14 @@ import {
   restyleBookMaterials,
   SHELF_SCALE,
 } from './book3d.js';
-import { PAGE_EDGE } from './bookmats.js';
+import { PAGE_EDGE } from './bookmats.ts';
 import { fromOf, leavesOf } from './leaves.ts';
-import { flagScreenBox, flagsOf, pickBox, shelfFlagMesh } from './markers.js';
+import { flagScreenBox, flagsOf, pickBox, shelfFlagMesh } from './markers.ts';
 import { GATES } from './roomlight.ts';
 import { labelText, makeLabel, makePlank, PLANK_T } from './shelfdeco.js';
 import { coverArt, spineArt } from './stamping.js';
 import * as store from './store.ts';
-import { coverPicture, printedTexture } from './textures.js';
+import { coverPicture, printedTexture } from './textures.ts';
 import { seedOf } from './years.ts';
 
 export const SHELF_Z = -36; // spine plane

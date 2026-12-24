@@ -3,9 +3,10 @@
 // edge so they don't hide one another; tapping one twice goes to its page.
 
 import * as THREE from 'three';
-import { makeSkin } from './binding.js';
+import { makeSkin, type SkinMaterial } from './binding.ts';
 import { fromOf, leavesOf, pageOf } from './leaves.ts';
 import { Numbers } from './text.ts';
+import type { BookMeta } from './types.ts';
 
 // a strip of coloured paper: how wide, how far it sticks out and is stuck down, how far a tap raises it (cm)
 export const FLAG = { W: 0.95, H: 1.5, STUCK: 0.5, LIFT: 0.55 };
@@ -15,15 +16,28 @@ const PHI = 0.6180339887;
 
 // ------------------------------------------------------------------ which flags a book has
 /** Where along the head edge (0 gutter … 1 fore-edge) a leaf's flag sits: spread out, the same every time. */
-const slot = (k, off) => 0.3 + 0.58 * (((((k + 1) * PHI + off) % 1) + 1) % 1);
+const slot = (k: number, off: number): number => 0.3 + 0.58 * (((((k + 1) * PHI + off) % 1) + 1) % 1);
 
-/** The flags of a book, one per bookmarked spread: [{ key, kind, k (leaf), page, label (the number printed
- *  there), name (if you gave it one), spread (to open), tone, front, u }]. */
-export function flagsOf(meta) {
+/** One flag: k the leaf, label the number printed there, name if you gave it one, spread to open. */
+export interface Flag {
+  key: string;
+  kind: 'bookmark';
+  k: number;
+  page: number;
+  label: string;
+  name: string;
+  spread: number;
+  tone: string;
+  front: boolean;
+  u: number;
+}
+
+/** The flags of a book, one per bookmarked spread. */
+export function flagsOf(meta: Pick<BookMeta, 'pages' | 'from' | 'nums' | 'own' | 'bookmarks' | 'flagNames'>): Flag[] {
   const pages = meta.pages || 1;
   const from = fromOf(meta);
   const leaves = leavesOf(pages, from);
-  const out = [];
+  const out: Flag[] = [];
   const nums = new Numbers(meta);
   const names = meta.flagNames || {};
   for (const s of meta.bookmarks || []) {
@@ -59,10 +73,10 @@ const FLAG_GEO = (() => {
   const COLS = 4;
   const ys = [-STUCK, 0, 0.3, 0.6, 0.9, 1.15];
   for (let i = 0; i <= 5; i++) ys.push(H - R + R * Math.sin((i / 5) * (Math.PI / 2)));
-  const curl = (y) => 0.13 * (Math.max(0, y) / H) ** 2.2;
-  const pos = [];
-  const nor = [];
-  const idx = [];
+  const curl = (y: number): number => 0.13 * (Math.max(0, y) / H) ** 2.2;
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const idx: number[] = [];
   ys.forEach((y, j) => {
     const over = Math.max(0, y - (H - R));
     const half = W / 2 - R + Math.sqrt(Math.max(0, R * R - over * over));
@@ -84,17 +98,17 @@ const FLAG_GEO = (() => {
   g.setIndex(idx);
   return g;
 })();
-const matCache = new Map();
-function flagMaterial(tone) {
+const matCache = new Map<string, SkinMaterial>();
+function flagMaterial(tone: string): SkinMaterial {
   if (!matCache.has(tone)) {
     const m = makeSkin({ color: tone, rough: 0.6, byThePage: true });
     m.side = THREE.DoubleSide;
     matCache.set(tone, m);
   }
-  return matCache.get(tone);
+  return matCache.get(tone) as SkinMaterial;
 }
 
-export function makeFlagMesh(flag) {
+export function makeFlagMesh(flag: Flag): THREE.Mesh<THREE.BufferGeometry, SkinMaterial> {
   const m = new THREE.Mesh(FLAG_GEO, flagMaterial(flag.tone));
   m.matrixAutoUpdate = false;
   m.renderOrder = 3;
@@ -107,7 +121,15 @@ export function makeFlagMesh(flag) {
  * Place a flag: P on the page's head edge; T across the page (away from the gutter), U out of the head, N = T×U
  * (all unit vectors in the parent's frame); `side` +1 when it is stuck on the page N faces, −1 on the other.
  */
-export function flagMatrix(out, P, T, U, N, lift = 0, side = 1) {
+export function flagMatrix(
+  out: THREE.Matrix4,
+  P: THREE.Vector3,
+  T: THREE.Vector3,
+  U: THREE.Vector3,
+  N: THREE.Vector3,
+  lift = 0,
+  side = 1,
+): THREE.Matrix4 {
   const off = 0.014 * side;
   out.set(
     T.x,
@@ -131,11 +153,25 @@ export function flagMatrix(out, P, T, U, N, lift = 0, side = 1) {
 }
 
 const _c = new THREE.Vector3();
+/** A flag on screen, in pixels (z: depth). */
+export interface ScreenBox {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+  z: number;
+}
 /**
  * The part of a flag that sticks out, on screen: { l, r, t, b, z } (z: depth, for the front-most). `above`: how
  * far above the page's edge it starts counting (a shut book's boards stand a little higher than its pages).
  */
-export function flagScreenBox(matrixWorld, camera, W, H, above = 0) {
+export function flagScreenBox(
+  matrixWorld: THREE.Matrix4,
+  camera: THREE.Camera,
+  W: number,
+  H: number,
+  above = 0,
+): ScreenBox {
   let l = Infinity;
   let r = -Infinity;
   let t = Infinity;
@@ -163,8 +199,13 @@ export function flagScreenBox(matrixWorld, camera, W, H, above = 0) {
  * Of `items` ({ box }), the one a tap at (x, y) is on: inside its box grown by `pad` px (but never below it —
  * below a flag is its page or its book), the front-most.
  */
-export function pickBox(items, x, y, pad = 8) {
-  let best = null;
+export function pickBox<T extends { box?: ScreenBox | null }>(
+  items: Iterable<T>,
+  x: number,
+  y: number,
+  pad = 8,
+): T | null {
+  let best: T | null = null;
   let bestD = Infinity;
   for (const it of items) {
     const bx = it.box;
@@ -179,12 +220,19 @@ export function pickBox(items, x, y, pad = 8) {
 }
 
 // ------------------------------------------------------------------ flags of a closed book (the shelf)
-const _m = new THREE.Matrix4();
 const _P = new THREE.Vector3();
 const AX = { T: new THREE.Vector3(1, 0, 0), U: new THREE.Vector3(0, 1, 0), N: new THREE.Vector3(0, 0, 1) };
 
+/** The dimensions of a shut book (book3d.js) that its flags need. */
+export interface ClosedDims {
+  Wp: number;
+  Hp: number;
+  tp: number;
+  leaves: number;
+}
+
 /** Where a closed book's leaf lies (book frame): leaf 0 just under the front cover, at z = tp. */
-export function closedLeafZ(d, k) {
+export function closedLeafZ(d: Pick<ClosedDims, 'tp' | 'leaves'>, k: number): number {
   return (d.tp * (d.leaves - k - 0.5)) / d.leaves;
 }
 
@@ -192,7 +240,11 @@ export function closedLeafZ(d, k) {
  * The flags of a book standing shut, merged into one mesh (one draw call a book). `lifted`: the key of a flag
  * raised for a tap. Returns { mesh, items: [{ flag, matrix (book frame) }] }.
  */
-export function shelfFlagMesh(d, flags, lifted = null) {
+export function shelfFlagMesh(
+  d: ClosedDims,
+  flags: readonly Flag[],
+  lifted: string | null = null,
+): { mesh: THREE.Mesh; items: { flag: Flag; matrix: THREE.Matrix4 }[] } | null {
   if (!flags.length) return null;
   const pos = [];
   const nor = [];
@@ -200,11 +252,11 @@ export function shelfFlagMesh(d, flags, lifted = null) {
   const idx = [];
   const gp = FLAG_GEO.attributes.position;
   const gn = FLAG_GEO.attributes.normal;
-  const gi = FLAG_GEO.index.array;
+  const gi = FLAG_GEO.index?.array ?? [];
   const nm = new THREE.Matrix3();
   const v = new THREE.Vector3();
   const color = new THREE.Color();
-  const items = [];
+  const items: { flag: Flag; matrix: THREE.Matrix4 }[] = [];
   for (const f of flags) {
     _P.set(f.u * d.Wp, d.Hp / 2, closedLeafZ(d, f.k));
     const lift = f.key === lifted ? FLAG.LIFT : 0;

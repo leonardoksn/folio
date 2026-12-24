@@ -4,7 +4,7 @@
 // glass here (room.js), and it throws a soft shadow on the page.
 
 import * as THREE from 'three';
-import { COMMON } from './bookmats.js';
+import { COMMON } from './bookmats.ts';
 import { ROOM_GLSL, roomUniforms } from './room.ts';
 import { roomLight } from './roomlight.ts';
 
@@ -94,6 +94,17 @@ const _p = new THREE.Vector3();
 const _d = new THREE.Vector3();
 
 export class Loupe {
+  enabled: boolean;
+  at: THREE.Vector2;
+  target: THREE.Vector2;
+  rt: THREE.WebGLRenderTarget;
+  mat: THREE.ShaderMaterial;
+  scene: THREE.Scene;
+  cam: THREE.Camera;
+  w!: number;
+  h!: number;
+  radius!: number;
+
   constructor() {
     this.enabled = false;
     this.at = new THREE.Vector2(); // where it is (CSS px)
@@ -128,7 +139,7 @@ export class Loupe {
     this.cam = new THREE.Camera();
   }
 
-  setSize(w, h, dpr, maxTex) {
+  setSize(w: number, h: number, dpr: number, maxTex: number) {
     this.w = w;
     this.h = h;
     this.radius = Math.round(Math.min(w, h) * 0.245);
@@ -138,17 +149,17 @@ export class Loupe {
   }
 
   /** Put it over a point (CSS px); now: at once. */
-  point(x, y, now = false) {
+  point(x: number, y: number, now = false) {
     this.target.set(x, y);
     if (now) this.at.copy(this.target);
   }
 
   /** Is a touch on it? */
-  holds(x, y) {
+  holds(x: number, y: number) {
     return Math.hypot(x - this.at.x, y - this.at.y) < this.radius * (1 + RIM);
   }
 
-  update(dt) {
+  update(dt: number) {
     const d = this.at.distanceTo(this.target);
     if (d < 0.05) return false;
     this.at.lerp(this.target, 1 - Math.exp(-dt * 24));
@@ -156,7 +167,7 @@ export class Loupe {
   }
 
   /** What light there is where it hangs: a little in front of the page, which lies about z away from the room's middle. */
-  light(camera, z) {
+  light(camera: THREE.PerspectiveCamera, z: number) {
     const u = this.mat.uniforms;
     const here = _p
       .set((this.at.x / this.w) * 2 - 1, 1 - (this.at.y / this.h) * 2, 0.5)
@@ -178,7 +189,13 @@ export class Loupe {
   }
 
   /** Over the finished screen. bg: the page's background, as the screen has it; z: where the book lies. */
-  render(renderer, scene, camera, bg, z) {
+  render(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    bg: THREE.Vector3,
+    z: number,
+  ) {
     const { w, h, radius, at } = this;
     const u = this.mat.uniforms;
     const half = (EDGE * radius) / NEAR;

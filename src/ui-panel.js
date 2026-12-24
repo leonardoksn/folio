@@ -2,15 +2,15 @@
 // real thing and as this very book's covers and spines.
 
 import { sectionsOf } from './arrange.ts';
-import { BINDINGS, bindingKind, defaultBinding, setDefaultBinding } from './binding.js';
+import { BINDINGS, bindingKind, defaultBinding, setDefaultBinding } from './binding.ts';
 import { ICON, nameIt } from './icons.ts';
 import { fromOf, pageOf, readTo } from './leaves.ts';
-import { flagsOf } from './markers.js';
+import { flagsOf } from './markers.ts';
 import { fullSettings, GSM_RANGE, PAPER_ORDER, PAPER_TYPES } from './paper.ts';
 import { SPINES } from './stamping.js';
 import * as store from './store.ts';
 import { fold, Numbers } from './text.ts';
-import { CLOTH_NAMES, CLOTHS } from './textures.js';
+import { CLOTH_NAMES, CLOTHS } from './textures.ts';
 import { $, choose, esc, field, fill, slider, typing } from './ui-common.ts';
 import { coverPic, spinePic, spineSize, tile } from './ui-pictures.js';
 

@@ -6,8 +6,10 @@
 // line across the outer part of the page, tilted when it's held at a corner, always up, away from the stack beneath. With
 // `cone` the roll is tight at the corner you hold and broad where the fold leaves by the fore-edge.
 
+import type { LeafMesh, Rest } from './airleaf.ts';
 import { LV, NR } from './airleaf.ts';
 import { clamp, lerp } from './anim.ts';
+import type { BlockShape, SideTop } from './block.ts';
 import { NARC, NLAY, STATIONS } from './block.ts';
 
 const NC = NARC + 1;
@@ -16,8 +18,31 @@ const CONE_MIN = 0.6; // how far the cone may tighten / loosen the roll's span
 const CONE_MAX = 1.8;
 const FREE = STATIONS.findIndex((t) => t > 0.1); // from this station on a leaf can lie on a stack (before, it's in the gutter)
 
+/** A curl: how much the leaf rolls, its fold line (`angle`, `pivotU`, `pivotV`), and `cone` (how much the roll tightens toward the held corner). */
+export interface Curl {
+  amount: number;
+  power: number;
+  span: number;
+  angle: number;
+  pivotU: number;
+  pivotV: number;
+  cone: number;
+}
+/** How a leaf is turned: `t` 0 on the right-hand stack … 1 on the left, `bend` its free edge leading or trailing. */
+export interface TurnState {
+  t: number;
+  bend: number;
+  curl: Curl;
+}
+/** The open book, as far as bending goes (openbook.js). */
+export interface BendBook {
+  shape: BlockShape;
+  tops: SideTop[];
+  rest: Rest;
+}
+
 /** No curl. `span`: how far round the roll reaches at its full amount (cm); pivot: where the fold line runs. */
-export const uncurled = (angle = 0, pivotU = 0.74) => ({
+export const uncurled = (angle = 0, pivotU = 0.74): Curl => ({
   amount: 0,
   power: 0.86,
   span: 32.4,
@@ -42,7 +67,7 @@ const lying = {
   key: '',
   side: [0, 1].map(() => ({ x: 0, z: 0, A: new Float32Array(NC), dx: new Float32Array(NC), dz: new Float32Array(NC) })),
 };
-function lie(shape) {
+function lie(shape: BlockShape) {
   const { Wp } = shape.d;
   const key = `${shape.key}|${Wp}`;
   if (lying.key === key) return lying.side;
@@ -77,7 +102,7 @@ let out = new Float32Array(512);
  * Bend a leaf (airleaf.LeafMesh) to `st`: { t, bend, curl }. `book`: the open book it belongs to (openbook.js); overR,
  * overL: how many leaves lie between it and the stack on either side.
  */
-export function bendLeaf(leaf, st, book, overR = 0, overL = 0) {
+export function bendLeaf(leaf: LeafMesh, st: TurnState, book: BendBook, overR = 0, overL = 0) {
   const { shape, tops, rest } = book;
   const { Wp, Hp } = shape.d;
   const [R, L] = lie(shape);

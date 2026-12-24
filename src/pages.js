@@ -17,7 +17,7 @@ import {
   toneOf,
 } from './pdfdoc.ts';
 import * as store from './store.ts';
-import { canvasTexture } from './textures.js';
+import { canvasTexture } from './textures.ts';
 
 const HEAVY = 330; // a page that takes longer than this (ms) is worth keeping
 const FINER = 1.6; // a page's image against its size on the screen

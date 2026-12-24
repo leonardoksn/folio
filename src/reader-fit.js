@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { lerp, smoothstep } from './anim.ts';
-import { FLAG } from './markers.js';
+import { FLAG } from './markers.ts';
 import { _e, _P, _q, _T, _v, DEG, READ_PITCH } from './reader-common.ts';
 import { SHELF_Z } from './shelf.js';
 

@@ -3,7 +3,7 @@
 // turns. Closer than that (zoomed in), a page you turn to is read from its top. Mixed into Reader (reader.js).
 import * as THREE from 'three';
 import { clamp } from './anim.ts';
-import { FLAG } from './markers.js';
+import { FLAG } from './markers.ts';
 import { DEG } from './reader-common.ts';
 
 const ROOM = { side: 8, top: 10, bottom: 8 }; // px round a page alone
