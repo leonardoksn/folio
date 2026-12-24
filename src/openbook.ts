@@ -1,3 +1,4 @@
+// @ts-nocheck
 // The open book as geometry, built from its block's shape (block.js) and lit by lightfield.js.
 //
 // Everything visible of a real case-bound book: two pages that run over the block and dive into the gutter; the page
@@ -12,7 +13,7 @@ import * as THREE from 'three';
 import { LeafLight, LeafShade, Rest } from './airleaf.ts';
 import { clamp, lerp, smoothstep } from './anim.ts';
 import { BlockShape, NARC, NLAY, STATIONS } from './block.ts';
-import { boardGeometry, SpineMesh } from './book3d.js';
+import { boardGeometry, SpineMesh } from './book3d.ts';
 import { lightUniforms } from './bookmats.ts';
 import { Bulk, cone, daylight, LightField, lightPoints } from './lightfield.ts';
 import { knocked } from './years.ts';

@@ -12,7 +12,7 @@ import { InkLayer } from './ink.ts';
 import { Leaf } from './leaf.ts';
 import { firstInside, leavesOf, moved, onRight, pagesAt, spreadOf } from './leaves.ts';
 import { FLAG, flagMatrix, flagScreenBox, flagsOf, makeFlagMesh, pickBox } from './markers.ts';
-import { OpenBook } from './openbook.js';
+import { OpenBook } from './openbook.ts';
 import { Pages } from './pages.js';
 import * as pagestore from './pagestore.ts';
 import { applyPaper } from './paper.ts';

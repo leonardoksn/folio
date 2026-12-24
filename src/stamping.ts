@@ -1,3 +1,4 @@
+// @ts-nocheck
 // What a binder's brass dies stamp into a book: the spine's lettering and lines, and the typeset cover, a title and an
 // ornament in gold (or in ink on a light cloth) inside a border pressed blind into the cloth.
 //

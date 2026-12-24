@@ -1,3 +1,4 @@
+// @ts-nocheck
 // The titles over the shelf, all on one straight line: the title of the book in front is large and upright, its
 // neighbours smaller and in italic, paler the further they are. They run along with the shelf, their letters standing up
 // one after the other as a title comes to the front, and the books pass before them.
@@ -5,7 +6,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothDamp, smoothstep } from './anim.ts';
 import { roomLight } from './roomlight.ts';
-import { SHELF_Z } from './shelf.js';
+import { SHELF_Z } from './shelf.ts';
 
 const FACES = '"Folio Display", "Folio Serif", Georgia, serif';
 const STYLES = ['normal', 'italic'];

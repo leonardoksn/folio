@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Procedural hardcover book.
 //
 // Book frame (shared by the shelf and the reader):
@@ -284,8 +285,8 @@ export class SpineMesh {
       const sEnd = Math.min(arc[i], L - arc[i]);
       for (let jr = 0; jr < this.rows.length; jr++) {
         const row = this.rows[jr];
-        let off;
-        let y;
+        let off: number;
+        let y: number;
         if (row.kind === 'out') {
           off = ho;
           y = -ytop + 2 * ytop * row.f;

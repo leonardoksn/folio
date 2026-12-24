@@ -1,3 +1,4 @@
+// @ts-nocheck
 // The furniture of the shelf: the plank the books stand on (painted, oak or glass, or none), and the labels — little brass label holders on the plank's edge that name a section
 // (like the strips on a library's shelves) or a whole shelf of the bookcase.
 

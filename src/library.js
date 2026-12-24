@@ -1,6 +1,6 @@
 // Import PDFs into the library and export them back out with annotations flattened in.
 
-import { bookDims } from './book3d.js';
+import { bookDims } from './book3d.ts';
 import { strokeLook, strokePolygons } from './ink.ts';
 import { fromFor } from './leaves.ts';
 import { analyseCover, canvasToBlob, openPdf, readMeta, readOutline, renderPageToCanvas } from './pdfdoc.ts';

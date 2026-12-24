@@ -1,3 +1,4 @@
+// @ts-nocheck
 // A jump: the leaves between here and there turn as one block.
 //
 // The block is cut out of the book's own shape (block.js): lying on the stack it leaves, its leaves are that stack's
@@ -10,7 +11,7 @@ import { LV, NN, NR } from './airleaf.ts';
 import { clamp, easeInOutSine, lerp, smoothstep } from './anim.ts';
 import { layer, layerOf, NARC, STATIONS } from './block.ts';
 import { clearLight } from './lightfield.ts';
-import { Piece } from './openbook.js';
+import { Piece } from './openbook.ts';
 
 const NC = NARC + 1;
 const Q = 6; // layers drawn through its thickness

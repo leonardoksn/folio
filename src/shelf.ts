@@ -1,3 +1,4 @@
+// @ts-nocheck
 // The shelf: books standing on a plank, spines to camera, the selected one turned face-out and pulled forward.
 //
 // What stands where comes from arrange.js: one row (optionally in sections, each named by a brass label on
@@ -15,13 +16,13 @@ import {
   makeBookMaterials,
   restyleBookMaterials,
   SHELF_SCALE,
-} from './book3d.js';
+} from './book3d.ts';
 import { PAGE_EDGE } from './bookmats.ts';
 import { fromOf, leavesOf } from './leaves.ts';
 import { flagScreenBox, flagsOf, pickBox, shelfFlagMesh } from './markers.ts';
 import { GATES } from './roomlight.ts';
-import { labelText, makeLabel, makePlank, PLANK_T } from './shelfdeco.js';
-import { coverArt, spineArt } from './stamping.js';
+import { labelText, makeLabel, makePlank, PLANK_T } from './shelfdeco.ts';
+import { coverArt, spineArt } from './stamping.ts';
 import * as store from './store.ts';
 import { coverPicture, printedTexture } from './textures.ts';
 import { seedOf } from './years.ts';
