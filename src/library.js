@@ -6,7 +6,7 @@ import { fromFor } from './leaves.ts';
 import { analyseCover, canvasToBlob, openPdf, readMeta, readOutline, renderPageToCanvas } from './pdfdoc.ts';
 import * as store from './store.ts';
 import { coverCut } from './text.ts';
-import { chooseLook } from './textures.js';
+import { chooseLook } from './textures.ts';
 
 function newId() {
   return `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

@@ -1,3 +1,4 @@
+// @ts-nocheck
 // The lamps themselves: the candle in its chamberstick, the oil lamp, the banker's lamp. They were modelled to size and
 // path-traced in Blender (tools/blender/lamps.py), seen from before the shelf and from over the open book, each once in the
 // room's light by day and once in nothing but its own; here the two are added, each as strong as it is this moment.
@@ -7,8 +8,8 @@
 
 import * as THREE from 'three';
 import { smoothstep } from './anim.ts';
-import { COMMON } from './bookmats.js';
-import { LIGHTS } from './lighting.js';
+import { COMMON } from './bookmats.ts';
+import { LIGHTS } from './lighting.ts';
 import { CANDLE, kelvinColor } from './lights.ts';
 import { DAY, roomLight } from './roomlight.ts';
 

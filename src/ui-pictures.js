@@ -2,7 +2,7 @@
 // tools/blender/tray.py, and inked here), lights, papers and boards (photographs of this app: tools/ui), and a book's
 // own cover and spine, stamped by the same dies as the real ones (stamping.js).
 
-import { bindingKind } from './binding.js';
+import { bindingKind } from './binding.ts';
 import { bookDims } from './book3d.js';
 import { coverArt, spineArt } from './stamping.js';
 import * as store from './store.ts';

@@ -1,10 +1,11 @@
+// @ts-nocheck
 // The loupe: a lens in a brass rim, held over the page. What it shows is no blown-up picture of the screen: the few
 // centimetres under it are looked at once more, from twice as near, and bent the way a thick lens bends them (more toward
 // its edge, and there each colour a little differently). The rim and the glass mirror the room like everything of brass or
 // glass here (room.js), and it throws a soft shadow on the page.
 
 import * as THREE from 'three';
-import { COMMON } from './bookmats.js';
+import { COMMON } from './bookmats.ts';
 import { ROOM_GLSL, roomUniforms } from './room.ts';
 import { roomLight } from './roomlight.ts';
 

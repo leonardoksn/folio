@@ -1,3 +1,4 @@
+// @ts-nocheck
 // What the books stand on, and the wall behind: a seamless sweep of paper in the page's own colour (or, with a plank
 // or in a bookcase, a wall). It is drawn over the page's flat background (main.js clears to it) as a veil: the shade under and beside the
 // books, the window's soft shadow, a lamp's pool of light, and the books mirrored faintly in the satin ground.
@@ -8,7 +9,7 @@
 // something moves; the light itself, with a flame's flicker, is put to it as it's laid over the page.
 
 import * as THREE from 'three';
-import { COMMON } from './bookmats.js';
+import { COMMON } from './bookmats.ts';
 import { DAY, OPEN, PAST_RIMS_GLSL, ROOM_LIGHT_GLSL, roomLight, SOLE_GLSL } from './roomlight.ts';
 
 const MAX = 24; // boxes at once

@@ -1,9 +1,10 @@
+// @ts-nocheck
 // A book's colours, and the little that is painted here: a picture cover, a shut book's headband, the page that stands in
 // while the real one is drawn. (Lettering and ornament: stamping.js. Paper: papermaps.js. Cloth and leather: binding.js.)
 
 import * as THREE from 'three';
 import { clamp, hash01, rng } from './anim.ts';
-import { defaultBinding } from './binding.js';
+import { defaultBinding } from './binding.ts';
 
 export const FONTS = {
   caps: '"Folio Caps", "Folio Serif", Georgia, serif',
@@ -90,12 +91,10 @@ export function clothify(hex) {
 /** Choose the binding look for a book. */
 export function chooseLook(id, title, analysis) {
   const r = rng(hash01(id + title));
-  let cloth;
-  if (analysis?.designed && (analysis.edge || analysis.dominant)) {
-    cloth = clothify(analysis.edge || analysis.dominant);
-  } else {
-    cloth = CLOTHS[Math.floor(hash01(title || id, 7) * CLOTHS.length)];
-  }
+  const cloth =
+    analysis?.designed && (analysis.edge || analysis.dominant)
+      ? clothify(analysis.edge || analysis.dominant)
+      : CLOTHS[Math.floor(hash01(title || id, 7) * CLOTHS.length)];
   const dark = luminance(cloth) < 0.3;
   // stamped foils: gold, pale gold or ivory on dark cloth (the same family on every book), ink colours on light
   const foils = dark ? ['#d9ab5f', '#e2c48a', '#f0ece2'] : ['#1d1b19', '#7a1f2b', '#1f3b7a', '#1d1b19'];

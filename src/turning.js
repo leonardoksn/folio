@@ -5,10 +5,10 @@
 
 import { NN } from './airleaf.ts';
 import { clamp, easeInOutSine, lerp, smoothDamp, smoothstep } from './anim.ts';
-import { bendLeaf, uncurled } from './bend.js';
+import { bendLeaf, uncurled } from './bend.ts';
 import { BlockShape, layer, layerOf, NARC, NLAY } from './block.ts';
 import { Jump, jumpTime } from './jump.js';
-import { Leaf } from './leaf.js';
+import { Leaf } from './leaf.ts';
 
 const TURN = 0.82; // s: a page turned by a tap
 const MOST = 4; // leaves in the air at once from quick taps or swipes

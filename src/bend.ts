@@ -1,3 +1,4 @@
+// @ts-nocheck
 // How a turning leaf is bent: Folio's own page turn.
 //
 // The leaf's cross-section is a chain hinged in the gutter. All along it, its angle goes over from the one it has lying

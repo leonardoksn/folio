@@ -14,7 +14,7 @@
 // shelf again).
 
 import { readTo } from './leaves.ts';
-import { hexToRgb } from './textures.js';
+import { hexToRgb } from './textures.ts';
 import type { BookMeta, ShelfRecord } from './types.ts';
 
 export type Status = 'reading' | 'unread' | 'finished';

@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Reading lights. A candle for a timed sitting, and room lights you switch on and leave on: an oil lamp, a banker's
 // lamp, a fire off to one side, a sunny window or a rainy one (lights.js), each with a few settings kept inside what
 // that real source can do: warmth (or time of day), brightness, side, liveliness.
@@ -12,7 +13,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from './anim.ts';
 import { Beams } from './beams.ts';
-import { lightUniforms } from './bookmats.js';
+import { lightUniforms } from './bookmats.ts';
 import { makeLight } from './lights.ts';
 import { roomUniforms } from './room.ts';
 import { DAY, roomLight } from './roomlight.ts';

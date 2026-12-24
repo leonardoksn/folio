@@ -1,9 +1,10 @@
+// @ts-nocheck
 // Flags: a paper index flag sticks out of the head of the book for every spread you bookmarked (only those —
 // highlights and pen notes get none). They show on the shelf and in the reader, each at its own place along the
 // edge so they don't hide one another; tapping one twice goes to its page.
 
 import * as THREE from 'three';
-import { makeSkin } from './binding.js';
+import { makeSkin } from './binding.ts';
 import { fromOf, leavesOf, pageOf } from './leaves.ts';
 import { Numbers } from './text.ts';
 

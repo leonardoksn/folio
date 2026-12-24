@@ -1,3 +1,4 @@
+// @ts-nocheck
 // What the open book is made of: paper, page edges, cloth, silk, table. Every shader takes its light from
 // lightfield.js (a light map on the pages, per vertex elsewhere) instead of the scene's lamps.
 

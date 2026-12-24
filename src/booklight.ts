@@ -1,3 +1,4 @@
+// @ts-nocheck
 // The light the open book lies in, read off the room: the day through the window and in the room, as far as the
 // reading lights leave it, and up to two of the lights themselves (the candle, and the room light that's on).
 //
@@ -5,7 +6,7 @@
 // it is scaled as it brightens, flickers, warms or dims. Only a lamp that has moved asks for the work again.
 
 import * as THREE from 'three';
-import { lightUniforms as U } from './bookmats.js';
+import { lightUniforms as U } from './bookmats.ts';
 import { daylight } from './lightfield.ts';
 import { DAY, roomLight } from './roomlight.ts';
 

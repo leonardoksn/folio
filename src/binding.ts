@@ -1,3 +1,4 @@
+// @ts-nocheck
 // What everything on the shelf is made of: bookcloth and leather with titles and decorations stamped into them, and
 // the plainer things beside them (silk, page edges, flags, labels, the plank). One shader draws them all, in the
 // room's light (roomlight.js), mirroring the room where they are glossy (room.js).
@@ -8,7 +9,7 @@
 // dips a tenth of a millimetre, and gold or copper foil (told by its colour) is metal.
 
 import * as THREE from 'three';
-import { COMMON } from './bookmats.js';
+import { COMMON } from './bookmats.ts';
 import { ROOM_GLSL, roomUniforms } from './room.ts';
 import { OPEN, ROOM_LIGHT_GLSL, roomLight } from './roomlight.ts';
 import { RUB_GLSL, SCUFF_CM, scuffs, YEARS_GLSL } from './years.ts';

@@ -12,27 +12,27 @@ import {
   seedManualOrder,
   sortBooks,
 } from './arrange.ts';
-import { loadBindings, setDefaultBinding } from './binding.js';
+import { loadBindings, setDefaultBinding } from './binding.ts';
 import { restyleBookMaterials } from './book3d.js';
 import { Bookcase } from './bookcase.ts';
-import { edgesPicture } from './bookmats.js';
+import { edgesPicture } from './bookmats.ts';
 import { Importer } from './importer.ts';
 import { Input } from './input.ts';
-import { LampShow } from './lampshow.js';
+import { LampShow } from './lampshow.ts';
 import { fromFor, fromOf, relay } from './leaves.ts';
-import { Lighting } from './lighting.js';
-import { Loupe } from './loupe.js';
-import { Palette, WALLS } from './palette.js';
+import { Lighting } from './lighting.ts';
+import { Loupe } from './loupe.ts';
+import { Palette, WALLS } from './palette.ts';
 import { loadLibraryPaper, loadLivingWear, reliefOf, resolvePaper, saveLibraryPaper, saveLivingWear } from './paper.ts';
 import { PaperMaps } from './papermaps.ts';
 import { openPdf, samplePages, TONE_V } from './pdfdoc.ts';
 import { pref, setPref } from './prefs.ts';
 import { Reader } from './reader.js';
 import { SHELF_Z, Shelf } from './shelf.js';
-import { Stage } from './stage.js';
+import { Stage } from './stage.ts';
 import * as store from './store.ts';
 import { coverCut } from './text.ts';
-import { luminance } from './textures.js';
+import { luminance } from './textures.ts';
 import { Titles } from './titles.js';
 import { UI } from './ui.js';
 import { livedWear, Wear } from './wear.ts';

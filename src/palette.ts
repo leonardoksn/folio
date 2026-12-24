@@ -1,9 +1,10 @@
+// @ts-nocheck
 // The page's own colours behind and around the books: the theme's by day, and in the evening what a lamp leaves of them,
 // with the text turning light. They are eased here rather than by CSS because the canvas draws on the same background
 // (stage.js, the open book's table) and has to know it exactly.
 
 import * as THREE from 'three';
-import { themePalette } from './textures.js';
+import { themePalette } from './textures.ts';
 
 /** What a wall can be painted: plaster, black, or the colour of the book you are at (its cloth, deepened). */
 export const WALLS = [
