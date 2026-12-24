@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Reading lights. A candle for a timed sitting, and room lights you switch on and leave on: an oil lamp, a banker's
 // lamp, a fire off to one side, a sunny window or a rainy one (lights.js), each with a few settings kept inside what
 // that real source can do: warmth (or time of day), brightness, side, liveliness.
@@ -14,13 +13,28 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from './anim.ts';
 import { Beams } from './beams.ts';
 import { lightUniforms } from './bookmats.ts';
-import { makeLight } from './lights.ts';
+import { type Light, type LightApp, type LightFrom, type LightSettings, makeLight } from './lights.ts';
 import { roomUniforms } from './room.ts';
 import { DAY, roomLight } from './roomlight.ts';
 
 // ------------------------------------------------------------------ the lights on offer
+/** One light on offer. Ranges are [min, max, default]. */
+export interface LightSpec {
+  label: string;
+  warmth?: number[];
+  time?: number[];
+  brightness: number[];
+  liveliness?: number[] | null;
+  side: number;
+  timer?: boolean;
+  on?: string;
+  off: string;
+  ended?: string;
+  out?: string;
+}
+
 // settings: [min, max, default]. Only the candle has a timer; the rest switch on and off.
-export const LIGHTS = {
+export const LIGHTS: Record<string, LightSpec> = {
   candle: {
     label: 'Candle',
     warmth: [1700, 2100, 1900],
@@ -79,23 +93,97 @@ export const LIGHTS = {
   },
 };
 
+/** A light's settings as kept: the side it stands on, and what LightSettings holds. */
+export interface StoredSettings extends LightSettings {
+  side: number;
+  [key: string]: number | boolean | undefined;
+}
+interface LightStore {
+  choice: string;
+  room: string | null;
+  day: number;
+  dark: boolean;
+  settings: Record<string, StoredSettings>;
+}
+type SavedStore = Partial<Omit<LightStore, 'settings'>> & { settings?: Record<string, Partial<StoredSettings>> };
+
+/** What the manager needs of the table or the shelf: the frame the lights are stood in (reader-fit.js, shelf.js). */
+export interface LampFrame {
+  M: THREE.Matrix4;
+  s: number;
+  center: THREE.Vector3;
+  stand: THREE.Vector3;
+  draw?: THREE.Matrix4 | null;
+  rise?(l: Source): number;
+  foot(l: Source, side: number): THREE.Vector3;
+  aim(l: Source, side: number, out: THREE.Vector3): THREE.Vector3;
+}
+
+/** What the manager needs of the app. */
+export interface LightingApp extends LightApp {
+  invalidate(): void;
+  ui: { toast(msg: string, ms: number): void; syncLight(lighting: Lighting): void };
+  reader: { isOpen: boolean; phase: string; lampFrame(): LampFrame };
+  shelf: { lampFrame(): LampFrame };
+  stage?: { stale: boolean };
+}
+
+/** What a light has by the kind it is (lights.ts); each kind has some of it. */
+interface Kind {
+  foot?: number;
+  rise?: number;
+  far?: number;
+  from?: LightFrom;
+  shelf?: LightFrom;
+  sway?: number;
+  cone?: {
+    dir: THREE.Vector3;
+    out: number;
+    in: number;
+    shelf: [number, number];
+    table: [number, number];
+  };
+  beam?: string;
+  day?: boolean;
+  flash?: number;
+  sole?: number[];
+  shade?(rims: THREE.Vector4, reach: THREE.Vector4): void;
+  gust?(dir: number, strength: number): void;
+  tall?: number;
+  fire?: number;
+  flame?: { tall: number; glow: number; lean: number };
+}
+/** What the manager adds as it places a light. */
+interface Placed {
+  side: number;
+  scale: number;
+  stood?: number;
+  placed?: boolean;
+  feet?: THREE.Vector3[];
+  stands?: THREE.Matrix4[];
+  beamM?: THREE.Matrix4;
+}
+/** A light as the manager keeps it. */
+export type Source = Light & Kind & Placed;
+
 const LS_KEY = 'folio.light.v1';
-function defaults() {
-  const s = {};
+function defaults(): LightStore {
+  const s: Record<string, StoredSettings> = {};
   for (const [id, L] of Object.entries(LIGHTS)) {
-    s[id] = { side: L.side };
-    if (L.warmth) s[id].warmth = L.warmth[2];
+    const st = { side: L.side } as StoredSettings; // (brightness follows below)
+    s[id] = st;
+    if (L.warmth) st.warmth = L.warmth[2];
     if (L.time) {
-      s[id].time = L.time[2];
-      s[id].clock = false;
+      st.time = L.time[2];
+      st.clock = false;
     }
-    s[id].brightness = L.brightness[2];
-    if (L.liveliness) s[id].liveliness = L.liveliness[2];
+    st.brightness = L.brightness[2];
+    if (L.liveliness) st.liveliness = L.liveliness[2];
   }
   return { choice: 'candle', room: null, day: 1, dark: false, settings: s };
 }
 
-export const DIM = [0.2, 1]; // how far the day can be turned down when no light is on
+export const DIM: [number, number] = [0.2, 1]; // how far the day can be turned down when no light is on
 export const BEAM = 66; // a window's patch of light (cm)
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -103,8 +191,25 @@ const _d = new THREE.Vector3();
 const _x = new THREE.Vector3();
 const _y = new THREE.Vector3();
 
+const make: Record<string, (a: LightApp) => Light> = makeLight;
+
 export class Lighting {
-  constructor(app) {
+  app: LightingApp;
+  sources: Record<string, Source>;
+  pagesRead: number;
+  sittingStart: number;
+  at: number;
+  evening: THREE.Color;
+  beams: Beams;
+  store!: LightStore; // (set by load, in the constructor)
+  hiddenAt?: number;
+  dayMoved?: boolean;
+  lastOn?: number;
+  laid?: number[];
+  slots?: (Source | null)[];
+  window?: number;
+
+  constructor(app: LightingApp) {
     this.app = app;
     this.sources = {};
     this.pagesRead = 0; // spreads turned one by one, ×2, counted across books for the candle's report
@@ -124,11 +229,11 @@ export class Lighting {
   load() {
     const d = defaults();
     try {
-      const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      const saved: SavedStore | null = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       if (saved) {
-        if (LIGHTS[saved.choice]) d.choice = saved.choice;
-        if (LIGHTS[saved.room] && !LIGHTS[saved.room].timer) d.room = saved.room;
-        if (saved.day >= DIM[0] && saved.day <= DIM[1]) d.day = saved.day;
+        if (saved.choice && LIGHTS[saved.choice]) d.choice = saved.choice;
+        if (saved.room && LIGHTS[saved.room] && !LIGHTS[saved.room].timer) d.room = saved.room;
+        if (saved.day !== undefined && saved.day >= DIM[0] && saved.day <= DIM[1]) d.day = saved.day;
         d.dark = !!saved.dark;
         for (const id in d.settings) Object.assign(d.settings[id], saved.settings?.[id] || {});
       }
@@ -160,14 +265,14 @@ export class Lighting {
   get room() {
     return this.store.room;
   }
-  settings(id = this.choice) {
+  settings(id: string = this.choice) {
     return this.store.settings[id];
   }
   /** Without a light on: how much of the day is let in. */
   get daylight() {
     return this.store.day;
   }
-  set daylight(v) {
+  set daylight(v: number) {
     this.store.day = clamp(v, ...DIM);
     this.save();
     this.dayMoved = true;
@@ -177,22 +282,22 @@ export class Lighting {
   get dark() {
     return this.store.dark;
   }
-  set dark(on) {
+  set dark(on: boolean) {
     this.store.dark = !!on;
     this.save();
     this.app.invalidate();
   }
-  setChoice(id) {
+  setChoice(id: string) {
     if (!LIGHTS[id]) return;
     this.store.choice = id;
     this.save();
   }
-  set(id, key, value) {
+  set(id: string, key: string, value: number | boolean) {
     this.store.settings[id][key] = value;
     this.save();
     const s = this.sources[id];
     if (s) s.applySettings(this.store.settings[id]);
-    if (s && key === 'side') this.stand(s, value >= 0 ? 1 : -1, true);
+    if (s && key === 'side') this.stand(s, Number(value) >= 0 ? 1 : -1, true);
     this.app.invalidate();
   }
 
@@ -200,7 +305,7 @@ export class Lighting {
    * Give a light its side. The candle and a lamp don't stand on one spot: whichever is lit second takes the other side,
    * and one you send across changes places with the other.
    */
-  stand(s, side = this.setSide(s.id), swap = false) {
+  stand(s: Source, side = this.setSide(s.id), swap = false) {
     s.stood = side;
     if (s.far || !s.foot) return;
     const other = this.active.find(
@@ -212,9 +317,10 @@ export class Lighting {
     else s.stood = -side;
   }
 
-  source(id) {
+  source(id: string) {
     if (!this.sources[id]) {
-      const s = makeLight[id](this.app);
+      // (the manager gives it what it needs to stand in the room as it places it)
+      const s = make[id](this.app) as Source;
       s.onDone = (info) => this.onSourceDone(s, info);
       s.applySettings(this.store.settings[id]);
       this.sources[id] = s;
@@ -234,12 +340,12 @@ export class Lighting {
   get active() {
     return Object.values(this.sources).filter((s) => s.active);
   }
-  isOn(id) {
+  isOn(id: string) {
     return LIGHTS[id].timer ? !!this.candleLit : this.store.room === id;
   }
 
   /** Switch a room light on (putting out any other room light) or off. Remembered across sessions. */
-  toggle(id, on = !this.isOn(id)) {
+  toggle(id: string, on = !this.isOn(id)) {
     if (LIGHTS[id].timer) return;
     const cur = this.store.room;
     if (on) {
@@ -259,25 +365,25 @@ export class Lighting {
     this.app.invalidate();
   }
 
-  lightCandle(minutes) {
+  lightCandle(minutes: number) {
     this.sittingStart = this.pagesRead;
     if (!this.candleLit) this.stand(this.candle);
     this.candle.start(minutes * 60);
     this.app.invalidate();
   }
-  addCandleTime(minutes) {
+  addCandleTime(minutes: number) {
     if (this.candleLit) this.candleLit.addTime(minutes * 60);
   }
   snuffCandle() {
     if (this.sources.candle) this.sources.candle.stop('snuffed');
   }
   /** A page turned: the air it moves reaches the flames. */
-  gust(dir, strength) {
+  gust(dir: number, strength: number) {
     for (const s of this.active) if (s.gust) s.gust(dir, strength);
   }
 
   /** The candle went out (burned down or put out): how the sitting went. */
-  onSourceDone(s, { reason, minutes }) {
+  onSourceDone(s: Source, { reason, minutes }: { reason: string; minutes: number }) {
     if (s.id !== 'candle') return;
     const pages = Math.max(0, this.pagesRead - this.sittingStart);
     const L = LIGHTS.candle;
@@ -288,18 +394,18 @@ export class Lighting {
   }
 
   /** The side a light is set to … */
-  setSide(id) {
+  setSide(id: string) {
     return (this.store.settings[id].side ?? LIGHTS[id].side) >= 0 ? 1 : -1;
   }
   /** … and the one it stands on. */
-  sideOf(id) {
+  sideOf(id: string) {
     const s = this.sources[id];
     return s?.active && s.stood ? s.stood : this.setSide(id);
   }
 
   // ---------------------------------------------------------------- frame
   /** Returns the frame rate the lights need when nothing else moves (0: none). */
-  update(dt) {
+  update(dt: number) {
     const { app } = this;
     const lit = this.active;
     // from the shelf to the table with the book, and back
@@ -329,17 +435,20 @@ export class Lighting {
   }
 
   /** Just before a frame is drawn. */
-  beforeRender(renderer) {
+  beforeRender(renderer: THREE.WebGLRenderer) {
     const one = this.slots?.[1];
     if (one?.beam) this.beams.render(renderer, one);
   }
 
   /** Stand every light where it belongs. */
-  place(lit) {
+  place(lit: Source[]) {
     if (!lit.length) return;
     const { app } = this;
     const e = smoothstep(0, 1, this.at);
     const F = [e < 1 && app.shelf.lampFrame(), e > 0 && app.reader.lampFrame()].map((f) => f || null);
+    const lead = F[0] || F[1]; // (e is never both 0 and 1)
+    const last = F[1] || F[0];
+    if (!lead || !last) return;
     for (const s of lit) {
       const side = this.sideOf(s.id);
       s.side = side;
@@ -348,6 +457,7 @@ export class Lighting {
         if (!f) return;
         if (s.far) {
           const q = (i === 0 && s.shelf) || s.from;
+          if (!q) return;
           _d.set(side * q.side, q.up + (s.sway || 0), q.out).normalize();
           p[i]
             .copy(f.center)
@@ -363,7 +473,7 @@ export class Lighting {
           M.premultiply(f.draw || f.M);
           p[i]
             .copy(f.stand)
-            .multiplyScalar(f.rise ? f.rise(s) : s.rise)
+            .multiplyScalar(f.rise ? f.rise(s) : (s.rise ?? 0))
             .add(foot)
             .applyMatrix4(f.M);
         }
@@ -371,17 +481,17 @@ export class Lighting {
       const f = F[1] && F[0] ? null : F[1] || F[0];
       if (f) s.pos.copy(F[1] ? _b : _a);
       else s.pos.lerpVectors(_a, _b, e);
-      s.scale = F[0] && F[1] ? lerp(F[0].s, F[1].s, e) : (F[1] || F[0]).s;
+      s.scale = F[0] && F[1] ? lerp(F[0].s, F[1].s, e) : last.s;
       if (s.cone) {
-        const down = (g) => g.aim(s, side, _x).transformDirection(g.M);
-        s.cone.dir.copy(down(F[0] || F[1]));
+        const down = (g: LampFrame) => g.aim(s, side, _x).transformDirection(g.M);
+        s.cone.dir.copy(down(lead));
         if (F[0] && F[1]) s.cone.dir.lerp(_d.copy(down(F[1])), e).normalize();
         s.cone.out = lerp(s.cone.shelf[0], s.cone.table[0], e);
         s.cone.in = lerp(s.cone.shelf[1], s.cone.table[1], e);
       }
       if (s.beam) {
         // its patch of light lies across the middle, square to where it comes from
-        const g = F[1] || F[0];
+        const g = last;
         _y.copy(g.center).applyMatrix4(g.M);
         if (F[0] && F[1]) _y.lerpVectors(_x.copy(F[0].center).applyMatrix4(F[0].M), _y, e);
         _d.copy(s.pos).sub(_y).normalize();
@@ -392,7 +502,7 @@ export class Lighting {
   }
 
   /** The way a window's pattern falls: the room to the pattern's picture (the sun's rays are parallel). */
-  aimBeam(s, c, dir, up) {
+  aimBeam(s: Source, c: THREE.Vector3, dir: THREE.Vector3, up: THREE.Vector3) {
     const v = _x.copy(up).addScaledVector(dir, -up.dot(dir)).normalize();
     const u = _a.crossVectors(v, dir);
     const k = 1 / (BEAM * s.scale);
@@ -418,7 +528,7 @@ export class Lighting {
   }
 
   /** The room as the lights leave it: what's left of the day, the lamps' own glow in it, and the lamps. */
-  share(lit) {
+  share(lit: Source[]) {
     // by a lamp it is night outside; a candle at a window by day doesn't make it so
     let sun = 0;
     for (const s of lit) if (s.day) sun = Math.max(sun, s.dim);
@@ -458,7 +568,7 @@ export class Lighting {
     e.b = 0.5 * (e.b + win);
 
     // the two that shine: the candle is 0, the room light 1 (one going out while another comes on takes the free place)
-    const slots = [null, null];
+    const slots: (Source | null)[] = [null, null];
     for (const s of lit) if (s.id === 'candle') slots[0] = s;
     for (const s of lit.filter((x) => x.id !== 'candle').sort((x, y) => y.dim - x.dim)) {
       if (!slots[1]) slots[1] = s;
@@ -475,9 +585,9 @@ export class Lighting {
         foot.set(0, 0, 0, 0);
         return;
       }
-      if (s.shade) {
+      if (s.shade && s.sole && s.feet) {
         s.shade(R.rims.value[i], R.reach.value[i]);
-        R.soles.value[i].set(...s.sole);
+        R.soles.value[i].fromArray(s.sole);
         R.there.value.setComponent(i, s.there);
         foot.set(s.feet[0].x, s.feet[0].y, s.feet[0].z, this.at < 0.5 ? s.scale : 0);
       } else foot.set(0, 0, 0, 0);
@@ -490,7 +600,8 @@ export class Lighting {
     });
     // (the ground's light is worked out for the levels there are, and for the lamps that burn)
     const now = [R.dome.value.y, R.key.value.y, R.flameC.value[0].x > 0 ? 1 : 0, R.flameC.value[1].x > 0 ? 1 : 0];
-    if (!this.laid || now.some((v, i) => Math.abs(v - this.laid[i]) > 0.0015)) {
+    const laid = this.laid;
+    if (!laid || now.some((v, i) => Math.abs(v - laid[i]) > 0.0015)) {
       this.laid = now;
       moved = true;
     }
@@ -501,7 +612,7 @@ export class Lighting {
       R.shadeCone.value.set(one.cone.out, one.cone.in);
     } else R.shadeCone.value.set(-3, -2);
     R.beamOn.value = one?.beam ? 1 : 0;
-    if (one?.beam) R.beamM.value.copy(one.beamM);
+    if (one?.beam && one.beamM) R.beamM.value.copy(one.beamM);
 
     // what the lamps light up round them, for whatever mirrors it (room.js)
     const glow = roomUniforms.roomGlow.value.set(0, 0, 0);

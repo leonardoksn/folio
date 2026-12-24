@@ -1,18 +1,18 @@
-// @ts-nocheck
 // A book's colours, and the little that is painted here: a picture cover, a shut book's headband, the page that stands in
 // while the real one is drawn. (Lettering and ornament: stamping.js. Paper: papermaps.js. Cloth and leather: binding.js.)
 
 import * as THREE from 'three';
 import { clamp, hash01, rng } from './anim.ts';
-import { defaultBinding } from './binding.ts';
+import { type BindingKind, defaultBinding } from './binding.ts';
+import type { CoverAnalysis } from './pdfdoc.ts';
 
-export const FONTS = {
+export const FONTS: Record<'caps' | 'serif', string> = {
   caps: '"Folio Caps", "Folio Serif", Georgia, serif',
   serif: '"Folio Serif", "Iowan Old Style", Georgia, serif',
 };
 
 // Binding cloths, sampled from the kinds of colours seen on the reference shelf.
-export const CLOTH_NAMES = {
+export const CLOTH_NAMES: Record<string, string> = {
   '#7c1d25': 'Morocco red',
   '#b23a2e': 'Vermilion',
   '#571f30': 'Burgundy',
@@ -33,7 +33,7 @@ export const CLOTH_NAMES = {
 export const CLOTHS = Object.keys(CLOTH_NAMES);
 
 // ---------------------------------------------------------------- colour helpers
-export function hexToRgb(hex) {
+export function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
   const n = parseInt(
     h.length === 3
@@ -46,17 +46,17 @@ export function hexToRgb(hex) {
   );
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-export function rgbToHex([r, g, b]) {
+export function rgbToHex([r, g, b]: readonly number[]): string {
   return `#${[r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('')}`;
 }
-export function luminance(hex) {
+export function luminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex).map((v) => {
     v /= 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-function hexToHsl(hex) {
+function hexToHsl(hex: string): [number, number, number] {
   const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -73,8 +73,8 @@ function hexToHsl(hex) {
   }
   return [h, s, l];
 }
-function hslToHex(h, s, l) {
-  const f = (n) => {
+function hslToHex(h: number, s: number, l: number): string {
+  const f = (n: number) => {
     const k = (n + h * 12) % 12;
     const a = s * Math.min(l, 1 - l);
     return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
@@ -83,18 +83,28 @@ function hslToHex(h, s, l) {
 }
 
 /** Turn an arbitrary colour into something that reads as bookcloth. */
-export function clothify(hex) {
+export function clothify(hex: string): string {
   const [h, s, l] = hexToHsl(hex);
   return hslToHex(h, clamp(s * 0.85, 0.04, 0.62), clamp(l, 0.16, 0.74));
 }
 
+/** How a book is bound and stamped: what chooseLook decides, and the panel can change. */
+export type Look = {
+  cloth: string;
+  ink: string;
+  accent: string;
+  spineStyle: string;
+  type: number;
+  motif: string;
+  coverMode: 'image' | 'cloth';
+  material: BindingKind;
+};
+
 /** Choose the binding look for a book. */
-export function chooseLook(id, title, analysis) {
+export function chooseLook(id: string, title: string, analysis?: CoverAnalysis | null): Look {
   const r = rng(hash01(id + title));
-  const cloth =
-    analysis?.designed && (analysis.edge || analysis.dominant)
-      ? clothify(analysis.edge || analysis.dominant)
-      : CLOTHS[Math.floor(hash01(title || id, 7) * CLOTHS.length)];
+  const designed = analysis?.designed ? analysis.edge || analysis.dominant : null;
+  const cloth = designed ? clothify(designed) : CLOTHS[Math.floor(hash01(title || id, 7) * CLOTHS.length)];
   const dark = luminance(cloth) < 0.3;
   // stamped foils: gold, pale gold or ivory on dark cloth (the same family on every book), ink colours on light
   const foils = dark ? ['#d9ab5f', '#e2c48a', '#f0ece2'] : ['#1d1b19', '#7a1f2b', '#1f3b7a', '#1d1b19'];
@@ -114,11 +124,11 @@ export function chooseLook(id, title, analysis) {
 }
 
 /** Palette for the "color" theme, derived from the selected book. */
-export function themePalette(look) {
+export function themePalette(look: Pick<Look, 'cloth' | 'accent'>): { bg: string; fg: string } {
   // the wall: the cloth's colour, for every hue equally deep: dark enough for gilt letters, light enough that sun, lamplight
   // and the books' shadows show on it. A cloth with hardly any colour of its own gives a warm grey-brown.
   const [h, s] = hexToHsl(look.cloth);
-  const depth = (h, s) => {
+  const depth = (h: number, s: number) => {
     let lo = 0.05,
       hi = 0.6;
     for (let i = 0; i < 12; i++) {
@@ -140,7 +150,14 @@ export function themePalette(look) {
 }
 
 // ---------------------------------------------------------------- texture helpers
-export function canvasTexture(canvas, { srgb = true, repeat = null, aniso = 8 } = {}) {
+export function canvasTexture(
+  canvas: HTMLCanvasElement,
+  {
+    srgb = true,
+    repeat = null,
+    aniso = 8,
+  }: { srgb?: boolean; repeat?: readonly [number, number] | null; aniso?: number } = {},
+): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(canvas);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = aniso;
@@ -152,7 +169,7 @@ export function canvasTexture(canvas, { srgb = true, repeat = null, aniso = 8 } 
   return t;
 }
 
-function makeCanvas(w, h) {
+function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
@@ -173,12 +190,12 @@ export function standInPage(aspect = 0.7, { lines = true, tone = null } = {}) {
   const w = lines ? 384 : 8;
   const h = Math.round(w / aspect);
   const c = makeCanvas(w, h);
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d') as CanvasRenderingContext2D;
   ctx.fillStyle = tone || '#ffffff';
   ctx.fillRect(0, 0, w, h);
   if (!lines) return c;
   const page = makeCanvas(w, h);
-  const p = page.getContext('2d');
+  const p = page.getContext('2d') as CanvasRenderingContext2D;
   const r = rng(0.3);
   const size = w * 0.031;
   const [left, right, top, foot] = [w * 0.135, w * 0.865, h * 0.115, h * 0.875];
@@ -189,7 +206,7 @@ export function standInPage(aspect = 0.7, { lines = true, tone = null } = {}) {
   for (let y = top; y < foot; y += size * 1.42) {
     // a line, filled out to its measure; now and then a paragraph ends
     const end = r() < 0.13 ? left + (right - left) * (0.25 + 0.5 * r()) : 0;
-    const line = [];
+    const line: [string, number][] = [];
     let x = left + indent;
     const room = end || right;
     for (;;) {
@@ -207,7 +224,7 @@ export function standInPage(aspect = 0.7, { lines = true, tone = null } = {}) {
   }
   // out of focus: small, and large again
   const small = makeCanvas(w / 6, h / 6);
-  const sc = small.getContext('2d');
+  const sc = small.getContext('2d') as CanvasRenderingContext2D;
   sc.imageSmoothingQuality = 'high';
   sc.drawImage(page, 0, 0, small.width, small.height);
   ctx.imageSmoothingQuality = 'high';
@@ -218,12 +235,15 @@ export function standInPage(aspect = 0.7, { lines = true, tone = null } = {}) {
 }
 
 /** A PDF's own first page as a cover: as large as the board, cut off where it is too long or too wide. */
-export function coverPicture(image, aspect) {
+export function coverPicture(
+  image: CanvasImageSource & { width: number; height: number },
+  aspect: number,
+): HTMLCanvasElement {
   const { width: iw, height: ih } = image;
   const W = Math.round(Math.min(1024, Math.max(512, Math.min(iw, ih * aspect))));
   const H = Math.round(W / aspect);
   const c = makeCanvas(W, H);
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const ctx = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.imageSmoothingQuality = 'high';
   const s = Math.max(W / iw, H / ih);
   ctx.fillStyle = '#ffffff';
@@ -233,9 +253,14 @@ export function coverPicture(image, aspect) {
 }
 
 /** A picture as a binding's artwork: printed on it, nothing pressed in (alpha 0; a canvas would lose the colours under it). */
-export function printedTexture(canvas, aniso = 8) {
+export function printedTexture(canvas: HTMLCanvasElement, aniso = 8): THREE.DataTexture {
   const { width: W, height: H } = canvas;
-  const from = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const from = (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(
+    0,
+    0,
+    W,
+    H,
+  ).data;
   const out = new Uint8Array(from.length);
   for (let y = 0; y < H; y++) out.set(from.subarray(y * W * 4, (y + 1) * W * 4), (H - 1 - y) * W * 4); // (rows from the bottom up)
   for (let i = 3; i < out.length; i += 4) out[i] = 0;
@@ -253,10 +278,11 @@ export function printedTexture(canvas, aniso = 8) {
  * A shut book's headband: silk in two colours wound over a core, as in the open one (bookmats.makeBandMaterial). u: one
  * turn of each colour, leaning; v: round the core. Kept by colour.
  */
-const bands = new Map();
-export function bandPicture(light, deep) {
+const bands = new Map<string, THREE.DataTexture>();
+export function bandPicture(light: string, deep: string): THREE.DataTexture {
   const key = light + deep;
-  if (bands.has(key)) return bands.get(key);
+  const kept = bands.get(key);
+  if (kept) return kept;
   const [W, H] = [64, 32];
   const two = [light, deep].map(hexToRgb);
   const px = new Uint8Array(W * H * 4);

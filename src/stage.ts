@@ -1,4 +1,3 @@
-// @ts-nocheck
 // What the books stand on, and the wall behind: a seamless sweep of paper in the page's own colour (or, with a plank
 // or in a bookcase, a wall). It is drawn over the page's flat background (main.js clears to it) as a veil: the shade under and beside the
 // books, the window's soft shadow, a lamp's pool of light, and the books mirrored faintly in the satin ground.
@@ -300,8 +299,45 @@ vec3 stageLamps(vec4 s, vec3 p) {
 }
 `;
 
+/** What the stage needs of the app. */
+export interface StageApp {
+  palette: { under(uniforms: Record<string, THREE.IUniform>): void };
+}
+
+/** A thing standing on the ground, in the room's units: t is half its thickness (-1: it's round). */
+export interface StageBox {
+  x: number;
+  z: number;
+  yaw: number;
+  w: number;
+  t: number;
+  y0: number;
+  y1: number;
+  color: { r: number; g: number; b: number };
+}
+
+/** What they stand on (see `stand`). */
+export interface StageGround {
+  rows: number[];
+  sweep: boolean;
+  back: number;
+  front: number;
+  mirror: number;
+  ledge?: number;
+}
+
 export class Stage {
-  constructor(app) {
+  app: StageApp;
+  fine: THREE.WebGLRenderTarget;
+  coarse: THREE.WebGLRenderTarget;
+  rush: boolean;
+  uniforms: Record<string, THREE.IUniform>;
+  pass: THREE.Mesh;
+  mesh: THREE.Mesh;
+  cam: THREE.Camera;
+  stale: boolean;
+
+  constructor(app: StageApp) {
     this.app = app;
     const small = () =>
       new THREE.WebGLRenderTarget(4, 4, {
@@ -336,7 +372,7 @@ export class Stage {
       under: { value: new THREE.Vector3(1, 1, 1) }, // the page's background as it is now (as the screen has it)
       strength: { value: 1 },
     };
-    const mat = (fragmentShader, more) =>
+    const mat = (fragmentShader: string, more?: THREE.ShaderMaterialParameters) =>
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         uniforms: this.uniforms,
@@ -421,20 +457,20 @@ void main() {
   }
 
   /** How much of it is there: 1 on the shelf … 0 for a book lying open on the table. */
-  set strength(k) {
+  set strength(k: number) {
     this.uniforms.strength.value = k;
     this.mesh.visible = k > 0.004;
   }
 
   /** The books rush past, too fast to see how fine their shade on the ground is: half as fine will do. */
-  set rushing(on) {
+  set rushing(on: boolean) {
     if (on === this.rush) return;
     this.rush = on;
     this.stale = true;
   }
 
   /** The books: [{ x, z, yaw, w, t (half its width and thickness; -1: it's round), y0, y1, color }] in the room's units. */
-  lay(books) {
+  lay(books: StageBox[]) {
     const u = this.uniforms;
     const n = Math.min(MAX, books.length);
     for (let i = 0; i < n; i++) {
@@ -448,7 +484,7 @@ void main() {
   }
 
   /** What they stand on. rows: the visible shelves' heights; back, front: from the wall to the boards' front edge; ledge: how thick boards of the wall's own are. */
-  stand({ rows, sweep, back, front, mirror, ledge = 0 }) {
+  stand({ rows, sweep, back, front, mirror, ledge = 0 }: StageGround) {
     const u = this.uniforms;
     u.ledge.value = ledge;
     u.floors.value = [0, 1, 2].map((i) => rows[i] ?? -1e4);
@@ -457,7 +493,7 @@ void main() {
     this.stale = true;
   }
 
-  render(renderer, camera) {
+  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
     if (!this.mesh.visible) return;
     const u = this.uniforms;
     this.app.palette.under(u);
@@ -477,8 +513,8 @@ void main() {
     u.unproject.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     u.eye.value.copy(camera.position);
     if (u.ground.value.z < 0.5) {
-      u.lips.value.forEach((l, i) => {
-        const y = (k) =>
+      u.lips.value.forEach((l: THREE.Vector2, i: number) => {
+        const y = (k: number) =>
           _day.set(camera.position.x, u.floors.value[i] - k, u.ground.value.y).project(camera).y * 0.5 + 0.5;
         l.set(y(0), y(u.ledge.value));
       });

@@ -1,4 +1,3 @@
-// @ts-nocheck
 // What everything on the shelf is made of: bookcloth and leather with titles and decorations stamped into them, and
 // the plainer things beside them (silk, page edges, flags, labels, the plank). One shader draws them all, in the
 // room's light (roomlight.js), mirroring the room where they are glossy (room.js).
@@ -14,7 +13,21 @@ import { ROOM_GLSL, roomUniforms } from './room.ts';
 import { OPEN, ROOM_LIGHT_GLSL, roomLight } from './roomlight.ts';
 import { RUB_GLSL, SCUFF_CM, scuffs, YEARS_GLSL } from './years.ts';
 
-export const BINDINGS = {
+/** One kind of binding surface (the numbers of BINDINGS). */
+export interface BindingSpec {
+  label: string;
+  tile: number;
+  height: number;
+  relief: number;
+  tone: number;
+  rough: number;
+  gloss: number;
+  fuzz: number;
+  wear: number;
+}
+export type BindingKind = 'cloth' | 'leather';
+
+export const BINDINGS: Record<BindingKind, BindingSpec> = {
   // tile, height: as bindings.py printed them (cm); relief, how much of its slope shows; tone, of its own colour;
   // rough; gloss, of what it mirrors; fuzz, the soft light on its fibres seen from the side; wear, along the edges
   cloth: {
@@ -40,18 +53,22 @@ export const BINDINGS = {
     wear: 0.4,
   },
 };
-export const bindingKind = (look) => (look && BINDINGS[look.material] ? look.material : 'cloth');
+const BY_NAME: Readonly<Record<string, BindingSpec | undefined>> = BINDINGS;
+const isKind = (k: unknown): k is BindingKind => typeof k === 'string' && Boolean(BY_NAME[k]);
+const KINDS = Object.entries(BINDINGS) as [BindingKind, BindingSpec][];
+export const bindingKind = (look?: { material?: unknown } | null): BindingKind =>
+  look && isKind(look.material) ? look.material : 'cloth';
 
 /** What new books are bound in (the last "use for all books" choice). */
-export function defaultBinding() {
+export function defaultBinding(): BindingKind {
   try {
     const k = localStorage.getItem('folio.binding');
-    return BINDINGS[k] ? k : 'cloth';
+    return isKind(k) ? k : 'cloth';
   } catch {
     return 'cloth';
   }
 }
-export function setDefaultBinding(kind) {
+export function setDefaultBinding(kind: BindingKind): void {
   try {
     localStorage.setItem('folio.binding', kind);
   } catch {
@@ -61,7 +78,7 @@ export function setDefaultBinding(kind) {
 
 // ------------------------------------------------------------------ the surfaces
 const SLOPE = 1.5; // the slope a full step of the map stands for
-const one = (rgba, srgb = false) => {
+const one = (rgba: ArrayLike<number>, srgb = false): THREE.DataTexture => {
   const t = new THREE.DataTexture(new Uint8Array(rgba), 1, 1);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
@@ -69,18 +86,22 @@ const one = (rgba, srgb = false) => {
 };
 const LEVEL = one([128, 128, 128, 128]);
 const BLANK = one([255, 255, 255, 0], true);
-const maps = {};
-for (const [k, B] of Object.entries(BINDINGS)) maps[k] = { map: { value: LEVEL }, tile: B.tile };
+export interface BindingMap {
+  map: THREE.IUniform<THREE.Texture>;
+  tile: number;
+}
+const maps = {} as Record<BindingKind, BindingMap>;
+for (const [k, B] of KINDS) maps[k] = { map: { value: LEVEL }, tile: B.tile };
 /** A binding's surface: { map: { value: slope (rg), tone (b), height (a) }, tile (cm) }; the map arrives later. */
-export const bindingMaps = (look) => maps[bindingKind(look)];
+export const bindingMaps = (look?: { material?: unknown } | null): BindingMap => maps[bindingKind(look)];
 
 /** Load the surfaces and work out their slopes; `ready` when each is there. */
-export async function loadBindings(renderer, ready) {
+export async function loadBindings(renderer: THREE.WebGLRenderer, ready?: () => void): Promise<void> {
   const cam = new THREE.Camera();
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  const quad = new THREE.Mesh<THREE.PlaneGeometry, THREE.Material>(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
   await Promise.all(
-    Object.entries(BINDINGS).map(async ([k, B]) => {
+    KINDS.map(async ([k, B]) => {
       const src = await new THREE.TextureLoader().loadAsync(`assets/bindings/${k}.webp`).catch(() => null);
       if (!src) return; // (they stay smooth)
       src.minFilter = src.magFilter = THREE.NearestFilter;
@@ -360,6 +381,36 @@ void main() {
  * @param block    the page block's edges, browned and soiled
  * @param byThePage it lies on the open book: beside a lamp the eye adjusts to it as to the page
  */
+/** The uniforms of the ground (stage.js) that a thing lying on it reads. */
+export interface GroundUniforms {
+  tShare: THREE.IUniform<THREE.Texture>;
+  tMirror: THREE.IUniform<THREE.Texture>;
+  levels: THREE.IUniform<THREE.Vector3>;
+  ground: THREE.IUniform<THREE.Vector4>;
+  lips: THREE.IUniform<THREE.Vector2[]>;
+}
+export interface SkinOptions {
+  binding?: BindingKind | null;
+  color?: THREE.ColorRepresentation;
+  map?: THREE.Texture | null;
+  stamped?: boolean;
+  repeat?: readonly [number, number];
+  face?: readonly [number, number];
+  rough?: number;
+  gloss?: number;
+  metal?: number;
+  wear?: boolean;
+  tinted?: boolean;
+  opacity?: number;
+  gates?: typeof OPEN;
+  ground?: GroundUniforms | null;
+  byThePage?: boolean;
+  part?: number;
+  block?: boolean;
+}
+/** A skin's material; `color` is its tint, as three's own materials have it. */
+export type SkinMaterial = THREE.ShaderMaterial & { readonly color: THREE.Color };
+
 export function makeSkin({
   binding = null,
   color = 0xffffff,
@@ -378,7 +429,7 @@ export function makeSkin({
   byThePage = false,
   part = -1,
   block = false,
-} = {}) {
+}: SkinOptions = {}): SkinMaterial {
   const u = {
     ...roomUniforms,
     ...roomLight,
@@ -426,11 +477,11 @@ export function makeSkin({
   m.userData.wear = wear;
   Object.defineProperty(m, 'color', { get: () => u.tint.value }); // (as three's own materials have it)
   if (binding) setBindingKind(m, binding);
-  return m;
+  return m as SkinMaterial;
 }
 
 /** Put a material into cloth or leather. */
-export function setBindingKind(m, kind) {
+export function setBindingKind(m: THREE.ShaderMaterial, kind: BindingKind): void {
   if (m.userData.kind === kind) return;
   m.userData.kind = kind;
   const B = BINDINGS[kind];
@@ -443,7 +494,7 @@ export function setBindingKind(m, kind) {
 }
 
 /** Set (or clear) the artwork of a material. */
-export function setBindingArt(m, tex) {
+export function setBindingArt(m: THREE.ShaderMaterial, tex?: THREE.Texture | null): void {
   m.uniforms.art.value = tex || BLANK;
   if (tex?.image) m.uniforms.artPx.value.set(1 / tex.image.width, 1 / tex.image.height);
 }
