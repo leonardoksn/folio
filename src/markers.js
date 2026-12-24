@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { makeSkin } from './binding.js';
 import { fromOf, leavesOf, pageOf } from './leaves.ts';
-import { Numbers } from './text.js';
+import { Numbers } from './text.ts';
 
 // a strip of coloured paper: how wide, how far it sticks out and is stuck down, how far a tap raises it (cm)
 export const FLAG = { W: 0.95, H: 1.5, STUCK: 0.5, LIFT: 0.55 };

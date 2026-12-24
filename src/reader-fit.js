@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { lerp, smoothstep } from './anim.ts';
 import { FLAG } from './markers.js';
-import { _e, _P, _q, _T, _v, DEG, READ_PITCH } from './reader-common.js';
+import { _e, _P, _q, _T, _v, DEG, READ_PITCH } from './reader-common.ts';
 import { SHELF_Z } from './shelf.js';
 
 // The reading view. The open book is fitted to the whole screen, measured as it

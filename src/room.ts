@@ -4,7 +4,7 @@
 // flames themselves are added where they stand, as highlights.) A rough surface sees all of it blurred.
 
 import * as THREE from 'three';
-import { roomLight } from './roomlight.js';
+import { roomLight } from './roomlight.ts';
 
 export const roomUniforms = {
   roomDome: roomLight.dome,

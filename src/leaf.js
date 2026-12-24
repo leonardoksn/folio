@@ -1,9 +1,9 @@
 // One leaf of the open book: its two printed sides, lying on a stack or in the air (airleaf.js draws it, bookmats.js
 // is its paper). The reader keeps a few and hands them out to whichever leaves can be seen.
 
-import { LeafMesh } from './airleaf.js';
+import { LeafMesh } from './airleaf.ts';
 import { blankWhite, clearInk, leafUniforms, makePageMaterial } from './bookmats.js';
-import { BEND_FULL, CLEAN } from './years.js';
+import { BEND_FULL, CLEAN } from './years.ts';
 
 export class Leaf extends LeafMesh {
   constructor(paper) {

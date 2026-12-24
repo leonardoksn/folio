@@ -5,20 +5,62 @@
 // and feet of the pages, which page is called what.
 
 import { OPS, Util } from 'pdfjs-dist';
+import type { PdfDoc } from './pdfdoc.ts';
 import * as notes from './textstore.ts';
+import type { BookMeta } from './types.ts';
+
+/** One line of a page's text: which letters (a … b), where it stands, and how big its type is (see `readPage`). */
+export interface TextLine {
+  a: number;
+  b: number;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  base: number;
+  h: number;
+  pitch: number;
+  turned: boolean;
+}
+
+/** A line while its page is still being read: `by`, `hy`, `px` are its first baseline, tallest type, and right end so far. */
+type OpenLine = Omit<TextLine, 'pitch'> & { pitch?: number; by: number; hy: number; px: number };
+
+/** A page's text with where every letter stands (`readPage` with `place`). */
+export interface PlacedText {
+  str: string;
+  xs: number[];
+  xe: number[];
+  lines: TextLine[];
+  place: number;
+}
+
+export interface Folded {
+  f: string;
+  at: number[];
+}
+
+export interface Hit {
+  n: number;
+  a: number;
+  b: number;
+}
+
+/** One printed-page numbering: [from page, how many pages ahead of the printed number] (null: no number). */
+export type NumberRun = [number, number | null];
 
 // ------------------------------------------------------------------ the way words are compared
 const LIKE = { ς: 'σ', v: 'u', j: 'i', ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ı: 'i' };
 const GONE = /[\p{M}\p{Sk}\u00ad\u2010\u2011¬\-'’‘ʼʹ′`´"“”„«»]/u;
-const folded = new Map();
+const folded = new Map<string, string>();
 /** One character as it is compared: '' for what doesn't count. */
-function foldChar(c) {
+function foldChar(c: string): string {
   let f = folded.get(c);
   if (f !== undefined) return f;
   f = '';
   for (const p of c.normalize('NFKD').toLowerCase()) {
     if (/\s/.test(p)) f += ' ';
-    else if (!GONE.test(p)) f += LIKE[p] ?? p;
+    else if (!GONE.test(p)) f += LIKE[p as keyof typeof LIKE] ?? p;
   }
   // (an accent that stands alone comes apart into a space and the accent)
   if (!f.trim() && !/\s/.test(c)) f = '';
@@ -27,13 +69,13 @@ function foldChar(c) {
 }
 
 /** A text as it is compared, and for each of its characters where it came from: { f, at }. */
-export function fold(s) {
+export function fold(s: string): Folded {
   let f = '';
-  const at = [];
+  const at: number[] = [];
   let gap = true; // (no space at the start)
   let broken = false; // the last thing was a hyphen
   for (let i = 0; i < s.length; ) {
-    const c = String.fromCodePoint(s.codePointAt(i));
+    const c = String.fromCodePoint(s.codePointAt(i) as number);
     if (c === '\n' && broken) {
       i += 1; // a word broken at the line's end goes on
       continue;
@@ -55,10 +97,10 @@ export function fold(s) {
   }
   return { f, at };
 }
-export const foldQuery = (q) => fold(q).f.trimEnd();
+export const foldQuery = (q: string): string => fold(q).f.trimEnd();
 
 /** Text as it is copied: a word broken at a line's end whole again, the lines run on. */
-export const plain = (s) =>
+export const plain = (s: string): string =>
   s
     .replace(/(\p{L})[-\u2010\u00ad¬]\n(?=\p{Ll})/gu, '$1')
     .replace(/\s*\n\s*/g, ' ')
@@ -66,11 +108,11 @@ export const plain = (s) =>
     .trim();
 
 // ------------------------------------------------------------------ a page's words
-let ruler = null;
+let ruler: CanvasRenderingContext2D | null = null;
 const FACE = 100;
 /** How far each letter of a run reaches (0 … 1 of the run), measured in a type like its own. */
-function reach(str, family) {
-  ruler ||= document.createElement('canvas').getContext('2d');
+function reach(str: string, family: string): Float32Array {
+  ruler ||= document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
   const font = `${FACE}px ${/mono/.test(family) ? 'monospace' : /sans/.test(family) ? 'sans-serif' : "'Folio Serif', serif"}`;
   if (ruler.font !== font) ruler.font = font;
   const all = ruler.measureText(str).width || 1;
@@ -86,7 +128,9 @@ function reach(str, family) {
  * h (the size of its type), pitch (to the next line) }. All in the page box: u from its left edge, v from its head, both
  * 0 … 1, as marks are kept.
  */
-export async function readPage(doc, n, place = 0) {
+export async function readPage(doc: PdfDoc, n: number): Promise<{ str: string }>;
+export async function readPage(doc: PdfDoc, n: number, place: number): Promise<PlacedText>;
+export async function readPage(doc: PdfDoc, n: number, place = 0): Promise<{ str: string } | PlacedText> {
   const page = await doc.getPage(n);
   const { items, styles } = await page.getTextContent();
   const vp = page.getViewport({ scale: 1 });
@@ -106,18 +150,18 @@ export async function readPage(doc, n, place = 0) {
     }
   }
   let str = '';
-  const xs = [];
-  const xe = [];
-  const lines = [];
-  let L = null;
-  const add = (s, a, b) => {
+  const xs: number[] = [];
+  const xe: number[] = [];
+  const lines: OpenLine[] = [];
+  let L: OpenLine | null = null;
+  const add = (s: string, a: number, b: number): void => {
     for (let i = 0; i < s.length; i++) {
       xs.push(a);
       xe.push(b);
     }
     str += s;
   };
-  const close = () => {
+  const close = (): void => {
     if (!L) return;
     L.b = str.length;
     if (str.slice(L.a).trim()) lines.push(L);
@@ -125,6 +169,7 @@ export async function readPage(doc, n, place = 0) {
     L = null;
   };
   for (const it of items) {
+    if (!('str' in it)) continue;
     if (!it.str) {
       if (it.hasEOL) close();
       continue;
@@ -166,7 +211,7 @@ export async function readPage(doc, n, place = 0) {
         px: x1,
         turned,
       };
-    const st = styles[it.fontName] || {};
+    const st: { ascent?: number; descent?: number; fontFamily?: string } = styles[it.fontName] || {};
     const up = Math.min(0.95, Math.max(0.68, st.ascent || 0.8));
     const down = Math.min(0.34, Math.max(0.16, -(st.descent || -0.2)));
     if (h > L.hy) {
@@ -201,15 +246,21 @@ export async function readPage(doc, n, place = 0) {
         d = Math.min(d, Math.abs(o.base - l.base) || Infinity);
     l.pitch = Number.isFinite(d) ? Math.max(d, 0.7 * l.h) : 1.3 * l.h;
   }
-  return { str, xs, xe, lines, place };
+  return { str, xs, xe, lines: lines as TextLine[], place };
 }
 
 const LETTER = /[\p{L}\p{M}\p{N}\p{Sk}'’ʼ]/u;
 
 /** The letter at a spot of the page: { line, i } (i between a line's a and b), or null further from any line than `slack` line heights. */
-export function letterAt(t, u, v, slack = Infinity, keep = null) {
+export function letterAt(
+  t: PlacedText | null | undefined,
+  u: number,
+  v: number,
+  slack = Infinity,
+  keep: TextLine | null = null,
+): { line: TextLine; i: number } | null {
   if (!t?.lines.length) return null;
-  let best = null;
+  let best: TextLine | null = null;
   let far = Infinity;
   for (const l of t.lines) {
     if (l.turned) continue;
@@ -230,7 +281,7 @@ export function letterAt(t, u, v, slack = Infinity, keep = null) {
 }
 
 /** The word around letter i: [from, to), or null between words. */
-export function wordAt(t, i) {
+export function wordAt(t: Pick<PlacedText, 'str'>, i: number): [number, number] | null {
   if (!LETTER.test(t.str[i] || '')) {
     if (i > 0 && LETTER.test(t.str[i - 1])) i--;
     else return null;
@@ -243,8 +294,18 @@ export function wordAt(t, i) {
 }
 
 /** Where letters a … b stand: one box a line, { line, x0, x1, y0, y1, a, b }. */
-export function boxes(t, a, b) {
-  const out = [];
+export interface LetterBox {
+  line: TextLine;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  a: number;
+  b: number;
+}
+
+export function boxes(t: PlacedText, a: number, b: number): LetterBox[] {
+  const out: LetterBox[] = [];
   for (const line of t.lines) {
     let i = Math.max(a, line.a);
     let j = Math.min(b, line.b);
@@ -258,7 +319,19 @@ export function boxes(t, a, b) {
 
 // ------------------------------------------------------------------ the whole book
 export class BookText {
-  constructor(meta, place) {
+  meta: Pick<BookMeta, 'id' | 'pages'>;
+  place: number;
+  pages: string[] | null;
+  folds: (Folded | undefined)[];
+  near: Map<number, PlacedText>;
+  asked: Map<number, Promise<PlacedText | null>>;
+  doc: PdfDoc | null;
+  done: number;
+  fast: boolean;
+  listeners: Set<(t: BookText) => void>;
+  over?: boolean;
+
+  constructor(meta: Pick<BookMeta, 'id' | 'pages'>, place: number) {
     this.meta = meta;
     this.place = place;
     this.pages = null; // every page's text, once read
@@ -272,58 +345,59 @@ export class BookText {
   }
 
   /** The PDF is open: read on (at once if it was read another time). */
-  async start(doc) {
+  async start(doc: PdfDoc): Promise<void> {
     this.doc = doc;
     const kept = await notes.getText(this.meta.id);
     if (this.over) return;
     if (kept && kept.length === this.meta.pages) {
-      this.pages = kept;
+      this.pages = kept as string[];
       this.done = kept.length;
       this.tell();
       return;
     }
-    this.pages = new Array(this.meta.pages);
+    const pages: string[] = new Array(this.meta.pages);
+    this.pages = pages;
     for (let n = 1; n <= this.meta.pages; n++) {
       if (!this.fast) await new Promise((r) => setTimeout(r, n === 1 ? 2500 : 25)); // (in the background: what you see comes first)
       if (this.over) return;
       try {
-        this.pages[n - 1] = (await readPage(doc, n)).str;
+        pages[n - 1] = (await readPage(doc, n)).str;
       } catch {
-        this.pages[n - 1] = '';
+        pages[n - 1] = '';
       }
       if (this.over) return;
       this.done = n;
       if (n % 20 === 0) this.tell();
     }
-    notes.putText(this.meta.id, this.pages);
+    notes.putText(this.meta.id, pages);
     this.tell();
   }
 
   /** Someone is waiting: read as fast as it goes. */
-  hurry() {
+  hurry(): void {
     this.fast = true;
   }
-  get ready() {
+  get ready(): boolean {
     return !!this.pages && this.done >= this.meta.pages;
   }
   /** Are there words at all? (Known once some pages have been read.) */
-  get empty() {
+  get empty(): boolean {
     if (!this.pages || this.done < Math.min(12, this.meta.pages)) return false;
     let n = 0;
     for (const p of this.pages) if (p) n += p.length;
     return n < 12 * this.done;
   }
 
-  onRead(fn) {
+  onRead(fn: (t: BookText) => void): () => boolean {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
-  tell() {
+  tell(): void {
     for (const f of this.listeners) f(this);
   }
 
   /** A page's words with their places, if they are at hand; else they are fetched, and `then` called. */
-  words(n, then = null) {
+  words(n: number, then: ((p: PlacedText) => void) | null = null): PlacedText | null {
     const t = this.near.get(n);
     if (t || !this.doc || n < 1 || n > this.meta.pages) return t || null;
     if (!this.asked.has(n)) {
@@ -332,27 +406,27 @@ export class BookText {
         readPage(this.doc, n, this.place)
           .then((p) => {
             this.near.set(n, p);
-            if (this.near.size > 24) this.near.delete(this.near.keys().next().value);
+            if (this.near.size > 24) this.near.delete(this.near.keys().next().value as number);
             return p;
           })
           .catch(() => null)
           .finally(() => this.asked.delete(n)),
       );
     }
-    if (then) this.asked.get(n).then((p) => p && !this.over && then(p));
+    if (then) this.asked.get(n)?.then((p) => p && !this.over && then(p));
     return null;
   }
 
-  folded(n) {
+  folded(n: number): Folded | null {
     const s = this.pages?.[n - 1];
     if (s == null) return null;
     return (this.folds[n - 1] ||= fold(s));
   }
 
   /** Every place a word (or several, one after another) stands, page by page: { n, a, b }. */
-  find(q, most = 2000) {
+  find(q: string, most = 2000): Hit[] {
     const f = foldQuery(q);
-    const out = [];
+    const out: Hit[] = [];
     if (!f || !this.pages) return out;
     for (let n = 1; n <= this.done && out.length < most; n++) {
       const p = this.folded(n);
@@ -360,7 +434,7 @@ export class BookText {
       for (let i = p.f.indexOf(f); i >= 0; i = p.f.indexOf(f, i + f.length)) {
         const last = p.at[i + f.length - 1];
         const s = this.pages[n - 1];
-        let b = last + String.fromCodePoint(s.codePointAt(last)).length;
+        let b = last + String.fromCodePoint(s.codePointAt(last) as number).length;
         while (b < s.length && /\p{M}/u.test(s[b])) b++; // (its accent, where that is a letter of its own)
         out.push({ n, a: p.at[i], b });
       }
@@ -369,13 +443,13 @@ export class BookText {
   }
 
   /** The words round a find: [before, itself, after]. */
-  around(hit, room = 46) {
-    const s = this.pages[hit.n - 1];
+  around(hit: Hit, room = 46): [string, string, string] {
+    const s = (this.pages as string[])[hit.n - 1];
     let a = Math.max(0, hit.a - Math.round(room * 0.6));
     let b = Math.min(s.length, hit.b + room);
     if (a > 0) while (a < hit.a && !/\s/.test(s[a - 1])) a++;
     if (b < s.length) while (b > hit.b && !/\s/.test(s[b])) b--;
-    const run = (x, y) =>
+    const run = (x: number, y: number): string =>
       s
         .slice(x, y)
         .replace(/[-\u00ad¬]\n(?=\p{Ll})/gu, '')
@@ -383,7 +457,7 @@ export class BookText {
     return [run(a, hit.a).trimStart(), run(hit.a, hit.b), run(hit.b, b).trimEnd()];
   }
 
-  close() {
+  close(): void {
     this.over = true;
     this.listeners.clear();
   }
@@ -395,15 +469,15 @@ export class BookText {
  * (the PDF's page 60 is 46, its 61 is 47 …), that is the numbering; plates bound in shift it, and a preface has none.
  * → [[from page, that many pages ahead of the printed number], …] (null: no number), or null when they can't be told.
  */
-export function printedNumbers(pages) {
+export function printedNumbers(pages: readonly (string | undefined)[]): NumberRun[] | null {
   const N = pages.length;
   const seen = pages.map((s) => {
     const l = (s || '')
       .split('\n')
       .map((x) => x.trim())
       .filter(Boolean);
-    const out = new Set();
-    const take = (x) => {
+    const out = new Set<number>();
+    const take = (x: string): void => {
       const v = parseInt(x, 10);
       if (v > 0 && v < 5000) out.add(v);
     };
@@ -419,7 +493,7 @@ export function printedNumbers(pages) {
     });
     return out;
   });
-  const votes = new Map();
+  const votes = new Map<number, number>();
   seen.forEach((set, i) => {
     for (const v of set) votes.set(i + 1 - v, (votes.get(i + 1 - v) || 0) + 1);
   });
@@ -431,14 +505,14 @@ export function printedNumbers(pages) {
   const spoken = seen.filter((s) => s.size).length;
   if (!cand.length || spoken < 5) return null;
   // the numbering that fits the pages best, changing seldom
-  const states = [null, ...cand];
+  const states: (number | null)[] = [null, ...cand];
   const CHANGE = 6; // (a chapter or a line number that happens to fit a few pages is not a new numbering)
   let score = states.map(() => 0);
-  const back = [];
+  const back: number[][] = [];
   for (let n = 1; n <= N; n++) {
     const set = seen[n - 1];
     const best = score.indexOf(Math.max(...score));
-    const from = [];
+    const from: number[] = [];
     score = states.map((o, k) => {
       const stay = score[k];
       const come = score[best] - CHANGE;
@@ -451,12 +525,12 @@ export function printedNumbers(pages) {
     back.push(from);
   }
   let k = score.indexOf(Math.max(...score));
-  const way = new Array(N);
+  const way: (number | null)[] = new Array(N);
   for (let n = N; n >= 1; n--) {
     way[n - 1] = states[k];
     k = back[n - 1][k];
   }
-  const runs = [];
+  const runs: NumberRun[] = [];
   way.forEach((o, i) => {
     if (!runs.length || runs[runs.length - 1][1] !== o) runs.push([i + 1, o]);
   });
@@ -481,33 +555,40 @@ export function printedNumbers(pages) {
 
 /** A book's names for its pages. meta.nums: { runs } from the print, { labels } from the PDF; meta.own: set by hand. */
 export class Numbers {
-  constructor(meta) {
+  meta: Pick<BookMeta, 'pages' | 'nums' | 'own'>;
+  N: number;
+  constructor(meta: Pick<BookMeta, 'pages' | 'nums' | 'own'>) {
     this.meta = meta;
     this.N = meta.pages;
   }
-  off(n) {
-    const { own, nums } = this.meta;
-    let o;
-    for (const [from, x] of own || []) if (from <= n) o = x;
+  /** The numbers you set by hand: [from page, that many pages ahead of the printed number]. */
+  private own(): [number, number][] | undefined {
+    return this.meta.own as [number, number][] | undefined;
+  }
+  off(n: number): number | null {
+    const { nums } = this.meta;
+    let o: number | null | undefined;
+    for (const [from, x] of this.own() || []) if (from <= n) o = x;
     if (o !== undefined) return o;
     o = 0;
     for (const [from, x] of nums?.runs || []) if (from <= n) o = x;
     return o;
   }
   /** What page n is called. One without a number of its own: the PDF's, in brackets. */
-  name(n) {
-    const { own, nums } = this.meta;
+  name(n: number): string {
+    const { nums } = this.meta;
+    const own = this.own();
     if (nums?.labels && !own?.some(([from]) => from <= n)) return nums.labels[n - 1] || `(${n})`;
     const o = this.off(n);
     return o == null || n - o < 1 ? `(${n})` : String(n - o);
   }
-  get plain() {
+  get plain(): boolean {
     return this.name(1) === '1' && this.name(this.N) === String(this.N);
   }
   /** The page called that, nearest to `at` if there are several; null when there is none. */
-  page(name, at = 1) {
+  page(name: string | number, at = 1): number | null {
     const s = String(name).trim().toLowerCase();
-    let best = null;
+    let best: number | null = null;
     for (let n = 1; n <= this.N; n++)
       if (this.name(n).toLowerCase() === s && (best == null || Math.abs(n - at) < Math.abs(best - at))) best = n;
     if (best != null) return best;
@@ -526,8 +607,8 @@ export class Numbers {
     return best ?? Math.min(this.N, Math.max(1, +bare[1]));
   }
   /** Page n is printed `v`: from there on they count from that. null: as it was. */
-  set(n, v) {
-    const own = (this.meta.own || []).filter(([from]) => from !== n);
+  set(n: number, v: number | null): void {
+    const own = (this.own() || []).filter(([from]) => from !== n);
     if (v != null) own.push([n, n - v]);
     own.sort((a, b) => a[0] - b[0]);
     // (one that says what holds there anyway is not needed)
@@ -542,19 +623,19 @@ const SOME = 14; // pages in a row, in two places: enough to tell
  * pages, so where those stand says it. Without any: in a scan page 2 is the cover's back; another PDF goes on with its
  * title page.
  */
-export async function coverCut(doc) {
+export async function coverCut(doc: PdfDoc): Promise<number> {
   const N = doc.numPages;
   if (N < 3) return N;
   const votes = [0, 0]; // odd numbers stand on the PDF's odd pages, on its even ones
   const labels = await pdfNames(doc);
   if (labels)
     labels.forEach((x, i) => {
-      if (/^\d+$/.test(x)) votes[(i + 1 - x) & 1]++;
+      if (/^\d+$/.test(x)) votes[(i + 1 - +x) & 1]++;
     });
   if (votes[0] === votes[1])
     for (const place of [0.35, 0.65]) {
       const a = Math.max(0, Math.min(N - SOME, Math.round(place * N)));
-      const texts = [];
+      const texts: string[] = [];
       for (let n = a + 1; n <= Math.min(N, a + SOME); n++) texts.push((await readPage(doc, n)).str);
       const runs = printedNumbers(texts);
       if (runs) for (const [, o] of runs.length ? runs : [[1, 0]]) if (o != null) votes[(a + o) & 1]++;
@@ -564,12 +645,12 @@ export async function coverCut(doc) {
 }
 
 /** Is page n a picture of a page (a scan)? One image over most of it, that is. */
-async function isPicture(doc, n) {
+async function isPicture(doc: PdfDoc, n: number): Promise<boolean> {
   const page = await doc.getPage(n);
   const [x0, y0, x1, y1] = page.view;
   const { fnArray, argsArray } = await page.getOperatorList();
-  let m = [1, 0, 0, 1, 0, 0];
-  const saved = [];
+  let m: number[] = [1, 0, 0, 1, 0, 0];
+  const saved: number[][] = [];
   for (let i = 0; i < fnArray.length; i++) {
     const op = fnArray[i];
     const a = argsArray[i];
@@ -587,7 +668,7 @@ async function isPicture(doc, n) {
 }
 
 /** The PDF's own names for its pages, when they say more than 1, 2, 3 … */
-export async function pdfNames(doc) {
+export async function pdfNames(doc: PdfDoc): Promise<string[] | null> {
   try {
     const l = await doc.getPageLabels();
     if (!l || l.length !== doc.numPages) return null;

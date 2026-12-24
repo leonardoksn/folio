@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { clamp } from './anim.ts';
 import { FLAG } from './markers.js';
-import { DEG } from './reader-common.js';
+import { DEG } from './reader-common.ts';
 
 const ROOM = { side: 8, top: 10, bottom: 8 }; // px round a page alone
 const WORTH = 1.3; // one page has to come out this much larger, or both stay

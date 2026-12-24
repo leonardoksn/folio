@@ -1,40 +1,51 @@
 // Small pictures of a book's pages, to find one by its looks (a scan often has no contents, but you know the page when you
 // see it). Every page that is read leaves one behind; the others are made when they come into view, and all of them are
 // kept (textstore.js). Mixed into Reader (reader.js).
-import { canvasToBlob, renderPageToCanvas, renderQueue } from './pdfdoc.js';
+import type { PdfDoc } from './pdfdoc.ts';
+import { canvasToBlob, renderPageToCanvas, renderQueue } from './pdfdoc.ts';
 import { getThumbs, putThumb } from './textstore.ts';
+import type { BookMeta } from './types.ts';
 
 const HIGH = 300; // px
 
 export class Thumbs {
+  // What the Reader this is mixed into provides, and what is kept here on it.
+  declare visit: number;
+  declare meta: BookMeta;
+  declare doc: PdfDoc | null;
+  declare d: { Wp: number; Hp: number };
+  declare thumbs: Map<number, string> | null;
+  declare thumbVisit: number | null;
+  declare thumbsKept: Promise<void>;
+
   /** What there is already: Map(page → address of its picture). */
-  thumbsOf() {
+  thumbsOf(): Promise<Map<number, string>> {
     const { visit, meta } = this;
     if (this.thumbVisit !== visit) {
       this.dropThumbs();
       this.thumbVisit = visit;
       this.thumbs = new Map();
       this.thumbsKept = getThumbs(meta.id).then((all) => {
-        if (this.visit === visit)
-          for (const [n, b] of all) if (!this.thumbs.has(n)) this.thumbs.set(n, URL.createObjectURL(b));
+        const mine = this.thumbs as Map<number, string>;
+        if (this.visit === visit) for (const [n, b] of all) if (!mine.has(n)) mine.set(n, URL.createObjectURL(b));
       });
     }
-    return this.thumbsKept.then(() => this.thumbs);
+    return this.thumbsKept.then(() => this.thumbs as Map<number, string>);
   }
 
-  dropThumbs() {
+  dropThumbs(): void {
     for (const url of (this.thumbs || new Map()).values()) URL.revokeObjectURL(url);
     this.thumbs = this.thumbVisit = null;
   }
 
   /** A page has been drawn for reading: keep a small picture of it, if there's none. */
-  async keepThumb(n, canvas) {
+  async keepThumb(n: number, canvas: HTMLCanvasElement): Promise<void> {
     const { visit, meta } = this;
-    if (this.thumbVisit === visit && this.thumbs.has(n)) return;
+    if (this.thumbVisit === visit && this.thumbs?.has(n)) return;
     const small = document.createElement('canvas');
     small.height = HIGH;
     small.width = Math.round((HIGH * canvas.width) / canvas.height);
-    const x = small.getContext('2d');
+    const x = small.getContext('2d') as CanvasRenderingContext2D;
     x.imageSmoothingQuality = 'high';
     x.drawImage(canvas, 0, 0, small.width, small.height); // (at once: the large one is let go of)
     const all = await this.thumbsOf();
@@ -46,10 +57,10 @@ export class Thumbs {
   }
 
   /** The address of page n's small picture, made now if need be; null when it isn't wanted any more. */
-  async thumb(n) {
+  async thumb(n: number): Promise<string | null> {
     const { visit, meta } = this;
     const all = await this.thumbsOf();
-    if (all.has(n)) return all.get(n);
+    if (all.has(n)) return all.get(n) as string;
     if (this.visit !== visit || !this.doc) return null;
     try {
       const canvas = await renderQueue.push({
@@ -69,7 +80,7 @@ export class Thumbs {
   }
 
   /** The list was scrolled on or closed: what isn't in view needn't be drawn. */
-  forgetThumbs(keep = () => false) {
+  forgetThumbs(keep: (n: number) => boolean = () => false): void {
     renderQueue.cancelWhere((j) => j.thumb && !keep(+j.key.split(':')[1]));
   }
 }

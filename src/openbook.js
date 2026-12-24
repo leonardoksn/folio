@@ -9,13 +9,13 @@
 // Book frame: x across, gutter at 0; y up the page, centred; z off the table, the boards' inner faces at 0.
 
 import * as THREE from 'three';
-import { LeafLight, LeafShade, Rest } from './airleaf.js';
+import { LeafLight, LeafShade, Rest } from './airleaf.ts';
 import { clamp, lerp, smoothstep } from './anim.ts';
-import { BlockShape, NARC, NLAY, STATIONS } from './block.js';
+import { BlockShape, NARC, NLAY, STATIONS } from './block.ts';
 import { boardGeometry, SpineMesh } from './book3d.js';
 import { lightUniforms } from './bookmats.js';
-import { Bulk, cone, daylight, LightField, lightPoints } from './lightfield.js';
-import { knocked } from './years.js';
+import { Bulk, cone, daylight, LightField, lightPoints } from './lightfield.ts';
+import { knocked } from './years.ts';
 
 const NS = NARC + 1;
 const FORE = 12; // rows up a fore-edge

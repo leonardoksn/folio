@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('pdfjs-dist', () => ({ OPS: {}, Util: {} }));
 
 const { fold, foldQuery, plain, printedNumbers, Numbers, BookText, wordAt, boxes, letterAt } = await import(
-  './text.js'
+  './text.ts'
 );
 
 describe('folding for search', () => {
@@ -49,6 +49,7 @@ describe('places on a page', () => {
     x1: (b - a) / 20,
     y0,
     y1: y0 + 0.02,
+    base: y0 + 0.015,
     h: 0.02,
     pitch: 0.03,
     turned: false,

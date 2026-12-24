@@ -5,8 +5,8 @@
 
 import * as THREE from 'three';
 import { COMMON } from './bookmats.js';
-import { ROOM_GLSL, roomUniforms } from './room.js';
-import { roomLight } from './roomlight.js';
+import { ROOM_GLSL, roomUniforms } from './room.ts';
+import { roomLight } from './roomlight.ts';
 
 const NEAR = 2; // how much nearer it brings things
 const EDGE = 1.55; // how far out its edge looks, of what a flat window that size would show

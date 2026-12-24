@@ -2,7 +2,7 @@
 // zoom and pan, draw), and finding the page under a finger. Mixed into Reader (reader.js).
 import * as THREE from 'three';
 import { clamp, lerp } from './anim.ts';
-import { _m, DEG } from './reader-common.js';
+import { _m, DEG } from './reader-common.ts';
 
 // A finger on the page block's own edge, or up to this far beyond the page (cm), takes the page's outer edge.
 const EDGE_BEYOND = 2.5;

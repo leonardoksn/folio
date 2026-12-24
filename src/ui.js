@@ -3,7 +3,7 @@
 // (ui-book.js). Its pictures: ui-pictures.js.
 
 import { clamp } from './anim.ts';
-import { ICON, nameIt, setIcon } from './icons.js';
+import { ICON, nameIt, setIcon } from './icons.ts';
 import { pageOf } from './leaves.ts';
 import { BookUI } from './ui-book.js';
 import { $, esc, fill, typing } from './ui-common.ts';

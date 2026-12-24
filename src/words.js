@@ -2,13 +2,13 @@
 // for more; copy it, look for it, highlight it), and a highlighter set down on a line of text runs along the lines, as
 // far as you draw it. Mixed into Reader (reader.js); the words come from text.js.
 import * as THREE from 'three';
-import { LV, NR } from './airleaf.js';
+import { LV, NR } from './airleaf.ts';
 import { clamp } from './anim.ts';
-import { NARC, STATIONS } from './block.js';
-import { inkSettings, makeStroke, TOOL_KIND } from './ink.js';
+import { NARC, STATIONS } from './block.ts';
+import { inkSettings, makeStroke, TOOL_KIND } from './ink.ts';
 import { firstInside } from './leaves.ts';
 import * as store from './store.ts';
-import { BookText, boxes, letterAt, Numbers, pdfNames, plain, printedNumbers, wordAt } from './text.js';
+import { BookText, boxes, letterAt, Numbers, pdfNames, plain, printedNumbers, wordAt } from './text.ts';
 
 const HOLD = 420; // ms: held this long on a word, a finger picks it up
 const STILL = 9; // px it may wander meanwhile

@@ -3,12 +3,12 @@
 // its distance; here the graphics chip moves them and puts them together, a small picture a few times a second.
 
 import * as THREE from 'three';
-import { roomLight } from './roomlight.js';
+import { roomLight } from './roomlight.ts';
 
 const VERT = 'varying vec2 u;\nvoid main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const NOISE =
   'float n(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 12.99) * 437.58), fract(sin((i + 1.0) * 12.99) * 437.58), f) - 0.5; }';
-const FRAG = {
+const FRAG: Record<string, string> = {
   sun: `uniform sampler2D map;
 uniform float t;
 uniform float live;
@@ -45,8 +45,24 @@ void main() {
 }`,
 };
 
+/** A window's light as the lighting manager keeps it. */
+export interface BeamLight {
+  id: string;
+  side: number;
+  time: number;
+  lively: number;
+}
+
 export class Beams {
-  constructor(app) {
+  app: { invalidate(): void };
+  layers: Record<string, THREE.Texture | 'loading'>;
+  target: THREE.WebGLRenderTarget;
+  cam: THREE.Camera;
+  quad: THREE.Mesh;
+  mats: Record<string, THREE.ShaderMaterial>;
+  shown: string;
+
+  constructor(app: { invalidate(): void }) {
     this.app = app;
     this.layers = {}; // light id → its layers' texture, or 'loading'
     this.target = new THREE.WebGLRenderTarget(512, 512, {
@@ -63,7 +79,7 @@ export class Beams {
   }
 
   /** Bring the pattern up to date for this light (just before a frame is drawn). */
-  render(renderer, light) {
+  render(renderer: THREE.WebGLRenderer, light: BeamLight) {
     const map = this.layers[light.id];
     if (!map) this.load(renderer, light.id);
     if (!map || map === 'loading') return;
@@ -92,7 +108,7 @@ export class Beams {
     this.shown = '';
   }
 
-  draw(renderer, material, target) {
+  draw(renderer: THREE.WebGLRenderer, material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget) {
     this.quad.material = material;
     const was = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
@@ -101,7 +117,7 @@ export class Beams {
   }
 
   /** The four layers come as one grey picture, one under the other: into one texture's four channels. */
-  async load(renderer, id) {
+  async load(renderer: THREE.WebGLRenderer, id: string) {
     this.layers[id] = 'loading';
     const src = await new THREE.TextureLoader().loadAsync(`assets/light/${id}.webp`).catch(() => null);
     if (!src) return; // (no light through it, then: the room's own is left)

@@ -1,7 +1,7 @@
 // Adding books, and how they stand: grouped, in which order, on which of your own shelves.
 
 import { GROUPS, ORDERS } from './arrange.ts';
-import { ICON, nameIt } from './icons.js';
+import { ICON, nameIt } from './icons.ts';
 import { $, choose, esc, typing } from './ui-common.ts';
 
 export class ShelfUI {

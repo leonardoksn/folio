@@ -10,8 +10,31 @@
 
 import * as THREE from 'three';
 import { clamp, smoothstep } from './anim.ts';
-import { NARC, NLAY, STATIONS } from './block.js';
-import { ROWS, rowCoord } from './lightfield.js';
+import { type BlockShape, NARC, NLAY, type SideTop, STATIONS } from './block.ts';
+import { type KeyLight, type PointLight, type Rig, ROWS, rowCoord, type Vec3 } from './lightfield.ts';
+
+/** A leaf's shape on the coarse grid: points p and normals n, 3 per grid point. */
+export interface Sampled {
+  p: Float32Array;
+  n: Float32Array;
+}
+/** What the light is worked out for: 'R' / 'L' the right / left page, or a leaf in the air. */
+export type Surface = 'R' | 'L' | Sampled;
+export interface ShadeSheet {
+  p: Float32Array;
+  H: number;
+  shade?: number;
+}
+interface WindowSummary {
+  dir: number[];
+  e: number;
+  soft: number;
+}
+interface Flame {
+  pos: number[];
+  power: number;
+  soft: number;
+}
 
 export const MAXL = 5; // leaves in the air at once that light and shade each other
 // the grid the light and the shadow see a leaf by: cells across it, small near the gutter, and up the page
@@ -21,7 +44,7 @@ const N1 = NU + 1;
 export const NN = N1 * (NV + 1);
 /** Where the columns lie across the leaf (fraction of its width). */
 const UCOL = (() => {
-  const h = [];
+  const h: number[] = [];
   for (let i = 0; i < NU; i++) h.push(0.5 + 0.5 * smoothstep(0, 7, i));
   const sum = h.reduce((a, b) => a + b, 0);
   const u = new Float64Array(N1);
@@ -33,7 +56,7 @@ const NC = NARC + 1;
 /** Rows a leaf is drawn with: the light map's own, and more between them. */
 export const LV = (() => {
   const cut = [1, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 1];
-  const out = [0];
+  const out: number[] = [0];
   cut.forEach((n, k) => {
     for (let i = 1; i <= n; i++) out.push(ROWS[k] + ((ROWS[k + 1] - ROWS[k]) * i) / n);
   });
@@ -44,12 +67,12 @@ export const NR = LV.length;
 // ------------------------------------------------------------------ drawing the leaf
 const VK = Array.from({ length: NV + 1 }, (_, j) => j / NV);
 // that grid's columns and rows among the drawn ones
-const AT_U = Array.from(UCOL, (u) => {
+const AT_U = Array.from(UCOL, (u): [number, number] => {
   let i = 0;
   while (i < NC - 2 && STATIONS[i + 1] < u) i++;
   return [i, clamp((u - STATIONS[i]) / (STATIONS[i + 1] - STATIONS[i]), 0, 1)];
 });
-const AT_V = VK.map((v) => {
+const AT_V = VK.map((v): [number, number] => {
   let j = 0;
   while (j < NR - 2 && LV[j + 1] < v) j++;
   return [j, clamp((v - LV[j]) / (LV[j + 1] - LV[j]), 0, 1)];
@@ -63,7 +86,7 @@ const GC = [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 19];
 const GR = [0, 1, 3, 5, 7, 9, 11, 13, 14];
 const CU = GC.length;
 const CV = GR.length;
-const coarse = (list, k) => {
+const coarse = (list: number[], k: number): number => {
   let i = 0;
   while (i < list.length - 2 && list[i + 1] < k) i++;
   return i + clamp((k - list[i]) / (list[i + 1] - list[i]), 0, 1);
@@ -71,13 +94,17 @@ const coarse = (list, k) => {
 
 /** Where the top page of either side lies: at the leaf's stations, and at the coarse grid's columns. */
 export class Rest {
+  key: string;
+  at: Float32Array[];
+  col: Float32Array[];
+
   constructor() {
     this.key = '';
     this.at = [0, 1].map(() => new Float32Array(NC * 4)); // x, z, normal
     this.col = [0, 1].map(() => new Float32Array(N1 * 2)); // x, z
   }
 
-  read(shape) {
+  read(shape: BlockShape): this {
     if (shape.key === this.key) return this;
     this.key = shape.key;
     const o = NLAY * NC;
@@ -104,8 +131,16 @@ export class Rest {
 const INNER = STATIONS.findIndex((t) => t > 0.1); // inside this station a leaf lies as the part just outside it does
 
 export class LeafMesh {
+  P: Float32Array;
+  N: Float32Array;
+  R: Float32Array;
+  geometry: THREE.BufferGeometry;
+  restMat: THREE.Material;
+  airMat: THREE.Material;
+  mesh: THREE.Mesh;
+
   /** Two materials for the same leaf (bookmats.makePageMaterial): lying on the block, and in the air. */
-  constructor(rest, air) {
+  constructor(rest: THREE.Material, air: THREE.Material) {
     const n = NC * NR;
     const g = new THREE.BufferGeometry();
     this.P = new Float32Array(n * 3);
@@ -114,7 +149,7 @@ export class LeafMesh {
     const uv = new Float32Array(n * 2);
     const lc = new Float32Array(n * 2);
     const lm = new Float32Array(n * 2);
-    const idx = [];
+    const idx: number[] = [];
     for (let j = 0; j < NR; j++)
       for (let i = 0; i < NC; i++) {
         const q = j * NC + i;
@@ -128,7 +163,7 @@ export class LeafMesh {
         lc[q * 2 + 1] = coarse(GR, LV[j] * NV);
         if (i < NC - 1 && j < NR - 1) idx.push(q, q + 1, q + NC + 1, q, q + NC + 1, q + NC);
       }
-    const dyn = (a, k) => new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage);
+    const dyn = (a: Float32Array, k: number) => new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', dyn(this.P, 3));
     g.setAttribute('normal', dyn(this.N, 3));
     g.setAttribute('aRest', dyn(this.R, 1));
@@ -146,13 +181,13 @@ export class LeafMesh {
     this.mesh.userData.leaf = this;
   }
 
-  moved() {
+  moved(): void {
     const a = this.geometry.attributes;
     a.position.needsUpdate = a.normal.needsUpdate = a.aRest.needsUpdate = true;
   }
 
   /** Lie down on side sd (0 right, 1 left). */
-  lie(rest, sd, H, lift = LIFT) {
+  lie(rest: Rest, sd: number, H: number, lift = LIFT): void {
     const { P, N } = this;
     const R = rest.at[sd];
     for (let j = 0; j < NR; j++)
@@ -175,7 +210,7 @@ export class LeafMesh {
    * An endpaper: the leaf at a stack's foot, pasted down on the board. It bridges the joint like any leaf, and reaches
    * `over` further out than one (cm), and as far as H up and down.
    */
-  paste(rest, sd, H, over) {
+  paste(rest: Rest, sd: number, H: number, over: number): void {
     this.lie(rest, sd, H, 0.008);
     const { P } = this;
     const R = rest.at[sd];
@@ -195,7 +230,7 @@ export class LeafMesh {
    * how many leaves lie between it and the stack on either side (so leaves on top of each other keep their order).
    * tops: the stacks' surfaces, which it never dips into.
    */
-  bent(rest, H, overR = 0, overL = 0, tops = null) {
+  bent(rest: Rest, H: number, overR = 0, overL = 0, tops: SideTop[] | null = null): void {
     this.mesh.material = this.airMat;
     this.normals();
     this.settle(rest, H, overR, overL, tops);
@@ -203,7 +238,7 @@ export class LeafMesh {
   }
 
   /** Normals from the points themselves. */
-  normals() {
+  normals(): void {
     const { P, N } = this;
     for (let j = 0; j < NR; j++)
       for (let i = 0; i < NC; i++) {
@@ -229,14 +264,14 @@ export class LeafMesh {
   }
 
   /** It has been given a shape of its own (a jump's block, jump.js); `R` is set there too. */
-  shaped() {
+  shaped(): void {
     this.mesh.material = this.airMat;
     this.normals();
     this.moved();
   }
 
   /** Its shape on the coarse grid, for the light and the shadow. */
-  sample(out) {
+  sample(out: Sampled): Sampled {
     const { P, N } = this;
     for (let j = 0; j <= NV; j++) {
       const [r, fr] = AT_V[j];
@@ -256,7 +291,7 @@ export class LeafMesh {
   }
 
   /** Ease what lies within a hair of the stack into the resting page's own place. */
-  settle(rest, H, overR, overL, tops) {
+  settle(rest: Rest, H: number, overR: number, overL: number, tops: SideTop[] | null): void {
     const { P, N, R } = this;
     for (let j = 0; j < NR; j++) {
       const y = (LV[j] - 0.5) * H;
@@ -270,7 +305,7 @@ export class LeafMesh {
         const up = (LIFT + 0.004 * (1 + (sd ? overL : overR))) * OUT[i];
         const x = C[i * 4] + nx * up;
         const z = C[i * 4 + 1] + nz * up;
-        let w;
+        let w: number;
         if (i >= INNER) w = 1 - smoothstep(0.045, 0.16, Math.hypot(P[q] - x, P[q + 1] - y, P[q + 2] - z));
         else w = Math.abs(R[o + INNER]);
         R[o + i] = sd ? -w : w;
@@ -303,7 +338,7 @@ export class LeafMesh {
     }
   }
 
-  dispose() {
+  dispose(): void {
     this.geometry.dispose();
   }
 }
@@ -323,6 +358,26 @@ const OUTLINE = (() => {
 const MARCH = [0.12, 0.3, 0.65, 1.2, 2.1, 3.4]; // looking along a light for the stacks' humps (cm)
 
 export class LeafLight {
+  d: Uint16Array<ArrayBuffer>;
+  tex: THREE.DataTexture;
+  loop: Float32Array;
+  f: Float32Array;
+  g: Float32Array;
+  sa: Float32Array;
+  sb: Float32Array;
+  o: Float32Array;
+  key: WindowSummary;
+  fl: (Flame | null)[];
+  domeK: number[];
+  keyK: number;
+  quiet = false;
+  rig!: Rig;
+  W!: number;
+  H!: number;
+  z!: number[];
+  tops!: SideTop[];
+  dome!: number[];
+
   constructor() {
     this.d = new Uint16Array(CHARTS * CU * CV * TILES * 4);
     this.tex = new THREE.DataTexture(this.d, CHARTS * CU, CV * TILES, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -333,7 +388,7 @@ export class LeafLight {
     this.sa = new Float32Array(NQ * 3); // … and of the window and the flames
     this.sb = new Float32Array(NQ * 3);
     this.o = new Float32Array(6);
-    this.key = { dir: [0, 0, 1], e: 0 };
+    this.key = { dir: [0, 0, 1], e: 0, soft: 0 };
     this.fl = [null, null];
     this.domeK = [1, 1, 1]; // how much of the day the lamps leave in the room, and of the window's
     this.keyK = 1;
@@ -341,7 +396,7 @@ export class LeafLight {
   }
 
   /** No leaf in the air: the pages see the whole room. */
-  rest() {
+  rest(): void {
     const one = THREE.DataUtils.toHalfFloat(1);
     this.d.fill(0);
     for (let i = 3; i < NQ * CHARTS * 4; i += 4) this.d[i] = one;
@@ -350,7 +405,7 @@ export class LeafLight {
   }
 
   /** The rig as leaves in the air take it: one window, and up to two flames, each as one light. */
-  setRig(rig) {
+  setRig(rig: Rig): void {
     this.rig = rig;
     let x = 0;
     let y = 0;
@@ -379,7 +434,7 @@ export class LeafLight {
    * shape: the block they fly over; tops: its two stacks (shape.makeTop). glow: what table, boards and leaves give back.
    * rho, tau: how much light paper gives back and lets through.
    */
-  update(sheets, shape, tops, glow, rho = 0.76, tau = 0.2) {
+  update(sheets: Sampled[], shape: BlockShape, tops: SideTop[], glow: Vec3[], rho = 0.76, tau = 0.2): void {
     const n = Math.min(MAXL, sheets.length);
     if (!n) {
       if (!this.quiet) this.rest();
@@ -391,7 +446,7 @@ export class LeafLight {
     this.H = shape.d.Hp;
     this.z = [tops[0].h, tops[1].h];
     this.tops = tops;
-    const side = (k) => (k === 0 ? 'R' : k === n + 1 ? 'L' : sheets[k - 1]);
+    const side = (k: number): Surface => (k === 0 ? 'R' : k === n + 1 ? 'L' : sheets[k - 1]);
     const dome = rig.dome.color.map((c, i) => c * this.domeK[i]);
     this.dome = dome;
     const kk = this.keyK;
@@ -407,7 +462,7 @@ export class LeafLight {
       // and each other's
       const wa = this.wall(A, 1, this.f, this.sa);
       const wb = this.wall(B, -1, this.g, this.sb);
-      const settle = (a, b1) => {
+      const settle = (a: number, b1: number): [number, number] => {
         let pa = rho * a;
         let pb = rho * b1;
         for (let k = 0; k < 3; k++) {
@@ -417,7 +472,7 @@ export class LeafLight {
         }
         return [pa, pb];
       };
-      const thru = (S) => (typeof S === 'string' ? 0 : tau * 0.75 * (key.e * kk * 0.6 + dome[1] * 0.5));
+      const thru = (S: Surface) => (typeof S === 'string' ? 0 : tau * 0.75 * (key.e * kk * 0.6 + dome[1] * 0.5));
       const day = settle(wa.day * kk + wa.sky * dome[1] + thru(A), wb.day * kk + wb.sky * dome[1] + thru(B));
       const f0 = fl[0] ? settle(wa.f0, wb.f0) : [0, 0];
       const f1 = fl[1] ? settle(wa.f1, wb.f1) : [0, 0];
@@ -428,7 +483,7 @@ export class LeafLight {
   }
 
   /** Point q of a surface's coarse grid with its normal on side s (+1 the leaf's front, −1 its back), into this.o. */
-  point(S, s, q) {
+  point(S: Surface, s: number, q: number): Float32Array {
     const { o, W, H, z } = this;
     const c = q % CU;
     const r = (q / CU) | 0;
@@ -451,16 +506,16 @@ export class LeafLight {
   }
 
   /** The outline of the opening between two surfaces, as a closed line of points. Returns how many. */
-  outline(A, B) {
+  outline(A: Surface, B: Surface): number {
     const { loop: L, W, H, z } = this;
     let m = 0;
-    const add = (x, y, zz) => {
+    const add = (x: number, y: number, zz: number): void => {
       L[m * 3] = x;
       L[m * 3 + 1] = y;
       L[m * 3 + 2] = zz;
       m++;
     };
-    const free = (S, back) => {
+    const free = (S: Surface, back: boolean): void => {
       if (typeof S === 'string') {
         const sx = S === 'R' ? 1 : -1;
         const zz = z[S === 'R' ? 0 : 1];
@@ -482,7 +537,7 @@ export class LeafLight {
   }
 
   /** For every coarse point of a surface: the share of what it faces that lies in the opening. Returns the mean. */
-  see(S, s, m, out) {
+  see(S: Surface, s: number, m: number, out: Float32Array): number {
     const L = this.loop;
     let sum = 0;
     for (let q = 0; q < NQ; q++) {
@@ -543,7 +598,7 @@ export class LeafLight {
   }
 
   /** What every coarse point of a surface sees of the window and the two flames, into `out` (3 per point). */
-  lights(S, s, k, sheets, n, f, out) {
+  lights(S: Surface, s: number, k: number, sheets: Sampled[], n: number, f: Float32Array, out: Float32Array): void {
     const { key, fl } = this;
     const page = typeof S === 'string';
     for (let q = 0; q < NQ; q++) {
@@ -553,14 +608,15 @@ export class LeafLight {
         const l = c ? fl[c - 1] : key;
         let v = 0;
         if (l && (c || key.e)) {
-          let dx;
-          let dy;
-          let dz;
+          let dx: number;
+          let dy: number;
+          let dz: number;
           const soft = l.soft;
           if (c) {
-            dx = l.pos[0] - px;
-            dy = l.pos[1] - py;
-            dz = l.pos[2] - pz;
+            const { pos } = l as Flame; // (c > 0 picks a flame)
+            dx = pos[0] - px;
+            dy = pos[1] - py;
+            dz = pos[2] - pz;
             const d = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
             dx *= d;
             dy *= d;
@@ -584,7 +640,7 @@ export class LeafLight {
   }
 
   /** How much of a light gets past the stacks to a point (matters down in the fold). */
-  past(x, y, z, dx, dy, dz, soft) {
+  past(x: number, y: number, z: number, dx: number, dy: number, dz: number, soft: number): number {
     let v = 1;
     if (dz <= 0) return 0;
     for (const t of MARCH) {
@@ -604,7 +660,7 @@ export class LeafLight {
   }
 
   /** The light a surface takes in through the opening, on average: window, room, and either flame. */
-  wall(S, s, f, sees) {
+  wall(S: Surface, s: number, f: Float32Array, sees: Float32Array) {
     const { key, fl } = this;
     const w = { day: 0, sky: 0, f0: 0, f1: 0 };
     let c = 0;
@@ -632,7 +688,18 @@ export class LeafLight {
   }
 
   /** Write a surface's side into the light map. clear: no other leaf in the air stands over it. */
-  put(S, s, b, f, sees, shine, s0, s1, glow, clear) {
+  put(
+    S: Surface,
+    s: number,
+    b: number,
+    f: Float32Array,
+    sees: Float32Array,
+    shine: number,
+    s0: number,
+    s1: number,
+    glow: Vec3[],
+    clear: boolean,
+  ): void {
     const HF = THREE.DataUtils.toHalfFloat;
     const { d, rig, dome, domeK } = this;
     const lean = rig.dome.lean || [0, 0];
@@ -672,7 +739,16 @@ export class LeafLight {
 /** How much of a light in direction d (half as wide as `soft`, radians) a point sees past a leaf. */
 const _pu = new Float32Array(OUTLINE.length + 1);
 const _pv = new Float32Array(OUTLINE.length + 1);
-function pastSheet(x, y, z, dx, dy, dz, soft, S) {
+function pastSheet(
+  x: number,
+  y: number,
+  z: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  soft: number,
+  S: Sampled,
+): number {
   // looking along the light: the leaf's outline on the plane across it
   const h = Math.hypot(dx, dz) || 1;
   const ux = dz / h;
@@ -750,6 +826,20 @@ const FLAMES = 17; // over each flame; 15/255 each
 const PASSES = KEYS + 2 * FLAMES;
 
 export class LeafShade {
+  half: THREE.Vector2;
+  at: THREE.Vector4;
+  target: THREE.WebGLRenderTarget;
+  pos: Float32Array;
+  off: Float32Array;
+  lights: THREE.Vector4[];
+  geometry: THREE.InstancedBufferGeometry;
+  material: THREE.ShaderMaterial;
+  mesh: THREE.Mesh;
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  on: boolean;
+  level?: number;
+
   /** halfW, halfH: how far from the gutter's middle the shadow is kept (cm), on the pages' level. */
   constructor(halfW = 24, halfH = 17) {
     this.half = new THREE.Vector2(halfW, halfH);
@@ -766,7 +856,7 @@ export class LeafShade {
     this.off = new Float32Array(MAXL * NN); // how much a point counts: what lies on its stack shades no more than the stack does
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('off', new THREE.BufferAttribute(this.off, 1).setUsage(THREE.DynamicDrawUsage));
-    const idx = [];
+    const idx: number[] = [];
     for (let l = 0; l < MAXL; l++)
       for (let j = 0; j < NV; j++)
         for (let i = 0; i < NU; i++) {
@@ -836,8 +926,8 @@ void main() {
   }
 
   /** Spread the shadow's lights over the rig's window and flames. */
-  setRig(rig) {
-    const put = (o, n, list, place) => {
+  setRig(rig: Rig): void {
+    const put = (o: number, n: number, list: (KeyLight | PointLight)[], place: boolean): void => {
       for (let i = 0; i < n; i++) {
         const v = this.lights[o + i];
         if (!list.length) {
@@ -845,12 +935,12 @@ void main() {
           continue;
         }
         const l = list[i % list.length];
-        const p = place ? l.pos : l.dir;
+        const p = place ? (l as PointLight).pos : (l as KeyLight).dir; // (place: a flame, else the window)
         // (more lights than the rig lists: scattered round each of its own)
         const t = i * 2.399963;
         const r =
           Math.sqrt((((i / list.length) | 0) + 0.5) / Math.ceil(n / list.length)) *
-          (place ? l.size || 0.5 : (l.soft || 0.1) * 0.8);
+          (place ? (l as PointLight).size || 0.5 : (l.soft || 0.1) * 0.8);
         v.set(
           p[0] + Math.cos(t) * r,
           p[1] + Math.sin(t) * r,
@@ -885,7 +975,7 @@ void main() {
   }
 
   /** Redraw the shadow of these sheets, as it falls on the pages' level. */
-  render(renderer, sheets, rest, level) {
+  render(renderer: THREE.WebGLRenderer, sheets: ShadeSheet[], rest: Rest, level: number): void {
     if (!sheets.length && !this.on) return;
     this.on = sheets.length > 0;
     const n = Math.min(MAXL, sheets.length);
@@ -923,7 +1013,7 @@ void main() {
     renderer.setClearColor(c, a);
   }
 
-  dispose() {
+  dispose(): void {
     this.target.dispose();
     this.geometry.dispose();
     this.material.dispose();

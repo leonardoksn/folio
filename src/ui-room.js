@@ -1,5 +1,5 @@
 // The room: what light you read by, the wall, the board the books stand on.
-import { ICON, nameIt } from './icons.js';
+import { ICON, nameIt } from './icons.ts';
 import { DIM, LIGHTS } from './lighting.js';
 import { WALLS } from './palette.js';
 import { PLANK_STYLES } from './shelfdeco.js';

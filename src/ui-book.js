@@ -2,8 +2,8 @@
 // And two small things over the page: the finds to step through, and what can be done with words picked up.
 
 import { clamp } from './anim.ts';
-import { ICON, nameIt } from './icons.js';
-import { drawStroke, inkSettings, MARKER_COLORS, TOOL_KIND } from './ink.js';
+import { ICON, nameIt } from './icons.ts';
+import { drawStroke, inkSettings, MARKER_COLORS, TOOL_KIND } from './ink.ts';
 import { firstInside, pageOf } from './leaves.ts';
 import * as store from './store.ts';
 import { $, esc, field, typing } from './ui-common.ts';

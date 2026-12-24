@@ -2,13 +2,14 @@
 // beside text of this size. They stand only where the sign is one everybody knows; anything else is a picture of the
 // thing itself (ui-pictures.js) or a word. Every button keeps its name for VoiceOver, and a mouse's tooltip.
 
-const svg = (d) =>
+const svg = (d: string): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const dot = (x, y, r = 1.15) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+const dot = (x: number, y: number, r = 1.15): string =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
 const BOOK =
   'M12 20c-2.3-1.4-5-1.7-8.2-1.2v-8.6c3.2-.5 5.9-.2 8.2 1.2 2.3-1.4 5-1.7 8.2-1.2v8.6C17 18.3 14.3 18.6 12 20zM12 11.4V20';
 
-export const ICON = {
+export const ICON: Record<string, string> = {
   // the library
   index: svg(`<path d="M9.2 6.4h11M9.2 12h11M9.2 17.6h11"/>${dot(4.8, 6.4)}${dot(4.8, 12)}${dot(4.8, 17.6)}`),
   arrange: svg('<path d="M8 19.2V5M4.2 8.8 8 5l3.8 3.8M16 4.8V19M12.2 15.2 16 19l3.8-3.8"/>'),
@@ -81,14 +82,14 @@ export const ICON = {
 };
 
 /** A button (or other element) shows an icon and keeps its name: for VoiceOver, and as a mouse's tooltip. */
-export function setIcon(el, icon, name = null) {
+export function setIcon<T extends Element | null>(el: T, icon: string, name: string | null = null): T {
   if (!el) return el;
   el.innerHTML = ICON[icon];
-  if (name) nameIt(el, name);
+  if (name) nameIt(el as Element as HTMLElement, name);
   return el;
 }
 
-export function nameIt(el, name) {
+export function nameIt(el: HTMLElement, name: string): void {
   el.setAttribute('aria-label', name);
   el.title = name;
 }

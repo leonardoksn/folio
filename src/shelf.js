@@ -19,12 +19,12 @@ import {
 import { PAGE_EDGE } from './bookmats.js';
 import { fromOf, leavesOf } from './leaves.ts';
 import { flagScreenBox, flagsOf, pickBox, shelfFlagMesh } from './markers.js';
-import { GATES } from './roomlight.js';
+import { GATES } from './roomlight.ts';
 import { labelText, makeLabel, makePlank, PLANK_T } from './shelfdeco.js';
 import { coverArt, spineArt } from './stamping.js';
 import * as store from './store.ts';
 import { coverPicture, printedTexture } from './textures.js';
-import { seedOf } from './years.js';
+import { seedOf } from './years.ts';
 
 export const SHELF_Z = -36; // spine plane
 const FACE_PULL = 5; // face-out book comes forward this much

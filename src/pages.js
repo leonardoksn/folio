@@ -15,7 +15,7 @@ import {
   renderQueue,
   TONE_V,
   toneOf,
-} from './pdfdoc.js';
+} from './pdfdoc.ts';
 import * as store from './store.ts';
 import { canvasTexture } from './textures.js';
 

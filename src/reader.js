@@ -1,31 +1,31 @@
 // The open book: how it opens and closes, its frame-by-frame life, flags, paper, tools and the bar. Turning leaves,
 // gestures, the fit on screen and the pages' images are in modules of their own, joined on at the end.
 import * as THREE from 'three';
-import { LV, NR } from './airleaf.js';
+import { LV, NR } from './airleaf.ts';
 import { clamp, easeInOutCubic, easeInOutSine, easeOutCubic, lerp, seg, smoothDamp, smoothstep } from './anim.ts';
 import { bindingKind, bindingMaps } from './binding.js';
-import { NARC, STATIONS } from './block.js';
+import { NARC, STATIONS } from './block.ts';
 import { BookLight } from './booklight.js';
 import { dressOpenBook, END_TINT, lightUniforms, openBookMaterials } from './bookmats.js';
 import { Gestures } from './gestures.js';
-import { InkLayer } from './ink.js';
+import { InkLayer } from './ink.ts';
 import { Leaf } from './leaf.js';
 import { firstInside, leavesOf, moved, onRight, pagesAt, spreadOf } from './leaves.ts';
 import { FLAG, flagMatrix, flagScreenBox, flagsOf, makeFlagMesh, pickBox } from './markers.js';
 import { OpenBook } from './openbook.js';
 import { Pages } from './pages.js';
 import * as pagestore from './pagestore.ts';
-import { applyPaper } from './paper.js';
-import { openPdf, readOutline, renderQueue } from './pdfdoc.js';
-import { _e, _m, _N, _P, _q, _T, _U, _v, _w, DEG } from './reader-common.js';
+import { applyPaper } from './paper.ts';
+import { openPdf, readOutline, renderQueue } from './pdfdoc.ts';
+import { _e, _m, _N, _P, _q, _T, _U, _v, _w, DEG } from './reader-common.ts';
 import { ReaderFit } from './reader-fit.js';
 import { View } from './reader-view.js';
 import * as store from './store.ts';
 import { canvasTexture, standInPage } from './textures.js';
-import { Thumbs } from './thumbs.js';
+import { Thumbs } from './thumbs.ts';
 import { Turning } from './turning.js';
 import { Words } from './words.js';
-import { seedOf } from './years.js';
+import { seedOf } from './years.ts';
 
 // (s) A book opens a few leaves short of your place, as a hand opens it; those last ones fall over after the cover.
 const OPEN = { lift: 0.42, travelAt: 0.3, travel: 1.15, coverAt: 0.45, cover: 1.0, gapAt: 0.15, gap: 1.0, short: 3 };

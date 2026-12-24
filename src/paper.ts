@@ -18,6 +18,70 @@ const BASE = { tint: '#e9e8e4', block: '#edece7', showThrough: 0.24, transmit: 0
 // how strongly a sheet's relief shows at tooth 1: a full tilt of its fibres (4.2 standard deviations)
 const RELIEF = 0.533;
 
+export interface PaperType {
+  label: string;
+  note: string;
+  gsm: number;
+  range: number[];
+  bulk: number;
+  opacity: number;
+  E: number;
+  m: number;
+  tint: string;
+  shade: number;
+  surface: number;
+  tooth: number;
+  cockle: number;
+  roughness: number;
+  sheen: number;
+  ink: number[];
+  lignin: number;
+  laid?: number;
+  deckle?: number;
+  edge?: string;
+  glossMottle?: number;
+}
+
+/** What the mill measured on a sheet (see SHEETS). */
+export interface SheetRelief {
+  near: number;
+  far: number;
+  cloud: number;
+  slopeNear: number;
+  slopeFar: number;
+  flecks: boolean;
+}
+
+/** A paper's settings as stored: every value but the type is optional (missing: the type's defaults). */
+export interface PaperSettings {
+  v?: number;
+  type?: string;
+  gsm?: number;
+  surface?: number;
+  sheen?: number;
+  shade?: number;
+  age?: number;
+  wear?: number;
+}
+
+/** The leaves' shared shader uniforms that a paper sets (bookmats.js). */
+export interface PaperUniforms {
+  paperTint: { value: THREE.Color };
+  showThrough: { value: number };
+  transmit: { value: number };
+  reliefK: { value: THREE.Vector2 };
+  cloudK: { value: number };
+  grainK: { value: number };
+  inkK: { value: number };
+  printK: { value: THREE.Vector4 };
+  inkBlack: { value: THREE.Vector4 };
+  laidK: { value: number };
+  pageSize: { value: THREE.Vector2 };
+  pagePaper: { value: THREE.Color };
+  glossMottle: { value: number };
+  paperRough: { value: number };
+}
+
 /**
  * The types, calibrated from measurements (docs/ANALYSIS.md §18). gsm: default weight; bulk: cm³/g (caliper µm =
  * gsm × bulk); opacity at the default weight; E, m: how stiff it is for its thickness and how heavy, against book wove, when
@@ -27,7 +91,7 @@ const RELIEF = 0.533;
  * roughness: from 75° gloss (uncoated ≈ 6 GU, matte coated ≈ 38, gloss ≈ 65), and sheen: where that falls on
  * the Sheen slider; lignin: how fast it tones with age.
  */
-export const PAPER_TYPES = {
+export const PAPER_TYPES: Record<string, PaperType> = {
   wove: {
     label: 'Book wove',
     note: 'Uncoated book paper, cream, with fine fibre streaks along the grain: the paper Folio has always had.',
@@ -168,7 +232,7 @@ export const PAPER_TYPES = {
 };
 
 /** What the mill measured on each sheet (tools/textures/paper.py pack): what a full picture's value is worth, in um of height (near, far) and in share of the mass (cloud); how steep the relief is, one standard deviation (slopeNear, slopeFar). */
-const SHEETS = {
+const SHEETS: Record<string, SheetRelief> = {
   wove: { near: 31.71, far: 24.66, cloud: 0.615, slopeNear: 0.0399, slopeFar: 0.0038, flecks: false },
   bright: { near: 9.57, far: 5.12, cloud: 0.513, slopeNear: 0.0129, slopeFar: 0.0008, flecks: false },
   antique: { near: 65.29, far: 85.39, cloud: 0.795, slopeNear: 0.074, slopeFar: 0.0123, flecks: true },
@@ -177,11 +241,11 @@ const SHEETS = {
   news: { near: 32.57, far: 18.11, cloud: 0.984, slopeNear: 0.0461, slopeFar: 0.0027, flecks: true },
   coated: { near: 3.25, far: 1.83, cloud: 0.475, slopeNear: 0.0036, slopeFar: 0.0003, flecks: false },
 };
-export const reliefOf = (type) => SHEETS[type] || SHEETS.wove;
+export const reliefOf = (type: string): SheetRelief => SHEETS[type] || SHEETS.wove;
 export const PAPER_ORDER = ['wove', 'bright', 'antique', 'laid', 'bible', 'news', 'coated'];
 
 // the ends of the sliders
-export const GSM_RANGE = [20, 300];
+export const GSM_RANGE: [number, number] = [20, 300];
 const WHITE = new THREE.Color('#f8f9fb'); // brilliant, a touch cool (optical brighteners)
 const IVORY = new THREE.Color('#c8ab7e'); // deep buff
 
@@ -190,16 +254,16 @@ const LS_KEY = 'folio.paper.v1';
 const WEAR_KEY = 'folio.wearLiving';
 
 /** The library's paper: { type, gsm?, surface?, shade?, age?, wear? } (missing values: the type's defaults). */
-export function loadLibraryPaper() {
+export function loadLibraryPaper(): PaperSettings {
   try {
-    const v = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-    if (v && PAPER_TYPES[v.type]) return v;
+    const v: PaperSettings | null = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (v?.type && PAPER_TYPES[v.type]) return v;
   } catch {
     /* default */
   }
   return { type: 'wove' };
 }
-export function saveLibraryPaper(p) {
+export function saveLibraryPaper(p: PaperSettings): void {
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(p));
   } catch {
@@ -207,14 +271,14 @@ export function saveLibraryPaper(p) {
   }
 }
 /** "Books wear as you read them" (finger soil on the leaves you turned, a little more wear the more you read). */
-export function loadLivingWear() {
+export function loadLivingWear(): boolean {
   try {
     return localStorage.getItem(WEAR_KEY) === '1';
   } catch {
     return false;
   }
 }
-export function saveLivingWear(on) {
+export function saveLivingWear(on: boolean): void {
   try {
     localStorage.setItem(WEAR_KEY, on ? '1' : '0');
   } catch {
@@ -224,12 +288,12 @@ export function saveLivingWear(on) {
 
 // Two papers used to be lighter for their thickness (cm³/g). A weight saved then is carried over so that the sheet, and
 // with it the book, stays as thick as it was. (Settings saved since say v: 2.)
-const WAS = { wove: 2.05, antique: 2.6 };
+const WAS: Record<string, number> = { wove: 2.05, antique: 2.6 };
 
 /** A paper's settings with every value filled in from its type. */
-export function fullSettings(p) {
-  const T = PAPER_TYPES[p?.type] || PAPER_TYPES.wove;
-  const type = PAPER_TYPES[p?.type] ? p.type : 'wove';
+export function fullSettings(p?: PaperSettings | null) {
+  const T = PAPER_TYPES[p?.type ?? ''] || PAPER_TYPES.wove;
+  const type = p?.type && PAPER_TYPES[p.type] ? p.type : 'wove';
   let gsm = num(p?.gsm, T.gsm);
   if (p?.gsm && !p.v && WAS[type]) gsm = Math.round((gsm * WAS[type]) / T.bulk);
   return {
@@ -248,8 +312,8 @@ export function fullSettings(p) {
  * A slider's value, with three anchors: its two ends and the type's own setting (exactly the type's value there).
  * `log`: interpolate the value logarithmically (for strengths, which feel even in ratios).
  */
-function anchored(v, preset, lo, mid, hi, log = false) {
-  const f = (a, b, t) => (log ? a * (b / a) ** t : a + (b - a) * t);
+function anchored(v: number, preset: number, lo: number, mid: number, hi: number, log = false): number {
+  const f = (a: number, b: number, t: number): number => (log ? a * (b / a) ** t : a + (b - a) * t);
   if (v === preset) return mid;
   if (v < preset) return f(lo, mid, preset > 0 ? v / preset : 1);
   return f(mid, hi, preset < 1 ? (v - preset) / (1 - preset) : 0);
@@ -261,7 +325,10 @@ function anchored(v, preset, lo, mid, hi, log = false) {
  * ('#rrggbb'), so a scan isn't tinted and toned on top of the paper it already shows. `lived`: wear from real
  * reading (0…1), when that option is on.
  */
-export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
+export function resolvePaper(
+  p: PaperSettings | null | undefined,
+  { scanTone = null, lived = 0 }: { scanTone?: string | null; lived?: number } = {},
+) {
   const s = fullSettings(p);
   const T = PAPER_TYPES[s.type];
   const isBase =
@@ -307,7 +374,7 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
     .multiply(new THREE.Color(Math.exp(-0.03 * tone), Math.exp(-0.1 * tone), Math.exp(-0.29 * tone)));
   // the colour a page shows: the paper, times a scan's own paper (a born-digital page is white)
   const face = toned.clone();
-  if (scan) face.multiply(new THREE.Color(scanTone));
+  if (scan && scanTone) face.multiply(new THREE.Color(scanTone));
 
   return {
     settings: s,
@@ -345,12 +412,12 @@ export function resolvePaper(p, { scanTone = null, lived = 0 } = {}) {
     edge: T.edge || 'plain',
     glossMottle: T.glossMottle || 0,
     // a scan's own paper (linear), divided out of what shows through from the other side
-    pagePaper: scan ? new THREE.Color(scanTone) : new THREE.Color(1, 1, 1),
+    pagePaper: scan && scanTone ? new THREE.Color(scanTone) : new THREE.Color(1, 1, 1),
   };
 }
 
 /** How yellow a scan's own paper is: { k: 0 … 1 }. */
-function scanYellow(hex) {
+function scanYellow(hex: string): { k: number } | null {
   const c = new THREE.Color(hex);
   const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   const warm = c.r - c.b; // toned paper is warm: blue goes first
@@ -359,13 +426,15 @@ function scanYellow(hex) {
 }
 
 /** a / b per channel, as a colour (used to carry the pages' colour over to the page block). */
-function ratio(a, bHex) {
+function ratio(a: THREE.Color, bHex: string): THREE.Color {
   const b = new THREE.Color(bHex);
   return new THREE.Color(a.r / b.r, a.g / b.g, a.b / b.b);
 }
 
+export type ResolvedPaper = ReturnType<typeof resolvePaper>;
+
 /** Set the leaves' shader to a paper (shared uniforms, bookmats.js). */
-export function applyPaper(u, r, pageW, pageH) {
+export function applyPaper(u: PaperUniforms, r: ResolvedPaper, pageW: number, pageH: number): void {
   u.paperTint.value.copy(r.tint);
   u.showThrough.value = r.showThrough;
   u.transmit.value = r.transmit;
@@ -383,13 +452,13 @@ export function applyPaper(u, r, pageW, pageH) {
 }
 
 /** Weight label: "80 gsm · 0.16 mm · 95 % opaque". */
-export function describeWeight(r) {
+export function describeWeight(r: ResolvedPaper): string {
   return `${Math.round(r.settings.gsm)} gsm · ${(r.caliper / 1000).toFixed(2)} mm · ${Math.round(r.opacity * 100)} % opaque`;
 }
 
-function num(v, d) {
+function num(v: unknown, d: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : d;
 }
-function clamp(x, a, b) {
+function clamp(x: number, a: number, b: number): number {
   return Math.min(b, Math.max(a, x));
 }
